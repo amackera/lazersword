@@ -80,7 +80,9 @@ is done: its windows close and its services stop, and its worktrees,
 branch, and clones stay to review and push; a resume or an agent run in
 it again wakes it. `eg thread archive THREAD` puts it away, settled or
 not: its worktrees and clones go too, the branch stays, and the lists
-leave it out. A thread whose agent stopped with a
+leave it out. `eg thread rename THREAD NAME` (`thread.rename` in the
+TUI palette) renames it and its windows' prefix; its branch, worktree
+directory, and cloned databases keep the old name. A thread whose agent stopped with a
 diff that moved since it was last reviewed is in review: `eg attention`
 lists it apart, `eg thread diff THREAD` prints the diff, and `eg thread
 comment THREAD [FILE:LINE] TEXT` and `eg thread hold THREAD [NOTE]` answer

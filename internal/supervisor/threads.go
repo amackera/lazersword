@@ -1025,10 +1025,11 @@ func (s *Service) reconcileThreads(ctx context.Context, w *model.Workspace) {
 			}
 		}
 	}()
+	// Keyed by directory, which a rename leaves where it is.
 	byName := map[string]*model.Thread{}
 	for _, t := range s.threads {
 		if t.WorkspaceID == w.ID {
-			byName[t.Name] = t
+			byName[threadDirName(t)] = t
 		}
 	}
 	now := s.now()
@@ -1061,13 +1062,23 @@ func (s *Service) reconcileThreads(ctx context.Context, w *model.Workspace) {
 		}
 	}
 	for _, t := range byName {
-		if _, present := dirs[t.Name]; t.Open() && !t.Planned && !present {
+		if _, present := dirs[threadDirName(t)]; t.Open() && !t.Planned && !present {
 			t.ArchivedAt = now
 			s.log.Printf("thread %s archived: %s is gone", t.Name, t.Dir)
 			s.putThread(ctx, t)
 			closed = append(closed, t.ID)
 		}
 	}
+}
+
+// threadDirName is the name of the thread's directory under the threads
+// root: its own name until a rename, which moves neither the directory nor
+// the branch.
+func threadDirName(t *model.Thread) string {
+	if t.Dir != "" {
+		return pathpkg.Base(t.Dir)
+	}
+	return t.Name
 }
 
 func sameStrings(a, b []string) bool {
