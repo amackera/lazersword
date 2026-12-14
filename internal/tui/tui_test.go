@@ -368,6 +368,22 @@ func TestNewWorkspacePrompt(t *testing.T) {
 	if p.Name != "demo" || p.Dir != "" || len(p.Repos) != 2 || p.Repos[0] != "git@github.com:nornscode/orion.git" || p.Repos[1] != "/Users/u/projects/ember" {
 		t.Fatalf("params %+v", p)
 	}
+	// Commas separate repositories too.
+	m3, f3 := testModel(proto.State{})
+	press(m3, ":")
+	typeText(m3, "workspace.new")
+	press(m3, "enter")
+	typeText(m3, "demo")
+	press(m3, "enter")
+	typeText(m3, "git@github.com:o/a.git,git@github.com:o/b.git, git@github.com:o/c.git")
+	press(m3, "enter")
+	c3, ok := f3.last("workspace.new")
+	if !ok {
+		t.Fatalf("no workspace.new among %v", f3.methods())
+	}
+	if p := c3.params.(proto.WorkspaceNewParams); len(p.Repos) != 3 || p.Repos[0] != "git@github.com:o/a.git" || p.Repos[2] != "git@github.com:o/c.git" {
+		t.Fatalf("comma-separated repos: %+v", p.Repos)
+	}
 	// With rows, C is the key, through the old action's binding.
 	m2, f2 := testModel(mixedState())
 	press(m2, "esc")
