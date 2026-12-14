@@ -236,7 +236,7 @@ func TestFlashIsAToastAndErrorsAreCounted(t *testing.T) {
 	m.flash = ""
 	m.Update(flashMsg("opened settle-thread/claude in egdir"))
 	lines := view(m)
-	if got := strings.TrimSpace(lines[len(lines)-1]); !strings.HasPrefix(got, "f attach") || strings.Contains(got, "opened") {
+	if got := strings.TrimSpace(lines[len(lines)-1]); got != "" || strings.Contains(got, "opened") {
 		t.Fatalf("footer with a flash: %q", got)
 	}
 	var toast []string
@@ -469,7 +469,7 @@ func TestPermissionAskRendersAndTheKeysAnswer(t *testing.T) {
 		t.Fatalf("card missing:\n%s", text)
 	}
 	lines := view(m)
-	if !strings.Contains(strings.Join(lines[len(lines)-5:len(lines)-1], "\n"), "asks to run") || !strings.Contains(lines[len(lines)-1], "s shell") {
+	if !strings.Contains(strings.Join(lines[len(lines)-5:len(lines)-1], "\n"), "asks to run") || strings.TrimSpace(lines[len(lines)-1]) != "" {
 		t.Fatalf("the card sits above the footer: %q", lines[len(lines)-5:])
 	}
 	press(m, "1")
