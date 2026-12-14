@@ -277,9 +277,8 @@ Decided 2026-11-10, after a day on the desk at 48 columns:
   block above the prompt, wrapped to the pane, as many lines as it
   needs, held until the next key. `:messages` lists the last twenty
   with their times.
-- `?` stays a popup. The footer's `? help  q quit` gains the two or three
-  keys that matter for the selected row, chosen by the rule help uses,
-  so the common ones are visible without opening anything.
+- `?` stays a popup. The footer names no keys; it holds only the count
+  of unread errors and warnings, and is blank otherwise.
 
 ### The desk follows the selection
 

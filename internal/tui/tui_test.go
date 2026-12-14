@@ -181,9 +181,9 @@ func typeText(m *Model, s string) {
 
 func view(m *Model) []string { return strings.Split(ansi.Strip(m.View().Content), "\n") }
 
-// A host with no workspaces is one line: the footer naming ? and q.
-// Nothing else is printed for a new user, and the two keys work.
-func TestEmptyStateIsTwoKeys(t *testing.T) {
+// A host with no workspaces prints nothing, an empty footer included,
+// and ? and q still work.
+func TestEmptyStateIsBlank(t *testing.T) {
 	m, _ := testModel(proto.State{})
 	if len(m.rows) != 0 {
 		t.Fatalf("no workspace, no row: %+v", m.rows)
@@ -197,8 +197,8 @@ func TestEmptyStateIsTwoKeys(t *testing.T) {
 			t.Fatalf("line %d is not blank: %q", i, l)
 		}
 	}
-	if got := strings.TrimSpace(lines[len(lines)-1]); got != "? help  q quit" {
-		t.Fatalf("the last line is the footer, ? and q and nothing else, got %q", got)
+	if got := strings.TrimSpace(lines[len(lines)-1]); got != "" {
+		t.Fatalf("the last line is the footer, empty with nothing selected, got %q", got)
 	}
 	press(m, "?")
 	if m.mode != modeHelp {
@@ -236,7 +236,7 @@ func TestFlashIsAToastAndErrorsAreCounted(t *testing.T) {
 	m.flash = ""
 	m.Update(flashMsg("opened settle-thread/claude in egdir"))
 	lines := view(m)
-	if got := strings.TrimSpace(lines[len(lines)-1]); !strings.HasPrefix(got, "? help  q quit") || strings.Contains(got, "opened") {
+	if got := strings.TrimSpace(lines[len(lines)-1]); got != "" || strings.Contains(got, "opened") {
 		t.Fatalf("footer with a flash: %q", got)
 	}
 	var toast []string
@@ -469,7 +469,7 @@ func TestPermissionAskRendersAndTheKeysAnswer(t *testing.T) {
 		t.Fatalf("card missing:\n%s", text)
 	}
 	lines := view(m)
-	if !strings.Contains(strings.Join(lines[len(lines)-5:len(lines)-1], "\n"), "asks to run") || !strings.Contains(lines[len(lines)-1], "? help") {
+	if !strings.Contains(strings.Join(lines[len(lines)-5:len(lines)-1], "\n"), "asks to run") || strings.TrimSpace(lines[len(lines)-1]) != "" {
 		t.Fatalf("the card sits above the footer: %q", lines[len(lines)-5:])
 	}
 	press(m, "1")
