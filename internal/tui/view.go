@@ -518,10 +518,10 @@ func (m *Model) viewFooter() string {
 	case modeHelp:
 		return dim.Render(" esc closes help")
 	}
-	// ? and q, always, the unread errors, and the keys that matter for the
-	// selected row while they fit.
+	// The unread errors, and the keys that matter for the selected row
+	// while they fit. ?, q, and enter are left to help.
 	hint := func(key, label string) string { return keySt.Render(key) + dim.Render(" "+label) }
-	keys := " " + hint(m.cfg.KeyFor("help.toggle"), "help") + "  " + hint(m.cfg.KeyFor("app.quit"), "quit")
+	keys := ""
 	if m.pendingKey != "" {
 		return ansi.Truncate(m.viewPending(), m.width, "…")
 	}
@@ -538,10 +538,13 @@ func (m *Model) viewFooter() string {
 		if n > 1 {
 			word += "s"
 		}
-		keys += "  " + st.Bold(true).Render("!") + " " + st.Render(fmt.Sprintf("%d %s", n, word))
+		keys += " " + st.Bold(true).Render("!") + " " + st.Render(fmt.Sprintf("%d %s", n, word))
 	}
 	for _, h := range m.footerHints() {
-		more := "  " + hint(m.cfg.KeyFor(h.id), h.label)
+		more := " " + hint(m.cfg.KeyFor(h.id), h.label)
+		if keys != "" {
+			more = " " + more
+		}
 		if ansi.StringWidth(keys+more) > m.width {
 			break
 		}
@@ -553,7 +556,6 @@ func (m *Model) viewFooter() string {
 // footerActions are the actions the footer may name, in the order they
 // matter on a row, each with its one word.
 var footerActions = []struct{ id, label string }{
-	{"agent.enter", "open"},
 	{"thread.diff", "diff"},
 	{"desk.release", "release"},
 	{"desk.pull", "pull"},

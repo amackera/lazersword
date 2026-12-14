@@ -127,7 +127,7 @@ func TestFooterKeysFollowTheSelection(t *testing.T) {
 	check := func(want string) {
 		t.Helper()
 		got := footerLine(m)
-		if got != " ? help  q quit"+want {
+		if got != " "+want {
 			t.Fatalf("footer %q, want the keys %q", got, want)
 		}
 		if ansi.StringWidth(got) > 48 {
@@ -145,15 +145,15 @@ func TestFooterKeysFollowTheSelection(t *testing.T) {
 		}
 	}
 	sel(func(r row) bool { return r.thread != nil })
-	check("  enter open  d diff  s shell")
+	check("d diff  s shell  A agent")
 	inHelp()
 	sel(func(r row) bool { return r.agent != nil && r.agent.ID == "a3" })
-	check("  enter open  p pull  f attach")
+	check("p pull  f attach  t thread")
 	inHelp()
 	// Outside tmux the desk's keys do not apply, so they are not named.
 	m.envs[0].client = proto.ClientInfo{}
 	sel(func(r row) bool { return r.agent != nil && r.agent.ID == "a3" })
-	check("  enter open  f attach  t thread")
+	check("f attach  t thread")
 }
 
 // A narrow pane drops a whole key
@@ -162,9 +162,9 @@ func TestFooterDropsWholeKeys(t *testing.T) {
 	m := mixedModel()
 	m.setFocus(focusList)
 	m.selectID("a3")
-	m.width = 30
+	m.width = 14
 	m.flash = ""
-	if got := footerLine(m); got != " ? help  q quit  enter open" {
+	if got := footerLine(m); got != " f attach" {
 		t.Fatalf("%q", got)
 	}
 }
