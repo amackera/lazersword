@@ -59,6 +59,7 @@ const (
 	promptComment // a review comment for the thread's agent
 	promptHold    // a note to hold the thread in review with
 	promptLaunch  // a text step of the launcher, in eg's pane (launcher.go)
+	promptRenameThread
 )
 
 // Host is one place agents live, with its own supervisor: this machine or a
@@ -1917,6 +1918,9 @@ func (m *Model) promptHere(kind promptKind) tea.Cmd {
 	case promptRename:
 		m.input.Prompt = "rename " + m.selected().Name + " to: "
 		m.input.Placeholder = "a tmux window name"
+	case promptRenameThread:
+		m.input.Prompt = "rename thread " + m.selectedThread().Name + " to: "
+		m.input.Placeholder = "a new name; its branch and worktrees keep theirs"
 	case promptComment:
 		m.input.Prompt = "comment on " + m.reviewThread().Name + ": "
 		m.input.Placeholder = "[file:line] what to change    e.g. demo/store.go:42 keep the old name"
@@ -1981,6 +1985,12 @@ func (m *Model) submitPrompt(text string) tea.Cmd {
 			return m.hold(e, th, text)
 		}
 		return nil
+	case promptRenameThread:
+		th := m.selectedThread()
+		if th == nil {
+			return nil
+		}
+		return m.call(e, "thread.rename", proto.ThreadRenameParams{ThreadRef: proto.ThreadRef{Thread: th.ID}, Name: f[0]}, nil, th.Name+" renamed to "+f[0])
 	}
 	return nil
 }

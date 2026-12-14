@@ -463,6 +463,12 @@ type ThreadArchiveParams struct {
 	ThreadRef
 }
 
+// ThreadRenameParams gives a thread a new name; its branch and directory stay.
+type ThreadRenameParams struct {
+	ThreadRef
+	Name string `json:"name"`
+}
+
 // ThreadStartParams opens a planned thread with what it recorded.
 type ThreadStartParams struct {
 	ThreadRef

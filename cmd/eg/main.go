@@ -38,6 +38,7 @@
 //	eg thread log THREAD [N]
 //	eg thread settle THREAD its work is done: its windows and services stop, its worktrees stay
 //	eg thread archive THREAD put it away: its worktrees go too; the branch stays
+//	eg thread rename THREAD NAME  a new name and window prefix; branch and worktrees stay
 //	eg thread pr THREAD     push its branch and open a draft pull request per repository it changed
 //	eg thread serve THREAD [COMPONENT...]
 //	                        run the thread's own copy of services, on its own port and cloned databases
@@ -1622,6 +1623,8 @@ func cmdThread(ctx context.Context, c *client.Client, args []string) error {
 		return cmdThreadSettle(ctx, c, rest)
 	case "archive":
 		return cmdThreadArchive(ctx, c, rest)
+	case "rename":
+		return cmdThreadRename(ctx, c, rest)
 	case "pr":
 		return cmdThreadPR(ctx, c, rest)
 	case "serve":
@@ -1802,6 +1805,18 @@ func cmdThreadArchive(ctx context.Context, c *client.Client, args []string) erro
 		return err
 	}
 	fmt.Printf("%s/%s archived; branch %s kept\n", threadWorkspace(t), t.Name, orDash(t.Branch))
+	return nil
+}
+
+func cmdThreadRename(ctx context.Context, c *client.Client, args []string) error {
+	if len(args) != 2 {
+		return fmt.Errorf("usage: eg thread rename THREAD NAME")
+	}
+	var t proto.ThreadView
+	if err := c.Call(ctx, "thread.rename", proto.ThreadRenameParams{ThreadRef: proto.ThreadRef{Thread: args[0]}, Name: args[1]}, &t); err != nil {
+		return err
+	}
+	fmt.Printf("%s renamed to %s/%s; branch %s and %s stay\n", args[0], threadWorkspace(t), t.Name, orDash(t.Branch), orDash(t.Dir))
 	return nil
 }
 
@@ -2194,6 +2209,9 @@ const threadUsage = `eg thread: one piece of work inside a workspace, on its own
                             branch, and cloned databases stay to review and push; resume wakes it
   eg thread archive THREAD  put it away, settled or not: its windows, services, cloned databases,
                             and worktrees go, the branch and transcript stay, and the lists leave it out
+  eg thread rename THREAD NAME
+                            call it NAME: the lists, refs, and its windows (NAME/claude) take the
+                            name; its branch, worktree directory, and databases keep the old one
   eg thread pr THREAD       in each repository its branch changed, push the branch and open a draft
                             pull request with gh against the default branch, titled THREAD, the
                             agent's last message as the body; the URLs stay on the thread

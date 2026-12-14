@@ -482,6 +482,12 @@ func (d *Daemon) dispatch(ctx context.Context, req proto.Request) (any, *proto.E
 			return nil, perr
 		}
 		return s.ThreadArchive(ctx, p)
+	case "thread.rename":
+		p, perr := decode[proto.ThreadRenameParams](req.Params)
+		if perr != nil {
+			return nil, perr
+		}
+		return s.ThreadRename(ctx, p)
 	case "thread.serve":
 		p, perr := decode[proto.ThreadServeParams](req.Params)
 		if perr != nil {

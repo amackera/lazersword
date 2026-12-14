@@ -226,7 +226,12 @@ func componentDatabases(c RecipeComponent) []string {
 // template; one is made from the database when nothing holds it open.
 func (s *Service) cloneForThread(ctx context.Context, w model.Workspace, t model.Thread, pg *postgres, db string) *proto.Error {
 	base := pg.name(db)
-	clone := cloneName(base, t.Name)
+	// By branch, which a rename leaves alone, so a renamed thread keeps its data.
+	key := t.Branch
+	if key == "" {
+		key = t.Name
+	}
+	clone := cloneName(base, key)
 	if len(clone) > pgMaxIdent {
 		return &proto.Error{Code: proto.ErrBadRequest, Message: fmt.Sprintf("database %s would be %d characters, past Postgres's %d; a shorter thread name fits", clone, len(clone), pgMaxIdent)}
 	}
