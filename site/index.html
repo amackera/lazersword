@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lazersword</title>
+<meta name="claude:search" content="Landing page for lazersword, a terminal-first, bring-your-own-agent harness that runs coding agents in tmux threads and git worktrees on machines you own. Retro 1980s cyberpunk look: a neon striped sun over a glowing perspective grid, chrome display type, and a mock terminal of the agent TUI. Sections cover how it works, features, the always-on box, an FAQ and install.">
+<meta name="description" content="Coding agents on machines you own, from a terminal. Threads, worktrees, tmux, one CLI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#07040f;--bg2:#100726;--ink:#efe9ff;--dim:#a99cc8;
+  --pink:#ff2bd6;--cyan:#22f3ff;--sun1:#ffe45e;--sun2:#ff8a3d;--sun3:#ff2b8a;
+  --line:rgba(34,243,255,.28);
+  --disp:"Orbitron","Eurostile","Arial Black",sans-serif;
+  --body:"Chakra Petch",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--body);overflow-x:clip}
+a{color:inherit}
+pre,.scroll{overflow-x:auto}code{font-family:var(--mono)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+/* scanlines over everything */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0 2px,rgba(0,0,0,.18) 2px 3px);mix-blend-mode:multiply}
+
+/* nav */
+nav{position:sticky;top:0;z-index:40;background:rgba(7,4,15,.78);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,43,214,.25)}
+nav .wrap{display:flex;align-items:center;gap:24px;height:64px}
+.logo{display:flex;align-items:center;gap:10px;font:900 19px var(--disp);letter-spacing:.06em;text-decoration:none;text-transform:uppercase}
+.logo svg{width:30px;height:30px;filter:drop-shadow(0 0 6px var(--cyan))}
+nav ul{display:flex;gap:22px;list-style:none;margin:0 0 0 auto;padding:0;font-weight:500}
+nav ul a{text-decoration:none;color:var(--dim)}nav ul a:hover{color:var(--cyan)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;font:700 15px var(--body);text-transform:uppercase;letter-spacing:.06em;text-decoration:none;border:1.5px solid var(--cyan);color:var(--cyan);background:transparent;cursor:pointer;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);transition:.15s}
+.btn:hover,.btn:focus-visible{background:var(--cyan);color:var(--bg);box-shadow:0 0 24px var(--cyan);outline:none}
+.btn.hot{border-color:var(--pink);background:var(--pink);color:#fff;box-shadow:0 0 22px rgba(255,43,214,.55)}
+.btn.hot:hover,.btn.hot:focus-visible{background:#fff;color:var(--bg);border-color:#fff}
+@media(max-width:760px){nav ul{display:none}nav .btn{margin-left:auto}}
+
+/* hero */
+.hero{--hz:clamp(170px,22vw,280px);position:relative;overflow:hidden;background:#07040f}
+.hero .wrap{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center;padding-top:clamp(40px,7vw,90px);padding-bottom:calc(var(--hz) + 40px)}
+@media(max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.sun{left:50%}}
+.sky{position:absolute;inset:0;z-index:0;pointer-events:none}
+.up{position:absolute;inset:0 0 var(--hz) 0;overflow:hidden;background:linear-gradient(#07040f 0%,#1a0638 60%,#3b0a52 100%)}
+.stars{position:absolute;inset:0;background-image:radial-gradient(1px 1px at 12% 18%,#fff8,transparent),radial-gradient(1px 1px at 33% 8%,#fff9,transparent),radial-gradient(1.5px 1.5px at 58% 22%,#fffb,transparent),radial-gradient(1px 1px at 72% 12%,#fff7,transparent),radial-gradient(1px 1px at 88% 30%,#fff9,transparent),radial-gradient(1px 1px at 22% 38%,#fff6,transparent),radial-gradient(1.5px 1.5px at 92% 6%,#fffa,transparent),radial-gradient(1px 1px at 46% 34%,#fff6,transparent)}
+.sun{position:absolute;left:72%;bottom:0;width:min(80vw,620px);aspect-ratio:1;transform:translate(-50%,50%);border-radius:50%;
+  background:linear-gradient(var(--sun1),var(--sun2) 45%,var(--sun3) 80%);
+  -webkit-mask:linear-gradient(#000 0 50%,transparent 50% 53%,#000 53% 60%,transparent 60% 64%,#000 64% 70%,transparent 70% 75.5%,#000 75.5% 80%,transparent 80% 86%,#000 86% 89%,transparent 89%);
+          mask:linear-gradient(#000 0 50%,transparent 50% 53%,#000 53% 60%,transparent 60% 64%,#000 64% 70%,transparent 70% 75.5%,#000 75.5% 80%,transparent 80% 86%,#000 86% 89%,transparent 89%);
+  filter:drop-shadow(0 0 60px rgba(255,43,138,.6));opacity:.9}
+.ridge{position:absolute;left:0;right:0;bottom:var(--hz);height:90px;width:100%}
+.floor{position:absolute;left:-50%;right:-50%;bottom:0;height:var(--hz);perspective:320px;perspective-origin:50% 0;overflow:hidden}
+.floor i{position:absolute;inset:-600% 0 0 0;transform:rotateX(80deg);transform-origin:50% 100%;
+  background-image:linear-gradient(var(--pink) 2px,transparent 2px),linear-gradient(90deg,var(--pink) 2px,transparent 2px);background-size:70px 70px;
+  animation:run 1.6s linear infinite;filter:drop-shadow(0 0 4px var(--pink))}
+.floor{background:linear-gradient(#3b0a52,#12041f 60%)}
+.floor::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(7,4,15,.7) 0%,rgba(7,4,15,0) 25%)}
+@keyframes run{to{background-position:0 70px}}
+@media(prefers-reduced-motion:reduce){.floor i,.marq div,.caret{animation:none!important}}
+
+.hero h1{font:900 clamp(40px,7.2vw,92px)/.98 var(--disp);margin:0 0 22px;text-transform:uppercase;letter-spacing:.01em;font-style:normal;transform:skewX(-8deg);transform-origin:left;
+  background:linear-gradient(#fff 0%,#cfe9ff 42%,#5b2a86 50%,#ff9ef0 54%,#fff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 1px #fff) drop-shadow(0 3px 0 #ff2bd6) drop-shadow(0 0 22px rgba(255,43,214,.55))}
+.lede{font-size:clamp(17px,1.6vw,20px);max-width:36em;color:#ddd3f7;margin:0 0 28px}
+.lede b{color:#fff}
+.install{display:flex;align-items:stretch;max-width:520px;border:1.5px solid var(--line);background:rgba(7,4,15,.75);margin-bottom:14px}
+.install code{flex:1;padding:13px 16px;font-size:14px;white-space:nowrap;overflow-x:auto;color:var(--cyan)}
+.install code::before{content:"$ ";color:var(--pink)}
+.install button{border:0;border-left:1.5px solid var(--line);background:transparent;color:var(--ink);font:600 13px var(--body);text-transform:uppercase;letter-spacing:.08em;padding:0 16px;min-width:80px;cursor:pointer}
+.install button:hover,.install button:focus-visible{background:var(--cyan);color:var(--bg);outline:none}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:20px}
+.fine{font-size:14px;color:var(--dim)}
+
+/* terminal mock */
+.term{position:relative;background:#0b0618;border:1.5px solid var(--cyan);box-shadow:0 0 0 1px #000,0 0 40px rgba(34,243,255,.35),0 30px 80px rgba(0,0,0,.6);font:13.5px/1.6 var(--mono);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
+.term .bar{display:flex;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);color:var(--dim);font-size:12px}
+.term .bar i{width:10px;height:10px;border-radius:50%;background:var(--pink);box-shadow:0 0 8px var(--pink)}
+.term .bar i+i{background:var(--sun1);box-shadow:0 0 8px var(--sun1)}.term .bar i+i+i{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.term pre{margin:0;padding:16px 18px 14px;white-space:pre;color:#d7d0ee}
+.c{color:var(--cyan)}.p{color:var(--pink)}.y{color:var(--sun1)}.o{color:var(--sun2)}.d{color:#6f6396}.w{color:#fff;font-weight:600}
+.sel{background:rgba(255,43,214,.18);box-shadow:inset 3px 0 0 var(--pink);display:inline-block;width:100%}
+.caret{display:inline-block;width:.6em;height:1.1em;vertical-align:-2px;background:var(--cyan);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* marquee */
+.marq{background:var(--pink);color:#12041e;overflow:hidden;border-block:2px solid #fff3;font:900 clamp(15px,1.6vw,20px) var(--disp);text-transform:uppercase;letter-spacing:.06em}
+.marq div{display:flex;gap:36px;width:max-content;padding:14px 0;animation:slide 32s linear infinite}
+.marq span::after{content:"✦";margin-left:36px;opacity:.6}
+@keyframes slide{to{transform:translateX(-50%)}}
+
+/* sections */
+section{padding:clamp(64px,9vw,120px) 0;position:relative}
+h2{font:900 clamp(30px,4.4vw,52px)/1.05 var(--disp);text-transform:uppercase;margin:0 0 16px;letter-spacing:.01em;transform:skewX(-6deg);transform-origin:left}
+h2 .g{color:var(--cyan);text-shadow:0 0 18px rgba(34,243,255,.6)}
+.kick{color:var(--pink);font:600 15px var(--mono);margin:0 0 10px}
+.intro{max-width:40em;color:#d4cbee;font-size:18px;margin:0 0 44px}
+h3{font:700 21px/1.2 var(--body);margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em}
+p{margin:0 0 12px}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;counter-reset:s}
+@media(max-width:820px){.steps{grid-template-columns:minmax(0,1fr)}}
+.step{border:1.5px solid var(--line);background:linear-gradient(180deg,rgba(34,243,255,.06),transparent);padding:24px}
+.step .type{font:14px/1.5 var(--mono);background:#0b0618;border:1px solid #ffffff1a;padding:10px 12px;margin:0 0 16px;color:var(--sun1);overflow-x:auto;white-space:nowrap}
+.step .type::before{content:"› ";color:var(--pink)}
+.step p{color:var(--dim)}
+
+/* features */
+.feat{background:linear-gradient(#07040f,#12062a 30%,#12062a 70%,#07040f)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--line);border:2px solid var(--line)}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}.term{font-size:11.5px}}
+.cell{background:#0c0620;padding:28px 24px;position:relative}
+.cell svg{width:38px;height:38px;margin-bottom:14px;stroke:var(--cyan);fill:none;stroke-width:1.6;filter:drop-shadow(0 0 6px rgba(34,243,255,.7))}
+.cell:nth-child(3n+2) svg{stroke:var(--pink);filter:drop-shadow(0 0 6px rgba(255,43,214,.7))}
+.cell:nth-child(3n) svg{stroke:var(--sun1);filter:drop-shadow(0 0 6px rgba(255,228,94,.6))}
+.cell p{color:var(--dim);margin:0}
+.cell code{color:var(--cyan);font-size:.9em}
+
+/* states */
+.states{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}
+.chip{font:600 14px var(--mono);padding:6px 12px;border:1.5px solid currentColor}
+/* split */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:center}
+@media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+.ticks{list-style:none;padding:0;margin:20px 0 0}
+.ticks li{padding:8px 0 8px 30px;position:relative;border-bottom:1px solid #ffffff12}
+.ticks li::before{content:"";position:absolute;left:0;top:17px;width:16px;height:2px;background:var(--pink);box-shadow:0 0 8px var(--pink)}
+.code{background:#0b0618;border:1.5px solid var(--line);padding:20px;font:14px/1.7 var(--mono);color:#d7d0ee;margin:0}
+
+/* versus */
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:2px solid var(--line)}
+.vs>div{padding:28px}
+.vs>div+div{border-left:2px solid var(--line);background:rgba(255,43,214,.07)}
+.vs h3{color:var(--dim)}.vs>div+div h3{color:var(--pink)}
+.vs ul{margin:0;padding-left:18px}.vs li{margin:6px 0}
+@media(max-width:700px){.vs{grid-template-columns:minmax(0,1fr)}.vs>div+div{border-left:0;border-top:2px solid var(--line)}}
+
+/* faq */
+details{border-bottom:1.5px solid var(--line);padding:4px 0}
+summary{cursor:pointer;list-style:none;font:700 19px var(--body);padding:16px 36px 16px 0;position:relative;text-transform:uppercase;letter-spacing:.03em}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:4px;top:10px;font:900 26px var(--disp);color:var(--pink)}
+details[open] summary::after{content:"−";color:var(--cyan)}
+summary:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+details p{color:var(--dim);max-width:46em;margin:0 0 18px}
+
+/* closing */
+.end{text-align:center;overflow:hidden;background:radial-gradient(ellipse at 50% 120%,#5a0d6e 0%,#1a0638 45%,#07040f 75%)}
+.end h2{transform:skewX(-6deg);transform-origin:center;font-size:clamp(34px,6vw,76px)}
+.end .install{margin:28px auto 14px}
+.end .ctas{justify-content:center}
+footer{border-top:1px solid rgba(255,43,214,.3);padding:28px 0;color:var(--dim);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center}
+footer .logo{font-size:15px;color:var(--ink)}
+footer span:last-child{margin-left:auto}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="logo" href="#top" aria-label="lazersword home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="bl" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff2bd6"/><stop offset="1" stop-color="#22f3ff"/></linearGradient></defs><path d="M6 26 L27 5" stroke="url(#bl)" stroke-width="3.2" stroke-linecap="round"/><path d="M3.5 23.5 L8.5 28.5 M5 25 l-2.5 4.5" stroke="#efe9ff" stroke-width="2.2" stroke-linecap="round"/></svg>
+    lazersword
+  </a>
+  <ul>
+    <li><a href="#how">How it works</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#box">The box</a></li>
+    <li><a href="#faq">FAQ</a></li>
+  </ul>
+  <a class="btn" data-repo href="https://github.com/nornscode/egdir">GitHub</a>
+</div></nav>
+
+<header class="hero" id="top">
+  <div class="sky" aria-hidden="true">
+    <div class="up"><div class="stars"></div><div class="sun"></div></div>
+    <svg class="ridge" viewBox="0 0 1200 90" preserveAspectRatio="none"><path d="M0 90 L0 70 L90 40 L160 62 L250 18 L330 58 L400 44 L470 72 L560 70 L640 74 L720 66 L800 30 L870 56 L960 12 L1040 50 L1110 36 L1200 64 L1200 90Z" fill="#0d0420" stroke="#22f3ff" stroke-width="1.5" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 4px #22f3ff)"/></svg>
+    <div class="floor"><i></i></div>
+  </div>
+  <div class="wrap">
+    <div>
+      <h1>Cut through<br>the backlog</h1>
+      <p class="lede"><b>lazersword</b> runs your coding agents from the terminal, on machines you own. Bring Claude Code, Codex, or anything that runs in a shell. Every piece of work becomes a thread: its own branch in git worktrees, its own tmux windows, its agent's state at a glance.</p>
+      <div class="install"><code data-install></code><button type="button" data-copy>Copy</button></div>
+      <p class="fine">Go and tmux. MIT licensed. No app, no account, no cloud.</p>
+      <div class="ctas">
+        <a class="btn hot" href="#how">See how it works</a>
+        <a class="btn" data-repo href="https://github.com/nornscode/egdir">Star on GitHub</a>
+      </div>
+    </div>
+    <div class="term" role="img" aria-label="A terminal showing lazersword's list: two hosts, workspaces, and threads with agents marked working, waiting, and in review.">
+      <div class="bar"><i></i><i></i><i></i><span style="margin-left:8px"><span class="cli">lzr</span> · laptop + box</span></div>
+<pre><span class="d">── </span><span class="w">box</span><span class="d"> ─ shop ─────────────────────────</span>
+  <span class="p">●</span> <span class="w">checkout-retry</span>      <span class="p">waiting</span>  <span class="d">claude · 2m</span>
+    <span class="d">└ asks: run the migration on staging?</span>
+<span class="sel">  <span class="c">◆</span> <span class="w">search-ranking</span>      <span class="c">working</span>  <span class="d">codex · 14m</span></span>
+    <span class="d">└ </span><span class="y">+412 −88</span><span class="d">  api, web  </span><span class="o">:5173</span>
+  <span class="y">▲</span> <span class="w">invoice-pdf</span>         <span class="y">review</span>   <span class="d">claude · done</span>
+<span class="d">── </span><span class="w">local</span><span class="d"> ─ dotfiles ────────────────────</span>
+  <span class="d">○</span> <span class="w">tmux-theme</span>          <span class="d">idle     claude · 1h</span>
+
+<span class="p">›</span> <span class="w">bump the go toolchain to 1.27 in both repos</span><span class="caret"></span>
+<span class="d">  enter new thread · n next · r review · ? · q</span></pre>
+    </div>
+  </div>
+</header>
+
+<div class="marq" aria-hidden="true"><div></div></div>
+
+<section id="how"><div class="wrap">
+  <p class="kick">// how it works</p>
+  <h2>Starts empty. <span class="g">Grows by use.</span></h2>
+  <p class="intro">The screen opens as a prompt and nothing else. Every line after that is there because you or an agent put it there. What you type decides what happens, so there is no mode to pick.</p>
+  <div class="steps" id="steps"></div>
+</div></section>
+
+<section class="feat" id="features"><div class="wrap">
+  <p class="kick">// the kit</p>
+  <h2>Structure around the terminal, <span class="g">not instead of it</span></h2>
+  <p class="intro">The terminal was never the problem. The missing piece is a unit of work, state you can trust without reading the screen, and a machine that keeps going when you walk away.</p>
+  <div class="grid" id="grid"></div>
+  <div class="states" aria-label="Agent states">
+    <span class="chip c">working</span><span class="chip p">waiting</span><span class="chip y">review</span><span class="chip" style="color:#8fe39a">done</span><span class="chip d">idle</span>
+  </div>
+</div></section>
+
+<section id="box"><div class="wrap split">
+  <div>
+    <p class="kick">// the box</p>
+    <h2>Close the laptop. <span class="g">Keep cutting.</span></h2>
+    <p>A box is a second host: any Linux machine you reach over ssh. Agents there keep working with the lid shut, and your laptop shows both hosts in one list.</p>
+    <ul class="ticks">
+      <li>Agents live in tmux, not in the harness. Quit the TUI, kill the supervisor, drop your ssh session: they keep running.</li>
+      <li>State comes from each agent's own hooks, process health from tmux, and the two are kept apart.</li>
+      <li>A thread can run its own services, with ports and database URLs handed to its shell.</li>
+    </ul>
+  </div>
+  <pre class="code"><span class="d"># ~/.config/lazersword/config.toml</span>
+<span class="p">[hosts.local]</span>
+
+<span class="p">[hosts.box]</span>
+<span class="c">ssh</span>     = <span class="y">"you@box.local"</span>
+<span class="c">session</span> = <span class="y">"main"</span>
+
+<span class="p">[profiles.claude]</span>
+<span class="c">models</span>  = [<span class="y">"claude-opus-5-5"</span>, <span class="y">"claude-sonnet-5-5"</span>]</pre>
+</div></section>
+
+<section><div class="wrap">
+  <p class="kick">// why the terminal</p>
+  <h2>Your agent already <span class="g">lives here</span></h2>
+  <p class="intro">Beside git, the shell, the database client, and every tool you both use. lazersword adds no renderer, no sidebar process, and no second protocol. If you can drive tmux, you can drive it, and so can an agent.</p>
+  <div class="vs">
+    <div><h3>Agent apps</h3><ul><li>A window you switch to</li><li>Your agent's terminal, re-drawn</li><li>A server between you and the work</li><li>Sessions tied to the app being open</li></ul></div>
+    <div><h3>lazersword</h3><ul><li>Real tmux panes, pulled beside you with a key</li><li>The agent's own TUI, untouched</li><li>One Go binary and conventions</li><li>Agents outlive every client</li></ul></div>
+  </div>
+</div></section>
+
+<section id="faq" class="feat"><div class="wrap" style="max-width:900px">
+  <p class="kick">// faq</p>
+  <h2>A few <span class="g">straight answers</span></h2>
+  <div id="faqs" style="margin-top:28px"></div>
+</div></section>
+
+<section class="end"><div class="wrap">
+  <h2>Draw your <span class="g">lazersword</span></h2>
+  <p class="intro" style="margin:0 auto">Three commands on a laptop with Go and tmux.</p>
+  <pre class="code" style="max-width:560px;margin:28px auto 22px;text-align:left" data-setup></pre>
+  <div class="ctas">
+    <a class="btn hot" data-repo href="https://github.com/nornscode/egdir">Get it on GitHub</a>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <span class="logo"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path d="M6 26 L27 5" stroke="#22f3ff" stroke-width="3.2" stroke-linecap="round"/><path d="M3.5 23.5 L8.5 28.5" stroke="#efe9ff" stroke-width="2.2" stroke-linecap="round"/></svg>lazersword</span>
+  <span>Coding agents on machines you own.</span>
+  <span>MIT · <a data-repo href="https://github.com/nornscode/egdir">GitHub</a> · lazersword.dev</span>
+</div></footer>
+
+<script>
+{
+  // Swap the CLI name and repo here.
+  const CLI = 'lzr';
+  const REPO = 'https://github.com/nornscode/lazersword';
+  const PKG = 'github.com/nornscode/lazersword/cmd/lzr';
+
+  const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const install = `go install ${PKG}@latest`;
+  for (const el of document.querySelectorAll('.cli')) el.textContent = CLI;
+  for (const el of document.querySelectorAll('[data-repo]')) el.href = REPO;
+  for (const el of document.querySelectorAll('[data-install]')) el.textContent = install;
+  const setup = document.querySelector('[data-setup]');
+  setup.innerHTML = [install, `${CLI} hooks`, CLI].map(l => `<span class="p">$</span> <span class="c">${esc(l)}</span>`).join('\n');
+
+  for (const b of document.querySelectorAll('[data-copy]')) b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(install); b.textContent = 'Copied'; }
+    catch { b.textContent = 'Select'; }
+    setTimeout(() => b.textContent = 'Copy', 1600);
+  });
+
+  const words = ['Bring your own agent','tmux underneath','git worktrees','your hardware','one CLI','no mouse required','agents outlive the UI','MIT'];
+  document.querySelector('.marq div').innerHTML = [...words, ...words].map(w => `<span>${esc(w)}</span>`).join('');
+
+  const steps = [
+    ['~/code/shop', 'A folder or a git URL makes a workspace: a stack of repositories with a tmux session of its name.'],
+    ['add retries to checkout', 'A sentence with a workspace selected starts a thread: a branch across those repos in fresh worktrees, with its agent already working.'],
+    ['yes, staging only', 'A sentence on a thread goes straight to its agent. A thread that asks something jumps to the top of the list.'],
+  ];
+  document.getElementById('steps').innerHTML = steps.map(([t, p], i) =>
+    `<div class="step"><div class="type">${esc(t)}</div><h3>${['Workspace','Thread','Steer'][i]}</h3><p>${esc(p)}</p></div>`).join('');
+
+  const I = {
+    ws:'<rect x="4" y="6" width="30" height="26"/><path d="M4 13h30M10 20h10M10 25h16"/>',
+    th:'<circle cx="10" cy="8" r="3"/><circle cx="10" cy="30" r="3"/><circle cx="28" cy="16" r="3"/><path d="M10 11v16M10 22c0-5 18-1 18-3"/>',
+    st:'<path d="M4 19h7l4-11 6 22 4-11h9"/>',
+    rv:'<path d="M6 8h26M6 15h16M6 22h22M6 29h12"/><path d="M26 25l3 3 6-7"/>',
+    ed:'<path d="M8 30l3-9 15-15 6 6-15 15z"/><path d="M22 10l6 6"/>',
+    box:'<rect x="5" y="8" width="28" height="9"/><rect x="5" y="21" width="28" height="9"/><path d="M10 12.5h2M10 25.5h2"/>',
+    cli:'<path d="M6 10l8 8-8 8M18 28h14"/>',
+    dk:'<rect x="4" y="6" width="30" height="26"/><path d="M16 6v26M16 19h18"/>',
+    ag:'<circle cx="19" cy="15" r="7"/><path d="M8 33c2-7 6-10 11-10s9 3 11 10"/>',
+  };
+  const feats = [
+    ['ag','Bring your own agent','Claude Code, Codex, or any command, launched from TOML profiles with their models. lazersword drives them; it never runs their model loops.'],
+    ['ws','Workspaces','A folder of repositories on any host, each with its own tmux session. Make one by typing a path or a git URL.'],
+    ['th','Threads','One piece of work: a branch across the workspace in git worktrees, its agents, its shell, its services. Settle it and the worktrees stay; archive it and they go.'],
+    ['st','Agent state','Working, waiting, idle, done, read from each agent\'s hooks. The ones that asked something or finished since you last looked rise to the top.'],
+    ['rv','Git status and review','Each thread shows its diff against main. When an agent stops with a diff that moved, the thread lands in review: one key pulls the agent and opens the diff beside it.'],
+    ['ed','Quick file view','The files a thread touched, latest first. Pick one and it opens in your editor in a popup, in its worktree, on its host. Quit and you are back.'],
+    ['dk','The desk','Agents you are working with sit beside the list as real tmux panes, pulled in and released with a key. No re-rendered terminal in sight.'],
+    ['box','Hosts you own','Your laptop, plus any Linux box over ssh. One list across both, with agents that keep going after the lid closes.'],
+    ['cli','Scriptable to the core',`Everything the screen does, the CLI does: <code>${CLI} ls</code>, <code>${CLI} thread new</code>, <code>${CLI} send</code>. Agents can drive it too.`],
+  ];
+  document.getElementById('grid').innerHTML = feats.map(([k, h, p]) =>
+    `<div class="cell"><svg viewBox="0 0 38 38" aria-hidden="true">${I[k]}</svg><h3>${esc(h)}</h3><p>${k === 'cli' ? p : esc(p)}</p></div>`).join('');
+
+  const faqs = [
+    ['Which agents does it work with?', 'Anything that runs in a terminal. Claude Code and Codex ship with profiles and state hooks; any other command can be a profile. A profile with no command, like a shell or an editor, still gets a row.'],
+    ['Does it run the model, or proxy my API calls?', 'No. Agents are ordinary programs in tmux windows with your own credentials. lazersword watches, launches, resumes, and types into them. It sits outside their loop.'],
+    ['What happens if I close it?', 'Nothing stops. Close the TUI, kill the supervisor, or lose your ssh session, and every agent keeps running where tmux put it. On the next start it reconciles against tmux.'],
+    ['What do I need?', `Go and tmux. Build it, run <code>${CLI} hooks</code> once so new agent sessions report their state, then run <code>${CLI}</code>. With no config it has one host, this machine.`],
+    ['Is there a cloud or an account?', 'No. It is one Go binary, a SQLite file, and tmux, on machines you own. MIT licensed.'],
+    ['Is it ready?', 'It is an alpha in daily use. Threads, hosts and workspaces, and services are done; the desk is in progress.'],
+  ];
+  document.getElementById('faqs').innerHTML = faqs.map(([q, a], i) =>
+    `<details${i ? '' : ' open'}><summary>${esc(q)}</summary><p>${a}</p></details>`).join('');
+}
+</script>
+</body>
+</html>
