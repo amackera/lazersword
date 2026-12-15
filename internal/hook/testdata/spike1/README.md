@@ -24,7 +24,7 @@ nothing else in a kept record is.
   Each case ends with a `SubagentStop` whose `agent_type` is `""`: the
   prompt-suggestion helper, which the hook ignores.
 - `transcript-fail400.jsonl`: that session's file cut to its two
-  conversation lines and the fields eg reads; the second is the
+  conversation lines and the fields lzr reads; the second is the
   `isApiErrorMessage` entry.
 - `transcript-fail529.jsonl`: the same from spike 2's own session
   (2026-12-07, Claude Code 2.1.337, a stub answering 529). Its

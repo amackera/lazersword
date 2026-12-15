@@ -3,7 +3,7 @@ package supervisor
 import (
 	"testing"
 
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 func TestHubReplayAndResync(t *testing.T) {

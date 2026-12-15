@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/egdir/internal/config"
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/store"
-	"github.com/nornscode/egdir/internal/tmux"
+	"github.com/nornscode/lazersword/internal/config"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/store"
+	"github.com/nornscode/lazersword/internal/tmux"
 )
 
 // These tests drive a private tmux server (-L eg-test-PID). They never touch
@@ -80,18 +80,18 @@ func testService(t *testing.T, srv tmux.Server, dir string) (*Service, *store.St
 	cfg.Paths.Projects = filepath.Join(dir, "projects")
 	cfg.Paths.Threads = filepath.Join(dir, "threads")
 	cfg.Paths.Work = filepath.Join(dir, "work")
-	// Nothing a test does reaches ~/.local/state/egdir, which the live
+	// Nothing a test does reaches ~/.local/state/lazersword, which the live
 	// daemon and a parallel run in another worktree share.
-	cfg.Paths.Database = filepath.Join(dir, "eg.db")
-	cfg.Paths.Socket = filepath.Join(dir, "eg.sock")
-	cfg.Paths.Log = filepath.Join(dir, "eg.log")
+	cfg.Paths.Database = filepath.Join(dir, "lzr.db")
+	cfg.Paths.Socket = filepath.Join(dir, "lzr.sock")
+	cfg.Paths.Log = filepath.Join(dir, "lzr.log")
 	cfg.Profiles["sleeper"] = config.Profile{Command: []string{"sleep", "300"}, Interrupt: []string{"C-c"}}
-	st, err := store.Open(filepath.Join(dir, "eg.db"))
+	st, err := store.Open(filepath.Join(dir, "lzr.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	svc := New(cfg, st, log.New(os.Stderr, "test ", 0))
-	// The stage is eg itself, and eg here is the test binary.
+	// The stage is lzr itself, and lzr here is the test binary.
 	svc.stageCmd = func(bool) string { return "exec sleep 600" }
 	return svc, st
 }
@@ -175,7 +175,7 @@ func TestLifecycleEndToEnd(t *testing.T) {
 		t.Fatal(perr)
 	}
 	if l, _ := svc.Agent(launched.ID); l.Observation.Activity != model.ActivityInterrupted || l.Observation.Source != model.SourceEg {
-		t.Fatalf("interrupt should be recorded as eg's own observation: %+v", l.Observation)
+		t.Fatalf("interrupt should be recorded as lzr's own observation: %+v", l.Observation)
 	}
 	waitDead(t, srv, launched.WindowID)
 	svc.Reconcile(ctx)
@@ -198,7 +198,7 @@ func TestLifecycleEndToEnd(t *testing.T) {
 
 	// A supervisor restart over the same database rediscovers the same agents without relaunching.
 	st.Close()
-	st2, err := store.Open(filepath.Join(dir, "eg.db"))
+	st2, err := store.Open(filepath.Join(dir, "lzr.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -548,7 +548,7 @@ func TestWindowOperations(t *testing.T) {
 }
 
 // A launch records the new window's pane at once, even on a record reused
-// from an earlier window, and refuses a name a window eg does not list holds.
+// from an earlier window, and refuses a name a window lzr does not list holds.
 func TestLaunchRecordsFreshPaneAndRefusesTakenNames(t *testing.T) {
 	srv := testServer(t)
 	ctx := context.Background()
@@ -557,7 +557,7 @@ func TestLaunchRecordsFreshPaneAndRefusesTakenNames(t *testing.T) {
 	if err := os.MkdirAll(proj, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	// The session's first window runs a sleeper named "hidden", as eg's own window would.
+	// The session's first window runs a sleeper named "hidden", as lzr's own window would.
 	if _, err := srv.NewSession(ctx, "main", "hidden", proj, "sleep 300"); err != nil {
 		t.Fatal(err)
 	}
@@ -569,7 +569,7 @@ func TestLaunchRecordsFreshPaneAndRefusesTakenNames(t *testing.T) {
 	if _, perr := svc.Launch(ctx, proto.LaunchParams{Name: "hidden", Profile: "sleeper", Dir: proj}); perr == nil || perr.Code != proto.ErrUnavailable {
 		t.Fatalf("launching over a hidden window should be refused, got %v", perr)
 	}
-	svc.skipCmd = "eg"
+	svc.skipCmd = "lzr"
 	// A record whose pane is stale: launch "demo", lose its window, reuse the record.
 	first, perr := svc.Launch(ctx, proto.LaunchParams{Name: "demo", Profile: "sleeper", Dir: proj})
 	if perr != nil {

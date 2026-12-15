@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/egdir/internal/config"
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/transcript"
+	"github.com/nornscode/lazersword/internal/config"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/transcript"
 )
 
 // Host workspace tests run against the private tmux server with the home
@@ -611,9 +611,9 @@ func TestMainKeepsProjectsAndThreadsRoot(t *testing.T) {
 
 func TestRepoName(t *testing.T) {
 	cases := map[string]string{
-		"https://github.com/nornscode/egdir.git": "egdir",
-		"https://github.com/nornscode/egdir":     "egdir",
-		"git@github.com:nornscode/egdir.git":     "egdir",
+		"https://github.com/nornscode/lazersword.git": "lazersword",
+		"https://github.com/nornscode/lazersword":     "lazersword",
+		"git@github.com:nornscode/lazersword.git":     "lazersword",
 		"/tmp/remotes/alpha.git":                 "alpha",
 		"/tmp/remotes/alpha.git/":                "alpha",
 	}

@@ -24,13 +24,13 @@ func TestInstallMergesAndIsIdempotent(t *testing.T) {
 		t.Fatal("other settings lost")
 	}
 	stop := got["hooks"].(map[string]any)["Stop"].([]any)
-	if len(stop) != 2 || !hasHook(stop, "my-own-hook") || !hasHook(stop, "egdir-notify") {
+	if len(stop) != 2 || !hasHook(stop, "my-own-hook") || !hasHook(stop, "lazersword-notify") {
 		t.Fatalf("Stop hooks: %v", stop)
 	}
 	if changed, err := Install(); err != nil || len(changed) != 0 {
 		t.Fatalf("second install changed %v (%v)", changed, err)
 	}
-	if info, err := os.Stat(filepath.Join(home, ".local", "bin", "egdir-notify")); err != nil || info.Mode()&0o111 == 0 {
+	if info, err := os.Stat(filepath.Join(home, ".local", "bin", "lazersword-notify")); err != nil || info.Mode()&0o111 == 0 {
 		t.Fatal("hook not installed executable")
 	}
 }
@@ -44,7 +44,7 @@ func TestInstallAddsTheHeartbeatToAnOldSet(t *testing.T) {
 	_ = os.MkdirAll(filepath.Dir(settings), 0o755)
 	old := map[string]any{}
 	for _, ev := range []string{"SessionStart", "UserPromptSubmit", "PermissionRequest", "Notification", "Stop", "SessionEnd"} {
-		old[ev] = []any{map[string]any{"hooks": []any{map[string]any{"type": "command", "command": "egdir-notify", "timeout": 10}}}}
+		old[ev] = []any{map[string]any{"hooks": []any{map[string]any{"type": "command", "command": "lazersword-notify", "timeout": 10}}}}
 	}
 	b, _ := json.Marshal(map[string]any{"hooks": old})
 	_ = os.WriteFile(settings, b, 0o600)
@@ -56,7 +56,7 @@ func TestInstallAddsTheHeartbeatToAnOldSet(t *testing.T) {
 	}
 	b, _ = os.ReadFile(settings)
 	_ = json.Unmarshal(b, &got)
-	if len(got.Hooks) != len(Events) || len(got.Hooks["PostToolUse"]) != 1 || !hasHook(got.Hooks["PostToolUse"], "egdir-notify") {
+	if len(got.Hooks) != len(Events) || len(got.Hooks["PostToolUse"]) != 1 || !hasHook(got.Hooks["PostToolUse"], "lazersword-notify") {
 		t.Fatalf("hooks: %v", got.Hooks)
 	}
 	for ev := range old {
@@ -83,7 +83,7 @@ func TestInstallRude(t *testing.T) {
 	if changed, err := InstallRude(); err != nil || len(changed) != 2 {
 		t.Fatalf("first install: %v %v", changed, err)
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "egdir.ts")); string(b) != string(Rude) {
+	if b, _ := os.ReadFile(filepath.Join(dir, "lazersword.ts")); string(b) != string(Rude) {
 		t.Fatal("extension not written")
 	}
 	if b, _ := os.ReadFile(filepath.Join(dir, "init.ts")); string(b) != rudeInit {

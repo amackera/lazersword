@@ -21,15 +21,15 @@ func liveServer(t *testing.T) Server {
 	return s
 }
 
-// The drawer opens under the lowest pane of the stage's column: not eg's,
+// The drawer opens under the lowest pane of the stage's column: not lzr's,
 // not the panel at the right, and the leftmost of two side by side.
 func TestStageBottom(t *testing.T) {
 	s, ctx := liveServer(t), context.Background()
-	if _, err := s.NewSession(ctx, "desk", "eg", "", "sleep 300"); err != nil {
+	if _, err := s.NewSession(ctx, "desk", "lzr", "", "sleep 300"); err != nil {
 		t.Fatal(err)
 	}
-	eg, _ := s.Display(ctx, "desk:eg", "#{pane_id}")
-	_ = s.SetPaneOption(ctx, eg, OptDesk, "1")
+	lzr, _ := s.Display(ctx, "desk:lzr", "#{pane_id}")
+	_ = s.SetPaneOption(ctx, lzr, OptDesk, "1")
 	split := func(target string, args ...string) string {
 		t.Helper()
 		out, err := s.run(ctx, append(append([]string{"split-window", "-d", "-P", "-F", "#{pane_id}", "-t", target}, args...), "sleep 300")...)
@@ -38,33 +38,33 @@ func TestStageBottom(t *testing.T) {
 		}
 		return strings.TrimSpace(out)
 	}
-	stage := split(eg, "-h", "-l", "60")
-	panel, err := s.OpenPanel(ctx, "desk:eg", "sleep 300", 20)
+	stage := split(lzr, "-h", "-l", "60")
+	panel, err := s.OpenPanel(ctx, "desk:lzr", "sleep 300", 20)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := s.StageBottom(ctx, eg); got != stage {
+	if got := s.StageBottom(ctx, lzr); got != stage {
 		t.Fatalf("alone: %s, want the stage %s (panel %s)", got, stage, panel)
 	}
 	below := split(stage, "-v")
-	if got := s.StageBottom(ctx, eg); got != below {
+	if got := s.StageBottom(ctx, lzr); got != below {
 		t.Fatalf("stacked: %s, want %s", got, below)
 	}
 	beside := split(below, "-h")
-	if got := s.StageBottom(ctx, eg); got != below {
+	if got := s.StageBottom(ctx, lzr); got != below {
 		t.Fatalf("side by side: %s, want the leftmost %s (not %s)", got, below, beside)
 	}
 }
 
 // The desk's border: nothing over the stage, the hint at the right over a
-// pane of eg's, the name and state over an agent's, "eg" over eg's own.
+// pane of lzr's, the name and state over an agent's, "lzr" over lzr's own.
 func TestDeskBorder(t *testing.T) {
 	s, ctx := liveServer(t), context.Background()
-	if _, err := s.NewSession(ctx, "desk", "eg", "", "sleep 300"); err != nil {
+	if _, err := s.NewSession(ctx, "desk", "lzr", "", "sleep 300"); err != nil {
 		t.Fatal(err)
 	}
 	panes := []string{}
-	first, _ := s.Display(ctx, "desk:eg", "#{pane_id}")
+	first, _ := s.Display(ctx, "desk:lzr", "#{pane_id}")
 	panes = append(panes, first)
 	for range 3 {
 		out, err := s.run(ctx, "split-window", "-d", "-P", "-F", "#{pane_id}", "-t", first, "sleep 300")
@@ -73,21 +73,21 @@ func TestDeskBorder(t *testing.T) {
 		}
 		panes = append(panes, strings.TrimSpace(out))
 	}
-	eg, stage, drawer, agent := panes[0], panes[1], panes[2], panes[3]
-	_ = s.SetPaneOption(ctx, eg, OptDesk, "1")
+	lzr, stage, drawer, agent := panes[0], panes[1], panes[2], panes[3]
+	_ = s.SetPaneOption(ctx, lzr, OptDesk, "1")
 	_ = s.SetPaneOption(ctx, stage, OptStage, "1")
 	_ = s.SetPaneOption(ctx, drawer, "@eg_panel", "1")
 	_ = s.SetPaneOption(ctx, drawer, OptHint, DrawerHint)
 	_ = s.SetPaneOption(ctx, agent, "@eg_name", "t/claude")
 	_ = s.SetPaneOption(ctx, agent, "@eg_state", "working")
-	if err := s.SetWindowOption(ctx, "desk:eg", "pane-border-format", DeskBorder); err != nil {
+	if err := s.SetWindowOption(ctx, "desk:lzr", "pane-border-format", DeskBorder); err != nil {
 		t.Fatalf("tmux refuses the format: %v", err)
 	}
 	for pane, want := range map[string]string{
 		stage:  "",
 		drawer: "#[align=right]" + DrawerHint,
 		agent:  "t/claude",
-		eg:     "eg#[default]",
+		lzr:     "lzr#[default]",
 	} {
 		got, err := s.Display(ctx, pane, DeskBorder)
 		if err != nil {
@@ -99,10 +99,10 @@ func TestDeskBorder(t *testing.T) {
 	}
 	// The folded panel's marks show over the top-right pane only, and stay
 	// when a pull sets the desk's border again.
-	if err := s.BorderStrip(ctx, eg, "MARKS"); err != nil {
+	if err := s.BorderStrip(ctx, lzr, "MARKS"); err != nil {
 		t.Fatal(err)
 	}
-	_ = s.SetWindowOption(ctx, "desk:eg", "pane-border-format", DeskBorder)
+	_ = s.SetWindowOption(ctx, "desk:lzr", "pane-border-format", DeskBorder)
 	for _, pane := range panes {
 		corner, _ := s.Display(ctx, pane, "#{&&:#{pane_at_top},#{pane_at_right}}")
 		got, _ := s.Display(ctx, pane, DeskBorder)
@@ -110,8 +110,8 @@ func TestDeskBorder(t *testing.T) {
 			t.Fatalf("%s (top right %s): %q", pane, corner, got)
 		}
 	}
-	_ = s.BorderStrip(ctx, eg, "")
-	if got, _ := s.Display(ctx, eg, DeskBorder); strings.Contains(got, "MARKS") {
+	_ = s.BorderStrip(ctx, lzr, "")
+	if got, _ := s.Display(ctx, lzr, DeskBorder); strings.Contains(got, "MARKS") {
 		t.Fatalf("after taking the marks away: %q", got)
 	}
 }

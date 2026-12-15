@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // serviceState is fakeState with a stack: main runs its app on 4000, the
@@ -35,7 +35,7 @@ func TestTunnelTargets(t *testing.T) {
 		{ref: "main/fix-login", want: "fix-login/app:4001 fix-login/api:4002"},
 		{ref: "main/8080", want: "main/8080:8080"},
 		{ref: "orion-dev/3000", want: "orion-dev/3000:32778"},
-		{ref: "orion-dev/web", err: "egdir-remote tunnel orion-dev"},
+		{ref: "orion-dev/web", err: "lazersword-remote tunnel orion-dev"},
 		{ref: "main/db", err: "runs no service \"db\""},
 		{ref: "main/9999", err: "nothing in main listens on 9999"},
 		{ref: "migrate", err: "owns no services"},
@@ -75,10 +75,10 @@ func TestTunnelOnTheHostItselfIsJustThePort(t *testing.T) {
 func TestThreadsShowTheirPullRequests(t *testing.T) {
 	pinNow(t)
 	st := fakeState()
-	st.Threads[0].PRs = []model.PR{{Component: "egdir", URL: "https://github.com/nornscode/egdir/pull/9"}, {Component: "orion", URL: "https://github.com/nornscode/orion/pull/4"}}
+	st.Threads[0].PRs = []model.PR{{Component: "lazersword", URL: "https://github.com/nornscode/lazersword/pull/9"}, {Component: "orion", URL: "https://github.com/nornscode/orion/pull/4"}}
 	var buf bytes.Buffer
 	printThread(&buf, st, st.Threads[0])
-	for _, want := range []string{"  pulls      ↗ egdir  https://github.com/nornscode/egdir/pull/9\n", "             ↗ orion  https://github.com/nornscode/orion/pull/4\n"} {
+	for _, want := range []string{"  pulls      ↗ lazersword  https://github.com/nornscode/lazersword/pull/9\n", "             ↗ orion  https://github.com/nornscode/orion/pull/4\n"} {
 		if !strings.Contains(buf.String(), want) {
 			t.Errorf("show lacks %q:\n%s", want, buf.String())
 		}

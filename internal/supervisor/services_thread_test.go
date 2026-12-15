@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // End to end on a private tmux server and a throwaway labelled Postgres
@@ -46,7 +46,7 @@ func TestThreadServe(t *testing.T) {
 	}
 	svc, st := testService(t, srv, dir)
 	defer st.Close()
-	svc.cfg.Paths.Database = filepath.Join(dir, "eg.db")
+	svc.cfg.Paths.Database = filepath.Join(dir, "lzr.db")
 	svc.cfg.Ports.Base = 47300
 	name := fmt.Sprintf("egtest-%d", time.Now().UnixNano()%1_000_000)
 	db := dbContainer(name)

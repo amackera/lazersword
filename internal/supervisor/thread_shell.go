@@ -14,8 +14,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // ThreadShell opens the thread's shell if it has none running, and returns
@@ -33,7 +33,7 @@ func (s *Service) ThreadShell(ctx context.Context, p proto.ThreadShellParams) (p
 		return proto.AgentView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is closed", t.Name)}
 	case t.Planned:
 		s.mu.Unlock()
-		return proto.AgentView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is planned; eg thread start %s first", t.Name, t.Name)}
+		return proto.AgentView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is planned; lzr thread start %s first", t.Name, t.Name)}
 	case len(t.Components) == 0:
 		s.mu.Unlock()
 		return proto.AgentView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s has no worktrees to open a shell in", t.Name)}
@@ -71,7 +71,7 @@ func (s *Service) threadShellEnv(w model.Workspace, t model.Thread) map[string]s
 	}
 	for _, svc := range owned {
 		for k, v := range envFile(s.rowEnvPath(w.Name, svc)) {
-			if k != "PORT" && k != "EGDIR_THREAD" {
+			if k != "PORT" && k != "LAZERSWORD_THREAD" {
 				env[k] = v
 			}
 		}

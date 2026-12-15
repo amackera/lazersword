@@ -22,9 +22,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/tmux"
-	"github.com/nornscode/egdir/internal/transcript"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/tmux"
+	"github.com/nornscode/lazersword/internal/transcript"
 )
 
 // localSettings are the gitignored files Claude Code reads from a checkout

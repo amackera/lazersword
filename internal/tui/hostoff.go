@@ -1,13 +1,13 @@
 package tui
 
 // A host turned off is not dialed, shown, or warned about until it is
-// turned on; the choice outlives the TUI (config.SetHostOff), and eg host
+// turned on; the choice outlives the TUI (config.SetHostOff), and lzr host
 // off|on makes the same one from a shell.
 
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // hostPower offers each host, to turn off or on.

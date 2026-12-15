@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nornscode/egdir/internal/config"
+	"github.com/nornscode/lazersword/internal/config"
 )
 
 // `o` opens a directory outside the terminal: the selected window's, the
@@ -65,7 +65,7 @@ func openArgv(cfg config.Config, local bool, host, dir, goos string, lookPath fu
 				return []string{"xdg-open", dir}, "the file manager", ""
 			}
 		}
-		return nil, "", "no opener on this machine; set [defaults] open in eg.toml"
+		return nil, "", "no opener on this machine; set [defaults] open in lzr.toml"
 	}
 	if cfg.Defaults.OpenRemote != "" {
 		argv := expand(cfg.Defaults.OpenRemote)
@@ -74,7 +74,7 @@ func openArgv(cfg config.Config, local bool, host, dir, goos string, lookPath fu
 	if _, err := lookPath("code"); err == nil {
 		return []string{"code", "--remote", "ssh-remote+" + host, dir}, "VS Code", ""
 	}
-	return nil, "", "nothing here opens a directory on " + host + "; install VS Code or set [defaults] open_remote in eg.toml"
+	return nil, "", "nothing here opens a directory on " + host + "; install VS Code or set [defaults] open_remote in lzr.toml"
 }
 
 // openDir runs the opener for the selected row, off the UI thread.

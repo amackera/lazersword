@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 func TestPromptThreadNames(t *testing.T) {

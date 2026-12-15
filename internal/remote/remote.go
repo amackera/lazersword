@@ -1,4 +1,4 @@
-// Package remote lets eg on a laptop drive the supervisor on a box. The
+// Package remote lets lzr on a laptop drive the supervisor on a box. The
 // supervisor and tmux stay on the box; this forwards its Unix socket over
 // SSH and runs interactive handoffs through `ssh -t`. SSH connections are
 // shared through a control socket, so after the first one each call costs
@@ -25,18 +25,18 @@ type Target struct {
 
 func sshOpts() []string {
 	return []string{"-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "-o", "ControlMaster=auto",
-		"-o", "ControlPath=~/.ssh/egdir-%r@%h:%p", "-o", "ControlPersist=yes"}
+		"-o", "ControlPath=~/.ssh/lazersword-%r@%h:%p", "-o", "ControlPersist=yes"}
 }
 
 // stateDir holds the forwarded socket and bookkeeping for one host.
 func (t Target) stateDir() string {
 	home, _ := os.UserHomeDir()
 	key := strings.NewReplacer("@", "_", ":", "_", "/", "_").Replace(t.Host)
-	return filepath.Join(home, ".local/state/egdir/remote", key)
+	return filepath.Join(home, ".local/state/lazersword/remote", key)
 }
 
 // Socket is the local path where the box's socket is forwarded.
-func (t Target) Socket() string { return filepath.Join(t.stateDir(), "eg.sock") }
+func (t Target) Socket() string { return filepath.Join(t.stateDir(), "lzr.sock") }
 
 // Run runs a command on the box and returns its stdout. ssh joins remote
 // arguments with spaces and hands them to the login shell, so they are
@@ -111,24 +111,24 @@ func (t Target) Connect(ctx context.Context) error {
 	if err := t.control(ctx, "check"); err != nil {
 		_ = t.control(ctx, "exit")
 		if home, herr := os.UserHomeDir(); herr == nil {
-			_ = os.Remove(filepath.Join(home, ".ssh", "egdir-"+t.Host+":22"))
+			_ = os.Remove(filepath.Join(home, ".ssh", "lazersword-"+t.Host+":22"))
 		}
 	}
-	// Starting the daemon on demand is what any eg command does; readlink gives the absolute socket path.
-	out, err := t.Run(ctx, "sh", "-lc", "eg ls >/dev/null && readlink -f ~/.local/state/egdir/eg.sock")
+	// Starting the daemon on demand is what any lzr command does; readlink gives the absolute socket path.
+	out, err := t.Run(ctx, "sh", "-lc", "lzr ls >/dev/null && readlink -f ~/.local/state/lazersword/lzr.sock")
 	if err != nil {
 		var re *RunError
 		switch {
 		case errors.As(err, &re) && re.SSH():
 			return err
 		case errors.As(err, &re) && re.Code == 127:
-			return errors.New("eg is not installed there; egdir apply builds it")
+			return errors.New("lzr is not installed there; lazersword apply builds it")
 		}
-		return fmt.Errorf("eg ls there: %w", err)
+		return fmt.Errorf("lzr ls there: %w", err)
 	}
 	remoteSock := strings.TrimSpace(out)
 	if remoteSock == "" {
-		return errors.New("eg there did not report its socket")
+		return errors.New("lzr there did not report its socket")
 	}
 	_ = os.Remove(t.Socket())
 	// The forward rides the shared master connection. ssh and sshd send small
@@ -166,7 +166,7 @@ func (t Target) Connect(ctx context.Context) error {
 func (t Target) control(ctx context.Context, op string) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "ssh", "-o", "ControlPath=~/.ssh/egdir-%r@%h:%p", "-O", op, t.Host)
+	cmd := exec.CommandContext(ctx, "ssh", "-o", "ControlPath=~/.ssh/lazersword-%r@%h:%p", "-O", op, t.Host)
 	return cmd.Run()
 }
 
@@ -204,7 +204,7 @@ func Quote(argv []string) string {
 }
 
 // LastFocus remembers the viewer session handed out last, so a laptop-side
-// `eg back` can release it (the laptop's tmux swallows the box's prefix).
+// `lzr back` can release it (the laptop's tmux swallows the box's prefix).
 func (t Target) LastFocus() string {
 	b, err := os.ReadFile(filepath.Join(t.stateDir(), "last-focus"))
 	if err != nil {
@@ -223,13 +223,13 @@ func (t Target) SetLastFocus(session string) {
 }
 
 // An attach is the TUI's own `ssh -t BOX tmux attach …` child, recorded by
-// pid under the tmux client it runs for, so `eg back` can end it with no
+// pid under the tmux client it runs for, so `lzr back` can end it with no
 // supervisor to ask: the ssh exits, the terminal is the TUI's again, and
 // the TUI releases the box's viewer session itself.
 
 func attachDir() string {
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".local/state/egdir/attach")
+	return filepath.Join(home, ".local/state/lazersword/attach")
 }
 
 // AttachKey names a client's record: its tty without /dev/, or "terminal"

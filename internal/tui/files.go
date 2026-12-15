@@ -4,7 +4,7 @@ package tui
 // touched, the last on top, then the rest of its diff, and the one picked
 // opens in the editor in a popup over the desk, rooted at its repository in
 // the thread's worktree, on the thread's host (over ssh for a box). Quitting
-// the editor closes the popup and the keys are back in eg. Every open is a
+// the editor closes the popup and the keys are back in lzr. Every open is a
 // fresh editor: nothing lingers to keep track of across worktrees.
 
 import (
@@ -16,10 +16,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nornscode/egdir/internal/config"
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/tmux"
+	"github.com/nornscode/lazersword/internal/config"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/tmux"
 )
 
 // filesMsg is a thread's files, listed for e.
@@ -130,7 +130,7 @@ func editorArgv(cfg config.Config, dir, rel string) []string {
 }
 
 // editFile opens the file in a popup over the desk, or, where none can open,
-// in eg's own terminal until the editor quits.
+// in lzr's own terminal until the editor quits.
 func (m *Model) editFile(e *env, dir, rel string) tea.Cmd {
 	argv := editorArgv(m.cfg, dir, rel)
 	if e.Box != nil {

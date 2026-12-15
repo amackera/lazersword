@@ -8,14 +8,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/store"
-	"github.com/nornscode/egdir/internal/tmux"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/store"
+	"github.com/nornscode/lazersword/internal/tmux"
 )
 
 // Report ingests one lifecycle event from a hook (over the socket or from a
-// file) or from `eg event`. The same event arriving twice is dropped by its
+// file) or from `lzr event`. The same event arriving twice is dropped by its
 // dedupe key; a late event is kept as history but does not move the agent
 // backwards.
 func (s *Service) Report(ctx context.Context, p proto.ReportParams) *proto.Error {
@@ -34,7 +34,7 @@ func (s *Service) Report(ctx context.Context, p proto.ReportParams) *proto.Error
 	w, perr := s.workspace(p.Workspace)
 	if t := s.threads[p.Thread]; t != nil && s.workspaces[t.WorkspaceID] != nil {
 		// The thread's own word over the session's: a pane pulled onto a
-		// desk is in eg's session, and an older hook names that.
+		// desk is in lzr's session, and an older hook names that.
 		w, perr = s.workspaces[t.WorkspaceID], nil
 	}
 	if perr != nil {
@@ -191,7 +191,7 @@ func (s *Service) liveTarget(a *model.Agent) (tmux.Server, string, *proto.Error)
 	}
 	switch a.Lifecycle {
 	case model.LifecycleGone:
-		return tmux.Server{}, "", &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("%s's window is gone; `eg resume %s` opens a new one", a.Name, a.Name)}
+		return tmux.Server{}, "", &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("%s's window is gone; `lzr resume %s` opens a new one", a.Name, a.Name)}
 	case model.LifecycleUnknown:
 		return tmux.Server{}, "", &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("%s has not been seen in tmux yet", a.Name)}
 	}
@@ -309,7 +309,7 @@ func (s *Service) Kill(ctx context.Context, ref string) (proto.AgentView, *proto
 	}
 	id, window, pane, desk := a.ID, a.WindowID, a.PaneID, a.Desk
 	s.mu.Unlock()
-	// On a desk the window is eg's; only the agent's pane goes.
+	// On a desk the window is lzr's; only the agent's pane goes.
 	var err error
 	if desk != "" {
 		err = s.vacate(ctx, desk, pane)
@@ -552,7 +552,7 @@ func (s *Service) Launch(ctx context.Context, p proto.LaunchParams) (proto.Agent
 	}
 	if w.Kind == "host" && !w.Running {
 		s.mu.Unlock()
-		return proto.AgentView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("workspace %s is stopped; `eg workspace start %s` opens its session", w.Name, w.Name)}
+		return proto.AgentView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("workspace %s is stopped; `lzr workspace start %s` opens its session", w.Name, w.Name)}
 	}
 	dir := p.Dir
 	if dir == "" && existing != nil {
@@ -601,17 +601,17 @@ func (s *Service) Launch(ctx context.Context, p proto.LaunchParams) (proto.Agent
 		argv = append(argv, "--model", p.Model)
 	}
 	argv = append(argv, p.Extra...)
-	env := map[string]string{"EGDIR_WINDOW": p.Name}
+	env := map[string]string{"LAZERSWORD_WINDOW": p.Name}
 	for k, v := range profile.Env {
 		env[k] = v
 	}
 	for k, v := range p.Env {
 		env[k] = v
 	}
-	if _, set := env["EGDIR_THREAD"]; !set {
+	if _, set := env["LAZERSWORD_THREAD"]; !set {
 		// A window opened inside a thread's directory is the thread's; its hook says so too.
 		if t := s.threadOfDir(w.ID, dir); t != nil {
-			env["EGDIR_THREAD"] = t.ID
+			env["LAZERSWORD_THREAD"] = t.ID
 		}
 	}
 	// An agent in a thread must not stop at Claude Code's folder-trust
@@ -620,7 +620,7 @@ func (s *Service) Launch(ctx context.Context, p proto.LaunchParams) (proto.Agent
 	// is checked again here, the moment before the agent starts; the threads
 	// folder is trusted too, which covers every worktree under it.
 	var trust []string
-	if w.Kind == "host" && len(argv) > 0 && env["EGDIR_THREAD"] != "" {
+	if w.Kind == "host" && len(argv) > 0 && env["LAZERSWORD_THREAD"] != "" {
 		trust = []string{s.threadsRoot(w), dir}
 	}
 	command := ""
@@ -676,7 +676,7 @@ func (s *Service) Launch(ctx context.Context, p proto.LaunchParams) (proto.Agent
 		}
 		windowID = existing.WindowID
 	default:
-		// A window eg does not list can still hold the name: the TUI's own window, for one.
+		// A window lzr does not list can still hold the name: the TUI's own window, for one.
 		// A second window with that name would make every "session:name" target ambiguous.
 		if panes, _, err := server.Panes(ctx, session); err == nil {
 			for _, pn := range panes {
@@ -711,7 +711,7 @@ func (s *Service) Launch(ctx context.Context, p proto.LaunchParams) (proto.Agent
 		s.agents[a.ID] = a
 	}
 	a.Profile, a.WindowID, a.Dir, a.Lifecycle, a.Dead = profileName, windowID, dir, model.LifecycleLive, false
-	a.ThreadID = env["EGDIR_THREAD"]
+	a.ThreadID = env["LAZERSWORD_THREAD"]
 	if freshPane {
 		a.PaneID, a.ServerID = newPane, newServer
 	}

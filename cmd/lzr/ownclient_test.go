@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// The record eg leaves for a terminal it attached itself to is read once
+// The record lzr leaves for a terminal it attached itself to is read once
 // and then gone, names the tty by its base name, and is absent for a
 // terminal nobody recorded.
 func TestOwnClientRecord(t *testing.T) {

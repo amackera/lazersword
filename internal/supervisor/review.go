@@ -23,9 +23,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/tmux"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/tmux"
 )
 
 // emptyTree is git's tree with nothing in it: the base of a repository
@@ -278,7 +278,7 @@ func diffScript(t model.Thread, snap *reviewSnap, full bool, color bool) (script
 	return b.String(), empty
 }
 
-// ThreadDiff returns the thread's diff as text, for eg thread diff.
+// ThreadDiff returns the thread's diff as text, for lzr thread diff.
 func (s *Service) ThreadDiff(ctx context.Context, p proto.ThreadDiffParams) (proto.ThreadDiffResult, *proto.Error) {
 	w, t, perr := s.reviewTarget(p.Thread)
 	if perr != nil {
@@ -373,7 +373,7 @@ func (s *Service) pager() (string, bool) {
 }
 
 // DeskDiff opens the thread's diff in a pane on the caller's desk: below the
-// lowest pane there, or beside eg when it is alone, the way a pull places
+// lowest pane there, or beside lzr when it is alone, the way a pull places
 // an agent. A second diff of the same thread replaces the first. The pane is
 // the pager; quitting it closes the pane.
 func (s *Service) DeskDiff(ctx context.Context, p proto.DeskDiffParams) (proto.DeskResult, *proto.Error) {
@@ -386,7 +386,7 @@ func (s *Service) DeskDiff(ctx context.Context, p proto.DeskDiffParams) (proto.D
 		return proto.DeskResult{}, perr
 	}
 	if w.Kind == "managed" {
-		return proto.DeskResult{}, &proto.Error{Code: proto.ErrUnavailable, Message: t.Name + " lives inside a container; eg thread diff " + t.Name + " prints its diff"}
+		return proto.DeskResult{}, &proto.Error{Code: proto.ErrUnavailable, Message: t.Name + " lives inside a container; lzr thread diff " + t.Name + " prints its diff"}
 	}
 	snap, err := s.readTrees(ctx, &w, t)
 	if err != nil {
@@ -496,7 +496,7 @@ func (s *Service) ThreadComment(ctx context.Context, p proto.ThreadCommentParams
 	}
 	s.mu.Unlock()
 	if a == nil {
-		return proto.ThreadView{}, &proto.Error{Code: proto.ErrUnavailable, Message: t.Name + " has no live agent; eg thread resume " + t.Name}
+		return proto.ThreadView{}, &proto.Error{Code: proto.ErrUnavailable, Message: t.Name + " has no live agent; lzr thread resume " + t.Name}
 	}
 	if perr != nil {
 		return proto.ThreadView{}, perr

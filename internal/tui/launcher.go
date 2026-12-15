@@ -5,11 +5,11 @@ package tui
 // a name, the repositories, a profile, a model, a first message, and acts
 // once the last is answered. Nothing typed as a name is ever sent to an
 // agent; only the step named message is. Where no popup can open, the same
-// steps run in eg's pane, one footer question or one list at a time.
+// steps run in lzr's pane, one footer question or one list at a time.
 
 import (
 	"fmt"
-	"github.com/nornscode/egdir/internal/model"
+	"github.com/nornscode/lazersword/internal/model"
 	"os"
 	"strings"
 	"unicode"
@@ -19,7 +19,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 const popupLauncher = "launcher"
@@ -76,7 +76,7 @@ func (st launchStep) answersItself(answers map[string]string) (string, bool) {
 }
 
 // launcher is one act of making in progress: its steps, what to do with
-// the answers, and in eg's pane, where it has got to.
+// the answers, and in lzr's pane, where it has got to.
 type launcher struct {
 	title   string
 	steps   []launchStep
@@ -85,7 +85,7 @@ type launcher struct {
 	answers map[string]string
 }
 
-// openLauncher shows l's steps in the centre popup, else in eg's pane.
+// openLauncher shows l's steps in the centre popup, else in lzr's pane.
 func (m *Model) openLauncher(l *launcher) tea.Cmd {
 	m.launch = l
 	if m.canPopup() {
@@ -95,7 +95,7 @@ func (m *Model) openLauncher(l *launcher) tea.Cmd {
 }
 
 // launcherClosed acts on the popup's answers; a popup that never ran
-// asks the same steps in eg's pane.
+// asks the same steps in lzr's pane.
 func (m *Model) launcherClosed(msg popupDone) tea.Cmd {
 	l := m.launch
 	if l == nil {
@@ -111,13 +111,13 @@ func (m *Model) launcherClosed(msg popupDone) tea.Cmd {
 	return l.done(m, msg.res.Answers)
 }
 
-// launchHere starts the steps over in eg's pane.
+// launchHere starts the steps over in lzr's pane.
 func (m *Model) launchHere() tea.Cmd {
 	m.launch.idx, m.launch.answers = 0, map[string]string{}
 	return m.launchStepHere()
 }
 
-// launchStepHere asks the step the launcher is on in eg's pane: a footer
+// launchStepHere asks the step the launcher is on in lzr's pane: a footer
 // question for text, the palette's list for a choice. Past the last it acts.
 func (m *Model) launchStepHere() tea.Cmd {
 	l := m.launch
@@ -159,7 +159,7 @@ func (m *Model) launchStepHere() tea.Cmd {
 	return m.paletteHere("", l.title+" · "+st.Prompt, choices)
 }
 
-// launchAnswer is a text step answered in eg's pane.
+// launchAnswer is a text step answered in lzr's pane.
 func (m *Model) launchAnswer(text string) tea.Cmd {
 	l := m.launch
 	if l == nil || l.idx >= len(l.steps) {

@@ -1,6 +1,6 @@
 package tui
 
-// What eg has said: a success is a toast over the foot of the list, wrapped
+// What lzr has said: a success is a toast over the foot of the list, wrapped
 // to the pane, and goes; an error takes no room at all, only a count in the
 // footer's ! until view.messages (! or m) is opened. A warning is a state
 // that lasts, such as a host that is unreachable: counted in the same !
@@ -48,7 +48,7 @@ func (m *Model) fail(text string) {
 	m.remember(strings.TrimSpace(text), true)
 }
 
-// lastError is the newest error eg has said, or "".
+// lastError is the newest error lzr has said, or "".
 func (m *Model) lastError() string {
 	for i := len(m.messages) - 1; i >= 0; i-- {
 		if m.messages[i].err {
@@ -102,7 +102,7 @@ func (m *Model) messageLines(width int) []string {
 	pinned := len(warns) > 0
 	for _, e := range m.envs {
 		if e.Off {
-			out = append(out, " "+dim.Render(padRight("off", len(stamp))+"  "+e.Name+" is off; eg host on "+e.Name+" or the palette turns it on"))
+			out = append(out, " "+dim.Render(padRight("off", len(stamp))+"  "+e.Name+" is off; lzr host on "+e.Name+" or the palette turns it on"))
 			pinned = true
 		}
 	}

@@ -10,8 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 var errAttach = errors.New("no attach today")
@@ -61,7 +61,7 @@ func moveDown(m *Model) tea.Cmd {
 // nothing, marks nothing focused, and acknowledges nothing.
 func TestTheDeskFollowsWhenTheCursorRests(t *testing.T) {
 	m, f := deskModel()
-	rowBefore(t, m, "egdir")
+	rowBefore(t, m, "lazersword")
 	cmd := moveDown(m)
 	if len(f.calls) != 0 {
 		t.Fatalf("pulled before the rest: %v", f.methods())
@@ -86,8 +86,8 @@ func TestTheDeskFollowsWhenTheCursorRests(t *testing.T) {
 // Holding j: only the last tick counts, and it pulls the last row.
 func TestNoPullWhileTheCursorKeepsMoving(t *testing.T) {
 	m, f := deskModel()
-	rowBefore(t, m, "egdir")
-	rowBefore(t, m, "egdir")
+	rowBefore(t, m, "lazersword")
+	rowBefore(t, m, "lazersword")
 	first := moveDown(m)
 	second := moveDown(m)
 	if len(f.calls) != 0 {
@@ -145,7 +145,7 @@ func TestFollowReplacesOnlyTheUnpinned(t *testing.T) {
 	onDeskAs(m, "a2", "@1")
 	m.pinned = map[string]bool{"a2": true}
 	onDeskAs(m, "a4", "@9") // someone else's desk
-	rowBefore(t, m, "egdir")
+	rowBefore(t, m, "lazersword")
 	run(m, moveDown(m))
 	if got := strings.Join(f.methods(), " "); got != "desk.pull" {
 		t.Fatalf("calls: %s", got)
@@ -163,7 +163,7 @@ func TestEnterOnlyMovesTheKeys(t *testing.T) {
 	m.pinned = map[string]bool{"a1": true}
 	onDeskAs(m, "a2", "@1") // following, and not Enter's to move
 	onDeskAs(m, "a3", "@1")
-	selectAgent(t, m, "egdir")
+	selectAgent(t, m, "lazersword")
 	press(m, "enter")
 	if got := strings.Join(f.methods(), " "); got != "desk.pull" {
 		t.Fatalf("calls: %s", got)
@@ -179,7 +179,7 @@ func TestEnterOnlyMovesTheKeys(t *testing.T) {
 func TestEnterBeforeTheRestPullsAndCancelsTheTick(t *testing.T) {
 	m, f := deskModel()
 	onDeskAs(m, "a1", "@1")
-	rowBefore(t, m, "egdir")
+	rowBefore(t, m, "lazersword")
 	tick := moveDown(m)
 	press(m, "enter")
 	if got := strings.Join(f.methods(), " "); got != "desk.pull" {
@@ -217,7 +217,7 @@ func TestPinSurvivesSelectionAndEnter(t *testing.T) {
 	if got := bar("fix-login-sh"); got != "▏" {
 		t.Fatalf("following bar: %q", got)
 	}
-	selectAgent(t, m, "egdir")
+	selectAgent(t, m, "lazersword")
 	press(m, "enter")
 	for _, c := range f.calls {
 		if c.method == "desk.release" && c.params.(proto.DeskParams).Agent == "a1" {
@@ -264,11 +264,11 @@ func TestPinIsForgottenWithItsPane(t *testing.T) {
 	}
 }
 
-// followBox rests on the box's egdir and returns the pull, not yet run.
+// followBox rests on the box's lazersword and returns the pull, not yet run.
 func followBox(t *testing.T, m *Model) tea.Cmd {
 	t.Helper()
 	m.settleDelay = time.Millisecond
-	selectAgent(t, m, "egdir")
+	selectAgent(t, m, "lazersword")
 	cmd := m.follow()
 	if cmd == nil {
 		t.Fatal("no pull for a box agent")
@@ -484,7 +484,7 @@ func TestThreadRowsAreAgentsThenShellsAndHoldStill(t *testing.T) {
 	}
 }
 
-// eg starting on a thread brings its agent onto the stage once the stage is
+// lzr starting on a thread brings its agent onto the stage once the stage is
 // there, as a rest would; it happens once, not on every stage answer.
 func TestBootBringsTheFirstSelectionOntoTheStage(t *testing.T) {
 	m, f := deskModel()
@@ -492,7 +492,7 @@ func TestBootBringsTheFirstSelectionOntoTheStage(t *testing.T) {
 	run(m, func() tea.Msg { return stagedMsg{pane: "%50"} })
 	c, ok := f.last("desk.pull")
 	if !ok || c.params.(proto.DeskParams).Agent != "a1" || !c.params.(proto.DeskParams).Follow {
-		t.Fatalf("the thread eg starts on was not brought onto the stage: %v", f.methods())
+		t.Fatalf("the thread lzr starts on was not brought onto the stage: %v", f.methods())
 	}
 	n := len(f.calls)
 	run(m, func() tea.Msg { return stagedMsg{pane: "%50"} })
@@ -621,8 +621,8 @@ func TestMovingAwayDropsTheArrival(t *testing.T) {
 	m.pendingThread, m.arriving = "fix-login", &arrival{thread: "fix-login"}
 	_, cmd := m.Update(stateMsg{0, withThreadAgents(m.envs[0].state, model.LifecycleGone)})
 	run(m, cmd)
-	rowBefore(t, m, "egdir")
-	moveDown(m) // onto egdir, by a key
+	rowBefore(t, m, "lazersword")
+	moveDown(m) // onto lazersword, by a key
 	if m.arriving != nil {
 		t.Fatal("a move kept the arrival")
 	}

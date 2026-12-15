@@ -12,11 +12,11 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/nornscode/egdir/internal/client"
-	"github.com/nornscode/egdir/internal/config"
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/remote"
+	"github.com/nornscode/lazersword/internal/client"
+	"github.com/nornscode/lazersword/internal/config"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/remote"
 )
 
 // call is one method the fake supervisor saw.
@@ -73,7 +73,7 @@ func testModel(st proto.State) (*Model, *fake) {
 	m.envs = []*env{{Host: Host{Name: "box"}}}
 	m.envs[0].state = st
 	m.opened = map[string]bool{"group:" + groupSettled: true} // folded by default; the tests look in it
-	m.panelPane = "%p"                                        // as if eg panel were up beside the stage
+	m.panelPane = "%p"                                        // as if lzr panel were up beside the stage
 	m.rebuild()
 	return m, f
 }
@@ -107,7 +107,7 @@ func mixedState() proto.State {
 		Agents: []proto.AgentView{
 			{Agent: model.Agent{ID: "a1", WorkspaceID: "main", ThreadID: "th1", Name: "fix-login", Profile: "claude", Lifecycle: model.LifecycleLive, Index: 2}, Workspace: "main", Activity: model.ActivityWorking},
 			{Agent: model.Agent{ID: "a2", WorkspaceID: "main", ThreadID: "th1", Name: "fix-login-sh", Lifecycle: model.LifecycleShell, Command: "zsh", Index: 3}, Workspace: "main", Activity: model.ActivityUnknown},
-			{Agent: model.Agent{ID: "a3", WorkspaceID: "main", Name: "egdir", Profile: "claude", Lifecycle: model.LifecycleLive, Index: 1}, Workspace: "main", Activity: model.ActivityWorking},
+			{Agent: model.Agent{ID: "a3", WorkspaceID: "main", Name: "lazersword", Profile: "claude", Lifecycle: model.LifecycleLive, Index: 1}, Workspace: "main", Activity: model.ActivityWorking},
 			{Agent: model.Agent{ID: "a4", WorkspaceID: "ws1", Name: "orion", Profile: "claude", Lifecycle: model.LifecycleLive}, Workspace: "orion-dev", Activity: model.ActivityWaiting, Attention: model.AttentionWaiting},
 		},
 	}
@@ -234,7 +234,7 @@ func TestFlashIsAToastAndErrorsAreCounted(t *testing.T) {
 	m.width = 24
 	press(m, "esc")
 	m.flash = ""
-	m.Update(flashMsg("opened settle-thread/claude in egdir"))
+	m.Update(flashMsg("opened settle-thread/claude in lazersword"))
 	lines := view(m)
 	if got := strings.TrimSpace(lines[len(lines)-1]); got != "" || strings.Contains(got, "opened") {
 		t.Fatalf("footer with a flash: %q", got)
@@ -248,7 +248,7 @@ func TestFlashIsAToastAndErrorsAreCounted(t *testing.T) {
 			toast = append(toast, strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(ansi.Strip(l)), "▌")))
 		}
 	}
-	if strings.ReplaceAll(strings.Join(toast, " "), "- ", "-") != "opened settle-thread/claude in egdir" {
+	if strings.ReplaceAll(strings.Join(toast, " "), "- ", "-") != "opened settle-thread/claude in lazersword" {
 		t.Fatalf("the toast reads %q", toast)
 	}
 	m.flashAt = time.Now().Add(-time.Hour)
@@ -433,7 +433,7 @@ func TestNextAttentionVisitsThreadsThenLooseAgents(t *testing.T) {
 	st.Agents[2].Activity, st.Agents[2].Attention = model.ActivityWaiting, model.AttentionWaiting
 	m, _ := testModel(st)
 	if m.attentionCount() != 3 {
-		t.Fatalf("thread, egdir, orion need you: %d", m.attentionCount())
+		t.Fatalf("thread, lazersword, orion need you: %d", m.attentionCount())
 	}
 	m.folded = map[string]bool{"box/ws1": true}
 	press(m, "esc")
@@ -456,7 +456,7 @@ func TestNextAttentionVisitsThreadsThenLooseAgents(t *testing.T) {
 	}
 }
 
-// A permission ask shows in the agent's pane, not as a card in eg: the row
+// A permission ask shows in the agent's pane, not as a card in lzr: the row
 // keeps its ◆, and 1 and y are the list's keys still.
 func TestPermissionAskHasNoCard(t *testing.T) {
 	st := mixedState()
@@ -478,7 +478,7 @@ func TestPermissionAskHasNoCard(t *testing.T) {
 	press(m, "y")
 	for _, c := range f.calls[n:] {
 		if c.method == "agent.send" {
-			t.Fatalf("a key answered the ask from eg: %+v", c)
+			t.Fatalf("a key answered the ask from lzr: %+v", c)
 		}
 	}
 }
@@ -504,7 +504,7 @@ func TestQuestionAskSaysEnterAndEnterAttaches(t *testing.T) {
 }
 
 // The desk is the only mode: Enter on any agent or shell pulls its real
-// pane beside eg with the keys; with no desk (outside tmux) it attaches.
+// pane beside lzr with the keys; with no desk (outside tmux) it attaches.
 // Nothing reads a conversation or peeks at a pane.
 func TestEnterPullsAnyAgentOntoTheDesk(t *testing.T) {
 	m, f := testModel(mixedState())
@@ -534,7 +534,7 @@ func TestEnterPullsAnyAgentOntoTheDesk(t *testing.T) {
 	if _, ok := f.last("agent.focus"); !ok {
 		t.Fatalf("enter on a container agent: %v", f.methods())
 	}
-	// eg's pane is the list, the prompt, and the footer: one column, no divider.
+	// lzr's pane is the list, the prompt, and the footer: one column, no divider.
 	for _, l := range view(m) {
 		if strings.Contains(l, "│") {
 			t.Fatalf("a panel divider is drawn: %q", l)
@@ -714,7 +714,7 @@ func TestSelectionSurvivesEvents(t *testing.T) {
 	if m.selected().ID != "a3" {
 		t.Fatalf("selection jumped to %s", m.selected().Name)
 	}
-	m.applyEvent(m.envs[0], proto.Event{Seq: 10, Type: "agent.changed", Agent: &proto.AgentView{Agent: model.Agent{ID: "a3", WorkspaceID: "main", Name: "egdir", Lifecycle: model.LifecycleLive, Index: 1}, Workspace: "main", Activity: model.ActivityWaiting, Attention: model.AttentionWaiting}})
+	m.applyEvent(m.envs[0], proto.Event{Seq: 10, Type: "agent.changed", Agent: &proto.AgentView{Agent: model.Agent{ID: "a3", WorkspaceID: "main", Name: "lazersword", Lifecycle: model.LifecycleLive, Index: 1}, Workspace: "main", Activity: model.ActivityWaiting, Attention: model.AttentionWaiting}})
 	if m.selected().Activity != model.ActivityWaiting || m.envs[0].state.Seq != 10 {
 		t.Fatalf("event not applied in place: %+v seq %d", m.selected(), m.envs[0].state.Seq)
 	}
@@ -1005,7 +1005,7 @@ func TestThreadPRActionAndTheArrow(t *testing.T) {
 	m, f, _ := serviceModel(t)
 	f.replies["thread.pr"] = func(params, out any) error {
 		v := out.(*proto.ThreadView)
-		v.PRs = []model.PR{{Component: "egdir", URL: "https://github.com/x/egdir/pull/1"}}
+		v.PRs = []model.PR{{Component: "lazersword", URL: "https://github.com/x/lazersword/pull/1"}}
 		return nil
 	}
 	for i, r := range m.rows {
@@ -1020,10 +1020,10 @@ func TestThreadPRActionAndTheArrow(t *testing.T) {
 		}
 	}
 	c, ok := f.last("thread.pr")
-	if !ok || c.params.(proto.ThreadPRParams).Thread != "th1" || !strings.Contains(m.flash, "fix-login ↗ https://github.com/x/egdir/pull/1") {
+	if !ok || c.params.(proto.ThreadPRParams).Thread != "th1" || !strings.Contains(m.flash, "fix-login ↗ https://github.com/x/lazersword/pull/1") {
 		t.Fatalf("thread.pr: %v %+v %q", ok, c, m.flash)
 	}
-	m.envs[0].state.Threads[0].PRs = []model.PR{{Component: "egdir", URL: "https://github.com/x/egdir/pull/1"}}
+	m.envs[0].state.Threads[0].PRs = []model.PR{{Component: "lazersword", URL: "https://github.com/x/lazersword/pull/1"}}
 	m.rebuild()
 	if view := ansi.Strip(m.View().Content); !strings.Contains(view, "fix-login ↗") {
 		t.Fatalf("the thread's row should carry ↗:\n%s", view)
@@ -1120,7 +1120,7 @@ func TestReviewQueueKeys(t *testing.T) {
 	if th := m.selectedThread(); th == nil || th.ID != "th1" {
 		t.Fatalf("r: %+v", m.rows[m.cursor])
 	}
-	if !strings.Contains(m.flash, "fix-login is in review") || !strings.Contains(m.flash, "eg thread diff") {
+	if !strings.Contains(m.flash, "fix-login is in review") || !strings.Contains(m.flash, "lzr thread diff") {
 		t.Fatalf("flash: %q", m.flash)
 	}
 	if _, ok := f.last("desk.diff"); ok {
@@ -1210,7 +1210,7 @@ func TestHeldThreadShowsNote(t *testing.T) {
 // A planned thread's row shows its prompt; enter starts it, and :later plans one.
 func TestPlannedThreadRowAndEnter(t *testing.T) {
 	st := mixedState()
-	st.Threads = append(st.Threads, proto.ThreadView{Thread: model.Thread{ID: "th2", WorkspaceID: "main", Name: "tidy", Planned: true, Prompt: "tidy the store", Components: []string{"egdir"}, CreatedAt: time.Now()}, Workspace: "main"})
+	st.Threads = append(st.Threads, proto.ThreadView{Thread: model.Thread{ID: "th2", WorkspaceID: "main", Name: "tidy", Planned: true, Prompt: "tidy the store", Components: []string{"lazersword"}, CreatedAt: time.Now()}, Workspace: "main"})
 	m, f := testModel(st)
 	for i, r := range m.rows {
 		if r.thread != nil && r.thread.ID == "th2" {
@@ -1243,7 +1243,7 @@ func boxDeskModel() (*Model, *fake) {
 	m.envs = []*env{local, box}
 	m.rebuild()
 	f.replies["agent.focus"] = func(_, out any) error {
-		*out.(*proto.FocusResult) = proto.FocusResult{Argv: []string{"tmux", "attach-session", "-t", "eg-v1"}, Session: "eg-v1", Target: "main:egdir"}
+		*out.(*proto.FocusResult) = proto.FocusResult{Argv: []string{"tmux", "attach-session", "-t", "eg-v1"}, Session: "eg-v1", Target: "main:lazersword"}
 		return nil
 	}
 	return m, f
@@ -1297,7 +1297,7 @@ func selectAgent(t *testing.T, m *Model, name string) {
 // the box's viewer is released.
 func TestPullABoxAgentOntoTheDesk(t *testing.T) {
 	m, f := boxDeskModel()
-	selectAgent(t, m, "egdir")
+	selectAgent(t, m, "lazersword")
 	press(m, "p")
 	c, ok := f.last("desk.pull")
 	if !ok {
@@ -1313,7 +1313,7 @@ func TestPullABoxAgentOntoTheDesk(t *testing.T) {
 	if _, ok := f.last("agent.focus"); !ok {
 		t.Fatal("the box was not asked for the attach")
 	}
-	selectAgent(t, m, "egdir")
+	selectAgent(t, m, "lazersword")
 	if !m.atDesk(m.selected()) {
 		t.Fatal("the box's agent is not marked on the desk")
 	}
@@ -1337,7 +1337,7 @@ func TestPullABoxAgentOntoTheDesk(t *testing.T) {
 // P on a box's agent closes its desk pane and the box's viewer.
 func TestReleaseABoxAgent(t *testing.T) {
 	m, f := boxDeskModel()
-	selectAgent(t, m, "egdir")
+	selectAgent(t, m, "lazersword")
 	press(m, "p")
 	f.replies["desk.release"] = func(_, out any) error {
 		*out.(*proto.DeskResult) = proto.DeskResult{Session: "eg-v1"}
@@ -1471,7 +1471,7 @@ func selectRow(t *testing.T, m *Model, key string) {
 	t.Fatalf("no row %s in %v", key, rowKeys(m))
 }
 
-// finishLauncher answers every step the launcher in eg's pane still asks
+// finishLauncher answers every step the launcher in lzr's pane still asks
 // with what it offers: the text it opens with, the first of a list.
 func finishLauncher(t *testing.T, m *Model) {
 	t.Helper()
@@ -1530,11 +1530,11 @@ func TestMakingThingsInOrder(t *testing.T) {
 	if m.prompt != promptLaunch || !strings.Contains(m.input.Prompt, "projects") {
 		t.Fatalf("main asks for the project: %q", m.input.Prompt)
 	}
-	m.input.SetValue("egdir")
+	m.input.SetValue("lazersword")
 	press(m, "enter")
 	press(m, "enter") // the default model
 	c, _ = f.last("thread.new")
-	if p := c.params.(proto.ThreadNewParams); p.Workspace != "main" || p.Name != "tidy-up" || len(p.Projects) != 1 || p.Projects[0] != "egdir" || p.Message != "tidy up" || p.Profile != "claude" {
+	if p := c.params.(proto.ThreadNewParams); p.Workspace != "main" || p.Name != "tidy-up" || len(p.Projects) != 1 || p.Projects[0] != "lazersword" || p.Message != "tidy up" || p.Profile != "claude" {
 		t.Fatalf("t on main: %+v", p)
 	}
 
@@ -1585,7 +1585,7 @@ func TestMakingThingsInOrder(t *testing.T) {
 		t.Fatalf("one profile: %+v", c.params)
 	}
 	// A off a thread says why.
-	selectAgent(t, m, "egdir")
+	selectAgent(t, m, "lazersword")
 	if ok, why := actionNamed(m, "thread.launch").Enabled(m); ok || why != "no thread selected" {
 		t.Fatalf("A on a workspace: %v %q", ok, why)
 	}
@@ -1658,7 +1658,7 @@ func TestAPrefixShowsWhatComesNext(t *testing.T) {
 	}
 }
 
-// w folds eg's pane on the desk to a column as wide as its names, and back
+// w folds lzr's pane on the desk to a column as wide as its names, and back
 // to the width it had; the choice is remembered, and comes back with the
 // desk's first pane.
 func TestWFoldsEgToAColumn(t *testing.T) {
@@ -1700,12 +1700,12 @@ func TestWFoldsEgToAColumn(t *testing.T) {
 
 // Inside tmux, ? opens help in a popup over the whole window, laid out for
 // the popup's width; where the popup fails, and outside tmux, help is drawn
-// in eg's pane.
+// in lzr's pane.
 func TestHelpIsAPopupInsideTmux(t *testing.T) {
 	m, _ := testModel(mixedState())
 	m.envs[0].client = proto.ClientInfo{TTY: "/dev/pts/1", Overview: "@1", Pane: "%1"}
 	m.windowWidth = func(proto.ClientInfo) int { return 200 }
-	m.width = 48 // eg's pane on the desk
+	m.width = 48 // lzr's pane on the desk
 	var got []string
 	m.popup = func(c proto.ClientInfo, lines []string) error {
 		if c.Pane != "%1" {
@@ -1729,13 +1729,13 @@ func TestHelpIsAPopupInsideTmux(t *testing.T) {
 	m.popup = func(proto.ClientInfo, []string) error { return errors.New("no popups here") }
 	press(m, "?")
 	if m.mode != modeHelp {
-		t.Fatalf("a failed popup draws help in eg's pane: %v", m.mode)
+		t.Fatalf("a failed popup draws help in lzr's pane: %v", m.mode)
 	}
 	press(m, "esc")
 	m.envs[0].client = proto.ClientInfo{}
 	press(m, "?")
 	if m.mode != modeHelp {
-		t.Fatalf("outside tmux help is in eg's pane: %v", m.mode)
+		t.Fatalf("outside tmux help is in lzr's pane: %v", m.mode)
 	}
 }
 
@@ -1763,7 +1763,7 @@ func TestPagerScrollsAndCloses(t *testing.T) {
 // instead of attaching full screen.
 func TestEnterWithoutDeskSupervisorDoesNotAttach(t *testing.T) {
 	m, f := boxDeskModel()
-	selectAgent(t, m, "egdir")
+	selectAgent(t, m, "lazersword")
 	old := m.dial
 	m.dial = func(e *env) caller {
 		if e.Box == nil {
@@ -1783,9 +1783,9 @@ func TestEnterWithoutDeskSupervisorDoesNotAttach(t *testing.T) {
 	}
 }
 
-// With the stage beside eg, w folds at once: there is always something to
+// With the stage beside lzr, w folds at once: there is always something to
 // narrow against. A stage made at desk_width by a plain terminal's open
-// folds a folded eg once it is known; one made at the column's width does not.
+// folds a folded lzr once it is known; one made at the column's width does not.
 func TestWFoldsAgainstTheStage(t *testing.T) {
 	m, _ := testModel(mixedState())
 	m.envs[0].client = proto.ClientInfo{TTY: "/dev/pts/1", Overview: "@1", Pane: "%1"}
@@ -1801,7 +1801,7 @@ func TestWFoldsAgainstTheStage(t *testing.T) {
 	m2, cmd := m.Update(stagedMsg{pane: "%2", made: true})
 	run(m2.(*Model), cmd)
 	if len(widths) != 0 {
-		t.Fatalf("an unfolded eg resized for the stage: %v", widths)
+		t.Fatalf("an unfolded lzr resized for the stage: %v", widths)
 	}
 	press(m, "w")
 	if !m.column || len(widths) != 1 {
@@ -1811,12 +1811,12 @@ func TestWFoldsAgainstTheStage(t *testing.T) {
 	m2, cmd = m.Update(stagedMsg{pane: "%2"})
 	run(m2.(*Model), cmd)
 	if len(widths) != 2 || widths[1] != widths[0] {
-		t.Fatalf("a stage already there did not fold eg again: %v", widths)
+		t.Fatalf("a stage already there did not fold lzr again: %v", widths)
 	}
 }
 
-// eg's window can open smaller than the client that attaches to it, and
-// grow before the stage's answer comes: eg, handed a share of the growth,
+// lzr's window can open smaller than the client that attaches to it, and
+// grow before the stage's answer comes: lzr, handed a share of the growth,
 // takes its width again once it knows the stage is there.
 func TestStageAfterGrowth(t *testing.T) {
 	m, _ := testModel(mixedState())
@@ -1833,7 +1833,7 @@ func TestStageAfterGrowth(t *testing.T) {
 	m2, cmd = m.Update(stagedMsg{pane: "%2", made: true})
 	run(m2.(*Model), cmd)
 	if len(widths) == 0 || widths[len(widths)-1] != m.deskWidth() {
-		t.Fatalf("eg at 121 beside a new stage: widths %v", widths)
+		t.Fatalf("lzr at 121 beside a new stage: widths %v", widths)
 	}
 }
 

@@ -6,8 +6,8 @@ import (
 )
 
 func TestContainerArgvUsesPrivateInnerSession(t *testing.T) {
-	argv := containerArgv("egdir-ws-demo", "work", "eg-pts3", "cla'ude")
-	if argv[0] != "docker" || argv[2] != "-it" || argv[3] != "egdir-ws-demo" || argv[4] != "sh" {
+	argv := containerArgv("lazersword-ws-demo", "work", "eg-pts3", "cla'ude")
+	if argv[0] != "docker" || argv[2] != "-it" || argv[3] != "lazersword-ws-demo" || argv[4] != "sh" {
 		t.Fatalf("argv %v", argv)
 	}
 	script := argv[6]

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // The drawer is the selected thread's shell and nothing else: folded there
@@ -60,7 +60,7 @@ func TestDrawer(t *testing.T) {
 	}
 	// A loose agent's row has no thread, so no shell: the drawer says so,
 	// stays open, and opens nothing.
-	selectAgent(t, m, "egdir")
+	selectAgent(t, m, "lazersword")
 	press(m, "_")
 	if !m.drawerUp || len(opened) != 1 || !strings.Contains(m.flash, "no shell in this thread") {
 		t.Fatalf("no shell: up=%v opened=%v flash=%q", m.drawerUp, opened, m.flash)

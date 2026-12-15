@@ -18,7 +18,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 type Client struct {

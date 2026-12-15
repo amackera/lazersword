@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 func TestOpenArgvPicksTheOpenerForThePlace(t *testing.T) {
@@ -30,8 +30,8 @@ func TestOpenArgvPicksTheOpenerForThePlace(t *testing.T) {
 	if _, _, why := openArgv(cfg, true, "", "/p/x", "linux", have()); why == "" {
 		t.Fatal("no opener should say so")
 	}
-	if argv, name, why := openArgv(cfg, false, "me@box", "/home/me/threads/t/egdir", "darwin", have("code")); why != "" || name != "VS Code" ||
-		strings.Join(argv, " ") != "code --remote ssh-remote+me@box /home/me/threads/t/egdir" {
+	if argv, name, why := openArgv(cfg, false, "me@box", "/home/me/threads/t/lazersword", "darwin", have("code")); why != "" || name != "VS Code" ||
+		strings.Join(argv, " ") != "code --remote ssh-remote+me@box /home/me/threads/t/lazersword" {
 		t.Fatalf("remote: %v %q %q", argv, name, why)
 	}
 	if _, _, why := openArgv(cfg, false, "me@box", "/p", "darwin", have()); !strings.Contains(why, "me@box") {
@@ -48,11 +48,11 @@ func TestOpenTargetFollowsTheRow(t *testing.T) {
 		Workspaces: []model.Workspace{{ID: "main", Name: "main", Kind: "main", Location: "/home/me/projects"}, {ID: "ws1", Name: "demo", Kind: "managed", State: "ready"}},
 		Threads:    []proto.ThreadView{{Thread: model.Thread{ID: "th1", WorkspaceID: "main", Name: "fix", Dir: "/home/me/threads/fix"}, Workspace: "main"}},
 		Agents: []proto.AgentView{
-			{Agent: model.Agent{ID: "a1", WorkspaceID: "main", ThreadID: "th1", Name: "fix", Dir: "/home/me/threads/fix/egdir", Lifecycle: model.LifecycleLive}, Workspace: "main"},
+			{Agent: model.Agent{ID: "a1", WorkspaceID: "main", ThreadID: "th1", Name: "fix", Dir: "/home/me/threads/fix/lazersword", Lifecycle: model.LifecycleLive}, Workspace: "main"},
 			{Agent: model.Agent{ID: "a2", WorkspaceID: "ws1", Name: "claude", Dir: "/workspace/app", Lifecycle: model.LifecycleLive}, Workspace: "demo"},
 		},
 	})
-	want := map[string]string{"thread:box/th1": "/home/me/threads/fix", "agent:a1": "/home/me/threads/fix/egdir"}
+	want := map[string]string{"thread:box/th1": "/home/me/threads/fix", "agent:a1": "/home/me/threads/fix/lazersword"}
 	for i, r := range m.rows {
 		m.cursor = i
 		dir, why := m.openTarget()

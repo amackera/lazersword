@@ -6,21 +6,21 @@ import subprocess
 import tempfile
 import unittest
 
-NOTIFY = str(Path(__file__).parents[1] / "box/egdir-notify")
+NOTIFY = str(Path(__file__).parents[1] / "box/lazersword-notify")
 
 
 class NotifyTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.env = {**os.environ, "HOME": self.temp.name, "EGDIR_WINDOW": "orion", "TMUX": ""}
+        self.env = {**os.environ, "HOME": self.temp.name, "LAZERSWORD_WINDOW": "orion", "TMUX": ""}
 
     def hook(self, **fields):
         result = subprocess.run([NOTIFY], input=json.dumps(fields), text=True, capture_output=True, env=self.env)
         self.assertEqual(result.returncode, 0)
         if fields.get("hook_event_name") != "SessionStart":  # SessionStart says where the agent runs
             self.assertEqual(result.stdout, "")
-        return json.loads((Path(self.temp.name) / ".local/state/egdir/events/orion.json").read_text())
+        return json.loads((Path(self.temp.name) / ".local/state/lazersword/events/orion.json").read_text())
 
     def test_states_follow_the_agents_hooks(self):
         self.assertEqual(self.hook(hook_event_name="SessionStart", session_id="s1")["state"], "idle")
@@ -39,13 +39,13 @@ class NotifyTests(unittest.TestCase):
         self.assertEqual(self.hook(hook_event_name="SessionEnd")["state"], "done")
 
     def test_a_heartbeat_touches_only_its_own_file(self):
-        events = Path(self.temp.name) / ".local/state/egdir/events"
+        events = Path(self.temp.name) / ".local/state/lazersword/events"
         self.hook(hook_event_name="UserPromptSubmit")
         before = (events / "orion.json").read_text()
         # The supervisor's socket does not hear of it; the listener stays unconnected.
         unix = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self.addCleanup(unix.close)
-        unix.bind(str(events.parent / "eg.sock"))
+        unix.bind(str(events.parent / "lzr.sock"))
         unix.listen()
         self.assertEqual(self.hook(hook_event_name="PostToolUse", tool_name="Bash")["event"], "UserPromptSubmit")
         for listener in (unix,):
@@ -64,7 +64,7 @@ class NotifyTests(unittest.TestCase):
         self.assertEqual(self.hook(hook_event_name="PermissionRequest", tool_name="Bash")["state"], "waiting")
         body = self.hook(hook_event_name="PostToolUse", tool_name="Bash")
         self.assertEqual((body["event"], body["state"]), ("PostToolUse", "working"))
-        self.assertTrue((Path(self.temp.name) / ".local/state/egdir/events/orion.beat").exists())
+        self.assertTrue((Path(self.temp.name) / ".local/state/lazersword/events/orion.beat").exists())
         # Once working again, it is only a heartbeat.
         self.assertEqual(self.hook(hook_event_name="PostToolUse", tool_name="Bash"), body)
         # A subagent's tool call says nothing of the agent's own ask.
@@ -75,8 +75,8 @@ class NotifyTests(unittest.TestCase):
     def test_a_threads_window_is_one_file_with_its_slash_encoded(self):
         # A thread's window is THREAD/claude: its event and its heartbeat are one file each in
         # the events directory, named with the slash as %2F, and the body keeps the real name.
-        self.env["EGDIR_WINDOW"] = "desk-K/claude"
-        events = Path(self.temp.name) / ".local/state/egdir/events"
+        self.env["LAZERSWORD_WINDOW"] = "desk-K/claude"
+        events = Path(self.temp.name) / ".local/state/lazersword/events"
         for event in ("UserPromptSubmit", "PostToolUse", "Stop"):
             result = subprocess.run([NOTIFY], input=json.dumps({"hook_event_name": event}), text=True,
                                     capture_output=True, env=self.env)
@@ -94,7 +94,7 @@ class NotifyTests(unittest.TestCase):
     def test_garbage_input_never_fails(self):
         result = subprocess.run([NOTIFY], input="not json", text=True, capture_output=True, env=self.env)
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(json.loads((Path(self.temp.name) / ".local/state/egdir/events/orion.json").read_text())["state"], None)
+        self.assertEqual(json.loads((Path(self.temp.name) / ".local/state/lazersword/events/orion.json").read_text())["state"], None)
 
 
 if __name__ == "__main__":
@@ -103,13 +103,13 @@ if __name__ == "__main__":
 
 
 class SocketPush(unittest.TestCase):
-    """The hook hands its event to the eg supervisor when its socket exists, and never fails without it."""
+    """The hook hands its event to the lzr supervisor when its socket exists, and never fails without it."""
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.env = {**os.environ, "HOME": self.temp.name, "EGDIR_WINDOW": "claude", "TMUX": ""}
-        self.state = Path(self.temp.name) / ".local/state/egdir"
+        self.env = {**os.environ, "HOME": self.temp.name, "LAZERSWORD_WINDOW": "claude", "TMUX": ""}
+        self.state = Path(self.temp.name) / ".local/state/lazersword"
         self.state.mkdir(parents=True)
 
     def hook(self, **fields):
@@ -119,7 +119,7 @@ class SocketPush(unittest.TestCase):
         import socket
         import threading
         server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        server.bind(str(self.state / "eg.sock"))
+        server.bind(str(self.state / "lzr.sock"))
         server.listen(1)
         got = []
 
@@ -147,14 +147,14 @@ class SocketPush(unittest.TestCase):
 
 
 class WorkspaceField(unittest.TestCase):
-    """The report names its workspace: $EGDIR_WORKSPACE inside a managed one, else the pane's
+    """The report names its workspace: $LAZERSWORD_WORKSPACE inside a managed one, else the pane's
     tmux session, so a report from any host session lands on that workspace instead of main."""
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         root = Path(self.temp.name)
-        self.state = root / ".local/state/egdir"
+        self.state = root / ".local/state/lazersword"
         self.state.mkdir(parents=True)
         # A tmux that answers for one pane of session orion, recording how it was asked.
         (root / "bin").mkdir()
@@ -164,7 +164,7 @@ class WorkspaceField(unittest.TestCase):
         self.log = root / "tmux.log"
         self.env = {**os.environ, "HOME": self.temp.name, "PATH": f"{root / 'bin'}:{os.environ['PATH']}",
                     "TMUX": "/tmp/tmux-1000/egtest,123,0", "TMUX_PANE": "%7", "FAKE_TMUX_LOG": str(self.log)}
-        for key in ("EGDIR_WINDOW", "EGDIR_WORKSPACE"):
+        for key in ("LAZERSWORD_WINDOW", "LAZERSWORD_WORKSPACE"):
             self.env.pop(key, None)
 
     def hook(self, **fields):
@@ -176,7 +176,7 @@ class WorkspaceField(unittest.TestCase):
         import socket
         import threading
         server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        server.bind(str(self.state / "eg.sock"))
+        server.bind(str(self.state / "lzr.sock"))
         server.listen(1)
         got = []
 
@@ -189,7 +189,7 @@ class WorkspaceField(unittest.TestCase):
         body = self.hook(**fields)
         thread.join(timeout=3)
         server.close()
-        (self.state / "eg.sock").unlink()
+        (self.state / "lzr.sock").unlink()
         return body, json.loads(got[0])["params"]
 
     def test_the_panes_session_is_the_workspace(self):
@@ -200,14 +200,14 @@ class WorkspaceField(unittest.TestCase):
         self.assertEqual(asked, ["-S /tmp/tmux-1000/egtest display-message -p -t %7 #W",
                                  "-S /tmp/tmux-1000/egtest display-message -p -t %7 #{?#{@eg_home},#{@eg_home},#{session_name}}"])
 
-    def test_egdir_workspace_wins_over_the_session(self):
-        self.env["EGDIR_WORKSPACE"] = "egdir-ws-demo-1"
+    def test_lazersword_workspace_wins_over_the_session(self):
+        self.env["LAZERSWORD_WORKSPACE"] = "lazersword-ws-demo-1"
         body, params = self.pushed(hook_event_name="Stop")
-        self.assertEqual((body["workspace"], params["workspace"]), ("egdir-ws-demo-1", "egdir-ws-demo-1"))
+        self.assertEqual((body["workspace"], params["workspace"]), ("lazersword-ws-demo-1", "lazersword-ws-demo-1"))
         self.assertNotIn("session_name", self.log.read_text())
 
     def test_outside_tmux_the_report_names_no_workspace(self):
-        self.env.update(EGDIR_WINDOW="claude", TMUX="", TMUX_PANE="")
+        self.env.update(LAZERSWORD_WINDOW="claude", TMUX="", TMUX_PANE="")
         body, params = self.pushed(hook_event_name="Stop")
         self.assertIsNone(body["workspace"])
         self.assertNotIn("workspace", params)

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // Recipe validation follows box/runtime.py validate_recipe: the same bad
@@ -18,7 +18,7 @@ import (
 func recipeJSON(t *testing.T, overrides map[string]any) []byte {
 	t.Helper()
 	spec := map[string]any{
-		"version": 1, "name": "demo", "image": "egdir-workspace:demo",
+		"version": 1, "name": "demo", "image": "lazersword-workspace:demo",
 		"databases":  []any{"web"},
 		"components": map[string]any{"web": map[string]any{"run": "x", "port": 4000, "env": map[string]any{"DATABASE_URL": "${DB_URL_web}"}}},
 	}
@@ -54,7 +54,7 @@ func TestValidateRecipeAcceptsTheShippedRecipes(t *testing.T) {
 
 func TestValidateRecipeFillsDefaultsAndKeepsValuesOutOfTheView(t *testing.T) {
 	// A literal, so the file order (web before docs) is not the alphabet's.
-	r, err := ValidateRecipe([]byte(`{"version": 1, "name": "demo", "image": "egdir-workspace:demo", "databases": ["web"], "components": {
+	r, err := ValidateRecipe([]byte(`{"version": 1, "name": "demo", "image": "lazersword-workspace:demo", "databases": ["web"], "components": {
 		"web": {"run": "mix phx.server", "port": 4001, "ready": "/", "env": {"DATABASE_URL": "${DB_URL_web}", "SECRET": "${SECRET}", "ALSO": "$DB_URL_web"}},
 		"docs": {"source": "git@x:docs.git", "path": "./docs/"}}}`))
 	if err != nil {
@@ -175,7 +175,7 @@ func errorsAs(err error, target **RecipeError) bool {
 
 func TestRecipeIdent(t *testing.T) {
 	for in, want := range map[string]string{
-		"egdir": "egdir", "My_Repo": "my-repo", "db": "db-repo", "shell": "shell-repo", "2fa": "repo-2fa", "": "repo",
+		"lazersword": "lazersword", "My_Repo": "my-repo", "db": "db-repo", "shell": "shell-repo", "2fa": "repo-2fa", "": "repo",
 		"--x--": "x", "a..b": "a-b", strings.Repeat("a", 50): strings.Repeat("a", 40),
 	} {
 		if got := recipeIdent(in, "repo"); got != want {
@@ -185,10 +185,10 @@ func TestRecipeIdent(t *testing.T) {
 }
 
 // TestWorkspaceNewWritesTheSkeleton runs on the private tmux server: a new
-// workspace with a cloned and a linked repository leaves a valid egdir.json
+// workspace with a cloned and a linked repository leaves a valid lazersword.json
 // naming both with source and no run; the record carries them; a hand edit
 // shows up on the next pass; a bad edit is one error naming the key; and an
-// egdir.json that was there first is left alone.
+// lazersword.json that was there first is left alone.
 func TestWorkspaceNewWritesTheSkeleton(t *testing.T) {
 	srv := testServer(t)
 	ctx := context.Background()
@@ -224,7 +224,7 @@ func TestWorkspaceNewWritesTheSkeleton(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the skeleton is not valid: %v\n%s", err, data)
 	}
-	if r.Name != "stack" || r.Image != "egdir-workspace:stack" || len(r.Components) != 2 || len(r.Databases) != 0 {
+	if r.Name != "stack" || r.Image != "lazersword-workspace:stack" || len(r.Components) != 2 || len(r.Databases) != 0 {
 		t.Fatalf("skeleton: %+v\n%s", r, data)
 	}
 	a, _ := r.Component("alpha")
@@ -241,7 +241,7 @@ func TestWorkspaceNewWritesTheSkeleton(t *testing.T) {
 	}
 
 	// A hand edit: alpha becomes a service and gets a database.
-	edited := `{"version": 1, "name": "stack", "image": "egdir-workspace:stack", "databases": ["app"], "components": {
+	edited := `{"version": 1, "name": "stack", "image": "lazersword-workspace:stack", "databases": ["app"], "components": {
 	  "alpha": {"run": "make serve", "port": 4100, "ready": "/", "env": {"DATABASE_URL": "${DB_URL_app}", "TOKEN": "${TOKEN}"}},
 	  "my-lib": {"path": "My_Lib"}}}`
 	if err := os.WriteFile(filepath.Join(folder, RecipeFile), []byte(edited), 0o644); err != nil {
@@ -290,7 +290,7 @@ func TestWorkspaceNewWritesTheSkeleton(t *testing.T) {
 		t.Fatalf("after start: %+v", w)
 	}
 
-	// A folder that already holds an egdir.json keeps it, byte for byte.
+	// A folder that already holds an lazersword.json keeps it, byte for byte.
 	other := filepath.Join(dir, "work", "kept")
 	if err := os.MkdirAll(other, 0o755); err != nil {
 		t.Fatal(err)

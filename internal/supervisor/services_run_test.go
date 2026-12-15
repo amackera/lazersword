@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 func TestSubstituteIsStringTemplate(t *testing.T) {
@@ -123,10 +123,10 @@ func TestWorkspaceUpDown(t *testing.T) {
 	userHome = func() (string, error) { return home, nil }
 	t.Cleanup(func() { userHome = oldHome })
 	const secret = "s3cr3t-value-never-stored"
-	if err := os.MkdirAll(filepath.Join(home, ".config/egdir"), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(home, ".config/lazersword"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(home, ".config/egdir/env"), []byte("EG_TEST_TOKEN="+secret+"\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(home, ".config/lazersword/env"), []byte("LZR_TEST_TOKEN="+secret+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := srv.NewSession(ctx, "main", "home", dir, "sleep 300"); err != nil {
@@ -134,7 +134,7 @@ func TestWorkspaceUpDown(t *testing.T) {
 	}
 	svc, st := testService(t, srv, dir)
 	defer st.Close()
-	svc.cfg.Paths.Database = filepath.Join(dir, "eg.db")
+	svc.cfg.Paths.Database = filepath.Join(dir, "lzr.db")
 	svc.cfg.Ports.Base = 47100
 	name := fmt.Sprintf("egtest-%d", time.Now().UnixNano()%1_000_000)
 	db := dbContainer(name)
@@ -154,7 +154,7 @@ func TestWorkspaceUpDown(t *testing.T) {
 			"api": map[string]any{
 				"setup": `printf %s "$TOKEN" > got-token; printf %s "$DATABASE_URL" > got-url`,
 				"run":   `exec python3 -m http.server "$PORT" --bind 127.0.0.1`, "ready": "/", "port": 47100,
-				"env": map[string]string{"DATABASE_URL": "${DB_URL_app}", "TOKEN": "${EG_TEST_TOKEN}"},
+				"env": map[string]string{"DATABASE_URL": "${DB_URL_app}", "TOKEN": "${LZR_TEST_TOKEN}"},
 			},
 			"web": map[string]any{
 				"run": `exec python3 -m http.server "$PORT" --bind 127.0.0.1`, "ready": "/",
@@ -195,7 +195,7 @@ func TestWorkspaceUpDown(t *testing.T) {
 		}
 	}
 	// The databases and their templates, on the labelled container.
-	label, _ := exec.Command("docker", "container", "inspect", "-f", `{{index .Config.Labels "dev.egdir.workspace"}}`, db).Output()
+	label, _ := exec.Command("docker", "container", "inspect", "-f", `{{index .Config.Labels "dev.lazersword.workspace"}}`, db).Output()
 	if strings.TrimSpace(string(label)) != labelValue(name) {
 		t.Fatalf("container label %q", label)
 	}
@@ -208,14 +208,14 @@ func TestWorkspaceUpDown(t *testing.T) {
 			t.Fatalf("databases %q lack %s", dbs, want)
 		}
 	}
-	// Setup ran with the env, the secret filled from ~/.config/egdir/env.
+	// Setup ran with the env, the secret filled from ~/.config/lazersword/env.
 	got, _ := os.ReadFile(filepath.Join(w.Location, "api", "got-token"))
 	gotURL, _ := os.ReadFile(filepath.Join(w.Location, "api", "got-url"))
 	if string(got) != secret || !strings.HasPrefix(string(gotURL), "postgresql://workspace:") || !strings.HasSuffix(string(gotURL), ":"+strconv.Itoa(pg.Port)+"/app") {
 		t.Fatalf("setup saw token %q url %q", got, gotURL)
 	}
 	// Values in neither the store nor the events.
-	for _, f := range []string{"eg.db", "eg.db-wal"} {
+	for _, f := range []string{"lzr.db", "lzr.db-wal"} {
 		if b, _ := os.ReadFile(filepath.Join(dir, f)); strings.Contains(string(b), secret) {
 			t.Fatalf("%s holds the secret", f)
 		}

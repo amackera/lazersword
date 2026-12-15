@@ -6,16 +6,16 @@ package supervisor
 // The plan is docs/services.md (Decided, and slice B).
 //
 // Where things are:
-//   - Ports come from one counter per host in eg's store, from [ports] base
+//   - Ports come from one counter per host in lzr's store, from [ports] base
 //     upward, skipping every port a service row holds or something else on
 //     the host listens on. The recipe's port is a request honoured when it
 //     is free and inside that range.
 //   - Values never leave this file's processes. A component's env, with
-//     ${NAME} filled from ~/.config/egdir/env and ${DB_URL_<db>} from the
-//     workspace's Postgres, goes into a 0600 file under eg's state
+//     ${NAME} filled from ~/.config/lazersword/env and ${DB_URL_<db>} from the
+//     workspace's Postgres, goes into a 0600 file under lzr's state
 //     directory that the service's window sources; the store, the events,
 //     and the rows carry ports, window ids, and names only.
-//   - The Postgres is a container egdir-ws-<name>-db (the runtime's image,
+//   - The Postgres is a container lazersword-ws-<name>-db (the runtime's image,
 //     user, and label, a named volume of the same name, published on a
 //     counter port on 127.0.0.1), or, with [defaults] postgres set, a server
 //     the workspace makes its databases on as <name>_<db>. Either way it is
@@ -43,10 +43,10 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/store"
-	"github.com/nornscode/egdir/internal/tmux"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/store"
+	"github.com/nornscode/lazersword/internal/tmux"
 )
 
 const (
@@ -55,7 +55,7 @@ const (
 	serviceOpt     = "@eg_service"        // window option naming the component a window runs
 	pgImage        = "postgres:16-alpine" // the runtime's image
 	pgUser         = "workspace"          // and its user
-	workspaceLabel = "dev.egdir.workspace"
+	workspaceLabel = "dev.lazersword.workspace"
 )
 
 // svcMu serializes up and down: they allocate ports and make windows, and
@@ -64,15 +64,15 @@ var svcMu sync.Mutex
 
 // dbContainer is the name of a host workspace's Postgres container, and of
 // its volume.
-func dbContainer(workspace string) string { return "egdir-ws-" + workspace + "-db" }
+func dbContainer(workspace string) string { return "lazersword-ws-" + workspace + "-db" }
 
 // labelValue is what the workspace's Docker resources carry under
-// dev.egdir.workspace: distinct from the runtime's record ids, which are
+// dev.lazersword.workspace: distinct from the runtime's record ids, which are
 // <name>-<hex>.
 func labelValue(workspace string) string { return "host-" + workspace }
 
 // servicesDir holds a workspace's env files and its database password,
-// beside eg's store and readable by its owner only.
+// beside lzr's store and readable by its owner only.
 func (s *Service) servicesDir(workspace string) string {
 	return filepath.Join(filepath.Dir(s.cfg.Paths.Database), "services", workspace)
 }
@@ -113,7 +113,7 @@ func (s *Service) UpWorkspace(ctx context.Context, p proto.WorkspaceUpParams) (m
 		return model.Workspace{}, perr
 	}
 	if w.ID == "main" {
-		return model.Workspace{}, &proto.Error{Code: proto.ErrBadRequest, Message: "main has no recipe; services run in workspaces made with eg workspace new"}
+		return model.Workspace{}, &proto.Error{Code: proto.ErrBadRequest, Message: "main has no recipe; services run in workspaces made with lzr workspace new"}
 	}
 	r, err := ReadRecipe(w.Location)
 	if err != nil {
@@ -437,14 +437,14 @@ func portFree(port int) bool {
 
 // Environment
 
-// hostSecrets is ~/.config/egdir/env: what ${NAME} in a component's env is
+// hostSecrets is ~/.config/lazersword/env: what ${NAME} in a component's env is
 // filled from. Read on each up, so an edit applies to the next start.
 func (s *Service) hostSecrets() map[string]string {
 	home, err := userHome()
 	if err != nil {
 		return map[string]string{}
 	}
-	return envFile(filepath.Join(home, ".config/egdir/env"))
+	return envFile(filepath.Join(home, ".config/lazersword/env"))
 }
 
 // componentEnv is what a service's process gets, as the runtime's
@@ -456,14 +456,14 @@ func componentEnv(workspace string, c RecipeComponent, port int, pg *postgres, d
 	for k, v := range secrets {
 		common[k] = v
 	}
-	common["EGDIR_WORKSPACE"] = workspace
+	common["LAZERSWORD_WORKSPACE"] = workspace
 	if pg != nil {
 		common["DB_HOST"], common["DB_PORT"], common["DB_USER"], common["DB_PASSWORD"] = pg.host, strconv.Itoa(pg.port), pg.user, pg.password
 		for _, db := range databases {
 			common["DB_URL_"+db] = pg.url(pg.target(db))
 		}
 	}
-	env := map[string]string{"PORT": strconv.Itoa(port), "EGDIR_WORKSPACE": workspace}
+	env := map[string]string{"PORT": strconv.Itoa(port), "LAZERSWORD_WORKSPACE": workspace}
 	if pg != nil {
 		for _, k := range []string{"DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD"} {
 			env[k] = common[k]
@@ -497,7 +497,7 @@ func substitute(s string, vars map[string]string) (string, error) {
 			name := g[2] + g[3]
 			v, ok := vars[name]
 			if !ok {
-				err = fmt.Errorf("references unknown ${%s}; set it in ~/.config/egdir/env", name)
+				err = fmt.Errorf("references unknown ${%s}; set it in ~/.config/lazersword/env", name)
 			}
 			return v
 		}

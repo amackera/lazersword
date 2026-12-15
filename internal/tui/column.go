@@ -1,8 +1,8 @@
 package tui
 
 // The overview folded to a column (docs/desk.md, slice F): on the desk,
-// eg's pane narrows to the width its names need and comes back, one key,
-// and the choice outlives the TUI. tmux does the resizing; eg only says
+// lzr's pane narrows to the width its names need and comes back, one key,
+// and the choice outlives the TUI. tmux does the resizing; lzr only says
 // how wide its own pane is.
 
 import (
@@ -19,7 +19,7 @@ import (
 // prefs is what the TUI remembers between runs.
 type prefs struct {
 	Column bool `json:"column,omitempty"`
-	Wide   int  `json:"wide,omitempty"` // eg's width before it folded
+	Wide   int  `json:"wide,omitempty"` // lzr's width before it folded
 	// PanelOpen opens the panel at the right of the desk; folded to a strip
 	// is the default (panel.go).
 	PanelOpen bool `json:"panel_open,omitempty"`
@@ -47,7 +47,7 @@ func writePrefs(path string, p prefs) {
 	_ = os.WriteFile(path, append(data, '\n'), 0o644)
 }
 
-// resizeTmux sets a pane's width on eg's tmux server.
+// resizeTmux sets a pane's width on lzr's tmux server.
 func resizeTmux(socket string) func(pane string, width int) error {
 	return func(pane string, width int) error {
 		args := []string{}
@@ -80,7 +80,7 @@ func (m *Model) columnWidth() int {
 	return min(max(24, 5+w+4+1+2), max(24, m.cfg.Tmux.DeskWidth))
 }
 
-// toggleColumn folds eg's pane to its column, or back to the width it had.
+// toggleColumn folds lzr's pane to its column, or back to the width it had.
 func (m *Model) toggleColumn() tea.Cmd {
 	d := m.deskEnv()
 	if d == nil {
@@ -96,13 +96,13 @@ func (m *Model) toggleColumn() tea.Cmd {
 		if m.column {
 			state = "a column"
 		}
-		m.setFlash("eg is " + state + " once a pane is beside it")
+		m.setFlash("lzr is " + state + " once a pane is beside it")
 		return nil
 	}
 	return m.applyColumn()
 }
 
-// applyColumn sets eg's pane to the width the fold says.
+// applyColumn sets lzr's pane to the width the fold says.
 func (m *Model) applyColumn() tea.Cmd {
 	d := m.deskEnv()
 	if d == nil || m.resizePane == nil {
@@ -115,15 +115,15 @@ func (m *Model) applyColumn() tea.Cmd {
 	pane, resize := d.client.Pane, m.resizePane
 	return func() tea.Msg {
 		if err := resize(pane, width); err != nil {
-			return errMsg{fmt.Errorf("resize eg's pane: %v", err)}
+			return errMsg{fmt.Errorf("resize lzr's pane: %v", err)}
 		}
 		return nil
 	}
 }
 
-// deskChanged folds eg again when the desk gets its first pane, since
-// tmux sized eg to the desk's width then; after that the layout is yours.
-// With a stage nothing resized eg, so there is nothing to fold again.
+// deskChanged folds lzr again when the desk gets its first pane, since
+// tmux sized lzr to the desk's width then; after that the layout is yours.
+// With a stage nothing resized lzr, so there is nothing to fold again.
 func (m *Model) deskChanged(before bool) tea.Cmd {
 	if m.column && m.stage == "" && !before && m.onDesk() {
 		return m.applyColumn()
@@ -131,9 +131,9 @@ func (m *Model) deskChanged(before bool) tea.Cmd {
 	return nil
 }
 
-// keepDeskWidth puts eg back at its width when tmux hands it a share of a
+// keepDeskWidth puts lzr back at its width when tmux hands it a share of a
 // window resize (a client attaching at another size): with a stage beside
-// it, eg is always desk_width, or its column when folded.
+// it, lzr is always desk_width, or its column when folded.
 func (m *Model) keepDeskWidth() tea.Cmd {
 	if m.stage == "" || m.resizePane == nil {
 		return nil

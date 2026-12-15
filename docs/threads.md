@@ -1,10 +1,10 @@
 # Threads and the conversation view: the plan
 
 Status: phase 1 done, 2026-10-31. All seven slices are on main: threads
-open, close, and reconcile; `eg ls` and the TUI group by thread; the
+open, close, and reconcile; `lzr ls` and the TUI group by thread; the
 panel is the conversation from the transcript; a shell shows a peek; the
 pane mirror is gone. Phase 2 is at the end of this page. Closing has since
-split in two, settle and archive (2026-11-18); see [eg.md](eg.md). The reasoning is in
+split in two, settle and archive (2026-11-18); see [lzr.md](lzr.md). The reasoning is in
 [direction.md](direction.md): "Threads", "What T3 Code says", and
 "Principle: start empty, grow by use". This page is the implementation
 plan and the brief for whoever takes a slice, person or agent.
@@ -16,7 +16,7 @@ Two changes, planned together because they share the contract:
    and panel render from its transcript, the JSONL Claude Code writes,
    not from `capture-pane`. The mirror showed the bottom rows of a
    69-row pane in a 22-row tile, cut 227 columns to 195, could not
-   scroll, and once streamed eg's own window into itself. A terminal
+   scroll, and once streamed lzr's own window into itself. A terminal
    is the agent's habitat, not its wire format. The real pane stays one
    key away through the tmux handoff, which already works and has
    scrollback, copy mode, and the full width.
@@ -31,15 +31,15 @@ Two changes, planned together because they share the contract:
   not create.
 - **Directory.** `<threads root>/<name>/<component>`: one git worktree per
   component on branch `<name>`. The root is `[paths] threads` in
-  `eg.toml`, default `~/threads`, on the main workspace; in a managed
+  `lzr.toml`, default `~/threads`, on the main workspace; in a managed
   container, a `threads` directory beside the component checkouts. If
   the branch exists the worktree checks it out, which is how a thread is
   reopened.
 - **Membership is the directory.** A window belongs to the thread whose
-  directory contains its pane's cwd. eg records `thread_id` on agents it
+  directory contains its pane's cwd. lzr records `thread_id` on agents it
   launches; discovery assigns it to windows a person opened by hand in
   the directory. `ls`, `git`, and a Claude session understand a thread
-  with eg not running.
+  with lzr not running.
 - **Windows** stay in the workspace's tmux session: `<name>` for the
   agent, `<name>-sh` for a shell, `<name>-app` for a service the thread
   runs itself. Discovery, handoff, and hooks work unchanged.
@@ -51,7 +51,7 @@ Two changes, planned together because they share the contract:
   way, so the attention queue lists threads.
 - **Services** are borrowed from the workspace in phase 1. Owned
   services and cloned databases are phase 2.
-- **Records.** A `threads` table in eg's SQLite, `$STATE/threads/<name>.json`
+- **Records.** A `threads` table in lzr's SQLite, `$STATE/threads/<name>.json`
   on every change, the branch, the directory. On start the supervisor
   reconciles the table against the directories: a directory with no row
   becomes a thread; a row with no directory is closed.
@@ -84,7 +84,7 @@ Two changes, planned together because they share the contract:
   container).
 - **Typing is a local line, never blind.** The TUI's prompt is its own
   input: you see what you type, and Enter sends the line to the pane
-  through `agent.send`, exactly as `eg send` does. The line then
+  through `agent.send`, exactly as `lzr send` does. The line then
   appears in the conversation when Claude writes it to the transcript.
   A line starting with `/` is sent as typed; slash commands work
   without their menu, which was only autocomplete.
@@ -100,7 +100,7 @@ Two changes, planned together because they share the contract:
     menu) renders as a line with the hook's message and the words
     "enter to answer in the pane". Enter attaches to the real pane,
     `prefix g` comes back, and the card clears on the next hook.
-  - The pane is never guessed at. If eg cannot describe what Claude is
+  - The pane is never guessed at. If lzr cannot describe what Claude is
     showing, it says so and offers the pane, one key away.
 - **Shells** have no transcript. A shell row is its name, cwd, and
   current command. Selecting one shows the last lines of its pane in
@@ -141,7 +141,7 @@ done.
 
 Files: `internal/model/model.go`, `internal/store/store.go`,
 `internal/proto/proto.go`, `internal/config/config.go` and
-`examples/eg.toml` (`[paths] threads`), `internal/supervisor/server.go`
+`examples/lzr.toml` (`[paths] threads`), `internal/supervisor/server.go`
 (dispatch cases only), new `internal/supervisor/threads.go` and
 `internal/supervisor/transcript.go` holding stub methods.
 
@@ -171,11 +171,11 @@ pass. Done when merged to main.
 
 Files: `internal/supervisor/threads.go` (replace the stubs),
 `discover.go`, `service.go` (`State`, `view`), `ops.go` (`Launch` sets
-`EGDIR_THREAD` and `ThreadID`), `box/egdir-notify` and
-`internal/hook/egdir-notify` (carry `EGDIR_THREAD`, and on
+`LAZERSWORD_THREAD` and `ThreadID`), `box/lazersword-notify` and
+`internal/hook/lazersword-notify` (carry `LAZERSWORD_THREAD`, and on
 `PermissionRequest` the hook's `tool_name` and `tool_input`, into the
 report; the state file keeps them too).
-Not `cmd/eg`, not `internal/tui`, not `transcript.go`.
+Not `cmd/lzr`, not `internal/tui`, not `transcript.go`.
 
 - `ThreadNew`: validate; resolve the workspace; `git worktree add
   <dir> -B <name>` per component (or `<name>` when the branch exists),
@@ -199,19 +199,19 @@ Tests: integration tests on the private tmux server with a real git
 repo in `t.TempDir()`: new thread makes worktree and window; a
 hand-opened window in the directory joins; close removes worktrees and
 keeps the branch; restart reconciles a directory with no row. Done when
-`eg thread new` works from C's CLI on main and on a managed workspace
+`lzr thread new` works from C's CLI on main and on a managed workspace
 on the box.
 
 ### C. CLI
 
-Files: `cmd/eg/main.go` and its `usage` only.
+Files: `cmd/lzr/main.go` and its `usage` only.
 
-- `eg thread new NAME [-w WORKSPACE] [-p PROJECT…] [-c COMPONENT…]
-  [-m MESSAGE] [--profile P]`, `eg thread ls`, `eg thread close NAME`,
-  `eg thread show NAME`, `eg thread log NAME [N]` and `eg log AGENT [N]`
+- `lzr thread new NAME [-w WORKSPACE] [-p PROJECT…] [-c COMPONENT…]
+  [-m MESSAGE] [--profile P]`, `lzr thread ls`, `lzr thread close NAME`,
+  `lzr thread show NAME`, `lzr thread log NAME [N]` and `lzr log AGENT [N]`
   printing entries one per line (`10:36 assistant  Hello. I'm here…`,
   `10:37 tool  Bash go test ./...`).
-- `eg ls` groups by workspace, thread, window; `eg attention` lists
+- `lzr ls` groups by workspace, thread, window; `lzr attention` lists
   threads first. Thread refs resolve like agent refs: id, name,
   `workspace/name`.
 
@@ -253,7 +253,7 @@ Tests: `tui_test.go` pattern on a fake `proto.State`: empty state
 renders only the prompt; one thread renders the group; prompt text
 yields `thread.new`; a selected agent yields `agent.send`; conversation
 scroll bounds; `n` order; a permission `Ask` renders the tool and `1`
-sends it; a question `Ask` makes Enter attach. Done when a fresh `eg` is a prompt, a sentence
+sends it; a question `Ask` makes Enter attach. Done when a fresh `lzr` is a prompt, a sentence
 opens a thread, its reply appears in the panel as Claude writes it, and
 the panel scrolls.
 
@@ -279,21 +279,21 @@ each tick; nothing else outside the two files.
 Tests: fixtures of real transcript shapes (copy a few hundred lines of
 a real one from `~/.claude/projects`, scrubbed), a truncated last line,
 a session that ended on a permission prompt, and a supervisor test that
-appends to a fixture file and sees the push. Done when `eg log egdir`
+appends to a fixture file and sees the push. Done when `lzr log lazersword`
 prints this conversation and the push arrives within a second of a
 line being written.
 
-### F. Hook and runtime: thread awareness outside eg
+### F. Hook and runtime: thread awareness outside lzr
 
-Files: `box/egdir`, `box/runtime.py`, `box/workspace.py`, `tests/*.py`,
+Files: `box/lazersword`, `box/runtime.py`, `box/workspace.py`, `tests/*.py`,
 `AGENTS.md`'s CLI block. Not the Go code.
 
-- `egdir status` shows a thread column, from `$STATE/threads/*.json`
+- `lazersword status` shows a thread column, from `$STATE/threads/*.json`
   and each window's cwd, host and container alike.
-- `egdir workspace export` accepts `--thread NAME` and exports that
+- `lazersword workspace export` accepts `--thread NAME` and exports that
   thread's branch as the patch.
 
-Tests: `python3 -m unittest discover -s tests -v`. Done when `egdir
+Tests: `python3 -m unittest discover -s tests -v`. Done when `lazersword
 status` on the box lists threads B created.
 
 ### G. Remove the mirror
@@ -303,12 +303,12 @@ only the mirror used it; keep `Send`), `server.go` (the watch
 methods), `internal/tmux/tmux.go` (`StreamScreen`, `CaptureScreen`,
 `CapturePanes`, `ResizeWindow`, `UnsizeWindow`, `Screen`; keep
 `KeySink`), `internal/proto` (`ScreenResult`, `WatchParams`,
-`KeysParams`, `ScreenParams`), their tests, `docs/eg.md`.
+`KeysParams`, `ScreenParams`), their tests, `docs/lzr.md`.
 
-`Peek` stays: it is `eg peek` and the shell glance. Runs after D and E
+`Peek` stays: it is `lzr peek` and the shell glance. Runs after D and E
 merge, so nothing goes dark. Done when
 `go test ./...` passes, `grep -r capture-pane` finds only `Peek`, and
-`docs/eg.md` describes the conversation view and attach, not the
+`docs/lzr.md` describes the conversation view and attach, not the
 mirror.
 
 ## Merge order
@@ -316,13 +316,13 @@ mirror.
 A. Then B, C, D, E, F in any order; they share no files except the one
 line D and E each need in `service.go`, which A can leave as a labelled
 hook point. G last. Docs with each slice for what it changes, and a
-final pass on `docs/eg.md`, `AGENTS.md`, and `direction.md`'s gap 0.
+final pass on `docs/lzr.md`, `AGENTS.md`, and `direction.md`'s gap 0.
 
 ## Rules for every slice
 
 - Branch `threads/<slice>` from main after A merges, in its own
-  worktree. Commit as you go with titles in the existing style (`eg:
-  …`, `eg threads: …`) and the Co-Authored-By trailer, nothing else in
+  worktree. Commit as you go with titles in the existing style (`lzr:
+  …`, `lzr threads: …`) and the Co-Authored-By trailer, nothing else in
   the footer.
 - Stay inside the slice's files. A change needed elsewhere goes in the
   PR description, not the diff.
@@ -332,7 +332,7 @@ final pass on `docs/eg.md`, `AGENTS.md`, and `direction.md`'s gap 0.
 - `go vet ./... && go test ./...` clean. Integration tests use the
   private tmux server and never the user's sessions. Never print
   `*.secret` files or credentials.
-- The agent's own session uses tmux `-L eg` on this Mac; do not attach
+- The agent's own session uses tmux `-L lzr` on this Mac; do not attach
   to or modify session `main` on it.
 
 ## Phase 2, after the slices land
@@ -343,11 +343,11 @@ the blank screen. The items below are phase 3 and follow it; all of them
 but Codex transcripts are built ([services.md](services.md)).
 
 
-- Owned services: `eg thread serve NAME COMPONENT` runs the recipe's
+- Owned services: `lzr thread serve NAME COMPONENT` runs the recipe's
   `run` command in `<name>-app` on a port the workspace allocates, with
   `DATABASE_URL` pointing at a database cloned by Postgres template.
   `runtime.py` learns the allocation and the clone.
 - Tunnels per thread, shown on the row.
 - Subagent transcripts (`isSidechain`) folded under their tool call.
 - Codex transcripts, when a Codex profile is in use.
-- Export per thread as a pull request from `eg thread export`.
+- Export per thread as a pull request from `lzr thread export`.

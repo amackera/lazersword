@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 func TestParsePRViewCountsChecks(t *testing.T) {

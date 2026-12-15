@@ -1,8 +1,8 @@
 package tui
 
-// Help as a modal: eg cannot draw over the panes beside it, but tmux can.
-// eg always runs inside tmux, on its own server unless EG_TMUX=no, so ?
-// opens a popup centred over eg's window, as wide as the client allows, running eg's own pager on the help laid out for it.
+// Help as a modal: lzr cannot draw over the panes beside it, but tmux can.
+// lzr always runs inside tmux, on its own server unless LZR_TMUX=no, so ?
+// opens a popup centred over lzr's window, as wide as the client allows, running lzr's own pager on the help laid out for it.
 
 import (
 	"fmt"
@@ -14,15 +14,15 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/nornscode/egdir/internal/proto"
-	tmuxpkg "github.com/nornscode/egdir/internal/tmux"
+	"github.com/nornscode/lazersword/internal/proto"
+	tmuxpkg "github.com/nornscode/lazersword/internal/tmux"
 )
 
 // popupWidth is the help popup's width for a window this wide.
 func popupWidth(window int) int { return max(40, min(window-8, 120)) }
 
 // openHelp shows help: in a popup over the window inside tmux, else in
-// eg's own pane, which is also where it falls back when the popup fails.
+// lzr's own pane, which is also where it falls back when the popup fails.
 func (m *Model) openHelp() tea.Cmd { return m.openPager(m.helpLines) }
 
 // openPager shows lines laid out for a width the way help is shown.
@@ -48,17 +48,17 @@ func (m *Model) openPager(lines func(width int) []string) tea.Cmd {
 	}
 }
 
-// helpFallback is a popup that could not open: help goes in eg's pane.
+// helpFallback is a popup that could not open: help goes in lzr's pane.
 type helpFallback struct{}
 
-// canPopup says whether a popup can open over eg's window.
+// canPopup says whether a popup can open over lzr's window.
 func (m *Model) canPopup() bool {
 	d := m.deskEnv()
 	return d != nil && d.client.Pane != "" && m.modal != nil
 }
 
 // popupDone is a palette or editor popup closed. ok is false when it never
-// ran, and what it was for falls back to eg's pane.
+// ran, and what it was for falls back to lzr's pane.
 type popupDone struct {
 	req     popupReq
 	actions []Action // the choices it picked from; nil for the actions
@@ -67,7 +67,7 @@ type popupDone struct {
 }
 
 // startModal opens a popup off the TUI's loop. While it is opening or open
-// the keys that still reach eg are text for it.
+// the keys that still reach lzr are text for it.
 func (m *Model) startModal(req popupReq, actions []Action) tea.Cmd {
 	dir, err := newPopupDir(req)
 	if err != nil {
@@ -123,7 +123,7 @@ func (m *Model) popupItems(all []Action) []popupItem {
 	return items
 }
 
-// displayPopup runs command in a popup on the client eg runs in, height
+// displayPopup runs command in a popup on the client lzr runs in, height
 // chosen for the client's. It returns when the popup closes, so it runs off
 // the TUI's loop.
 func displayPopup(socket string, client proto.ClientInfo, width, height func(client int) int, command string) error {
@@ -141,7 +141,7 @@ func displayPopup(socket string, client proto.ClientInfo, width, height func(cli
 			wh, _ = strconv.Atoi(f[1])
 		}
 	}
-	args := []string{"display-popup", "-E", "-w", strconv.Itoa(width(ww)), "-h", strconv.Itoa(height(wh)), "-T", "#[fg=" + tmuxpkg.ThemeViolet + ",bold] eg "}
+	args := []string{"display-popup", "-E", "-w", strconv.Itoa(width(ww)), "-h", strconv.Itoa(height(wh)), "-T", "#[fg=" + tmuxpkg.ThemeViolet + ",bold] lzr "}
 	if client.TTY != "" {
 		args = append(args, "-c", client.TTY)
 	}
@@ -151,7 +151,7 @@ func displayPopup(socket string, client proto.ClientInfo, width, height func(cli
 	return nil
 }
 
-// popupTmux opens lines in eg's pager in a popup.
+// popupTmux opens lines in lzr's pager in a popup.
 func popupTmux(socket string) func(client proto.ClientInfo, lines []string) error {
 	return func(client proto.ClientInfo, lines []string) error {
 		self, err := os.Executable()
@@ -273,7 +273,7 @@ func (p *pager) View() tea.View {
 	return v
 }
 
-// windowWidthTmux asks tmux how wide eg's client is: the popup's bound.
+// windowWidthTmux asks tmux how wide lzr's client is: the popup's bound.
 func windowWidthTmux(socket string) func(client proto.ClientInfo) int {
 	return func(client proto.ClientInfo) int {
 		args := []string{}

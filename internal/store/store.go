@@ -16,7 +16,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"github.com/nornscode/egdir/internal/model"
+	"github.com/nornscode/lazersword/internal/model"
 )
 
 type Store struct{ db *sql.DB }
@@ -427,7 +427,7 @@ func (s *Store) Events(ctx context.Context, agentID string, limit int) ([]EventR
 	return out, rows.Err()
 }
 
-// Clients: where a tmux client was before eg moved it, so `eg back` can return it.
+// Clients: where a tmux client was before lzr moved it, so `lzr back` can return it.
 
 type ClientRecord struct {
 	TTY            string

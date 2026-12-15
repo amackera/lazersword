@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/egdir/internal/config"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/config"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // The editor runs in the file's repository with the path under it: the

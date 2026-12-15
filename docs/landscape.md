@@ -1,6 +1,6 @@
 # Landscape (as of 2026-10-29)
 
-Notes from the session that shaped egdir. Vendor blogs and competitor comparison pages make up most of the sources; treat numbers as claims.
+Notes from the session that shaped lazersword. Vendor blogs and competitor comparison pages make up most of the sources; treat numbers as claims.
 
 ## Multiplexers and workspaces
 
@@ -12,7 +12,7 @@ Notes from the session that shaped egdir. Vendor blogs and competitor comparison
 
 ## What none of them has
 
-An agent above the agents that is awake when you are not: one that messages you when the PR goes green, starts the nightly job, holds a question for days, and knows your calendar. Every tool above shows you the herd. That gap is for a separate agent, not for egdir.
+An agent above the agents that is awake when you are not: one that messages you when the PR goes green, starts the nightly job, holds a question for days, and knows your calendar. Every tool above shows you the herd. That gap is for a separate agent, not for lazersword.
 
 ## Decisions taken from this
 

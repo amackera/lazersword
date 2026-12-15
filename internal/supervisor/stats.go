@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // procTable is one `ps` listing: pid -> (ppid, %cpu, rss bytes, seconds up).

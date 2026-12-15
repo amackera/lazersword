@@ -8,12 +8,12 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // The desk follows the selection (docs/desk.md): when the cursor rests on an
-// agent or a shell, its pane comes beside eg in place of the one that was
+// agent or a shell, its pane comes beside lzr in place of the one that was
 // following, and the keys stay here. A pinned pane stays through all of it.
 
 // settleDelay is how long the cursor has to rest before the desk follows
@@ -199,7 +199,7 @@ func (m *Model) refollow() tea.Cmd {
 	return tea.Tick(m.settleDelay, func(time.Time) tea.Msg { return settleMsg(seq) })
 }
 
-// bootFollow brings the row eg starts on onto the stage, once: the desk
+// bootFollow brings the row lzr starts on onto the stage, once: the desk
 // follows the cursor's rests, and the first selection is not a move. It
 // waits for both the stage and a selected row.
 func (m *Model) bootFollow() tea.Cmd {
@@ -259,7 +259,7 @@ func (m *Model) cancelComing(keep string) {
 }
 
 // dropFollowing sends every pane on this desk back, but keep, skip, and the
-// pinned ones. It runs after the new pane is up, so eg keeps its width.
+// pinned ones. It runs after the new pane is up, so lzr keeps its width.
 // Quiet: a pane someone else already moved is not worth an error, and the
 // next settle looks again.
 func (m *Model) dropFollowing(keep string, skip ...string) tea.Cmd {

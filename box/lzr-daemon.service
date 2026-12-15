@@ -1,13 +1,13 @@
-# The eg supervisor: watches tmux and the hook files, answers eg clients on its
+# The lzr supervisor: watches tmux and the hook files, answers lzr clients on its
 # socket. Disposable: agents
 # live in tmux, so restarting this touches nothing they do.
 [Unit]
-Description=eg agent supervisor
-After=egdir-tmux.service
+Description=lzr agent supervisor
+After=lazersword-tmux.service
 
 [Service]
 Type=simple
-ExecStart=%h/.local/bin/eg daemon
+ExecStart=%h/.local/bin/lzr daemon
 Restart=on-failure
 RestartSec=5
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin

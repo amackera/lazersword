@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# First contact, run over ssh as the user: packages, no sleeping, gh auth, clone egdir, hand off to the installer.
+# First contact, run over ssh as the user: packages, no sleeping, gh auth, clone lazersword, hand off to the installer.
 set -euo pipefail
-source ~/.config/egdir/env
+source ~/.config/lazersword/env
 export PATH="$HOME/.local/bin:$PATH"
 
 # Packages the box needs, installed when sudo works without a password prompt; otherwise say so.
@@ -21,7 +21,7 @@ if [ ${#missing[@]} -gt 0 ]; then
     command -v apt-get >/dev/null && sudo apt-get update -qq
     "${install_cmd[@]}" "${missing[@]}"
   else
-    # The installer fetches gh itself and egdir needs none of the rest to run; say what is missing and go on.
+    # The installer fetches gh itself and lazersword needs none of the rest to run; say what is missing and go on.
     echo "note: sudo needs a password here, so these were not installed:  $hint ${missing[*]}"
   fi
 fi
@@ -34,13 +34,13 @@ if sudo -n true 2>/dev/null; then
 fi
 
 # gh: a token when given, else whatever login the box already has. Without either, the
-# checkout egdir-setup copied over is used as is and `gh auth login` is a first-session job.
+# checkout lazersword-setup copied over is used as is and `gh auth login` is a first-session job.
 if ! gh auth status >/dev/null 2>&1 && [ -n "${GH_TOKEN:-}" ]; then echo "$GH_TOKEN" | gh auth login --with-token; fi
 gh auth status >/dev/null 2>&1 && gh auth setup-git
-if [ -d ~/.egdir/.git ]; then
-  git -C ~/.egdir pull --ff-only || true   # over whatever remote the clone has, ssh key or gh
+if [ -d ~/.lazersword/.git ]; then
+  git -C ~/.lazersword pull --ff-only || true   # over whatever remote the clone has, ssh key or gh
 elif gh auth status >/dev/null 2>&1; then
-  gh repo clone nornscode/egdir ~/.egdir
+  gh repo clone nornscode/lazersword ~/.lazersword
 fi
-[ -f ~/.egdir/box/install.sh ] || { echo "no ~/.egdir checkout and gh is not logged in; run bin/egdir-setup from the laptop"; exit 1; }
-exec bash ~/.egdir/box/install.sh
+[ -f ~/.lazersword/box/install.sh ] || { echo "no ~/.lazersword checkout and gh is not logged in; run bin/lazersword-setup from the laptop"; exit 1; }
+exec bash ~/.lazersword/box/install.sh

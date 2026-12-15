@@ -288,12 +288,12 @@ func TestMissingFieldsFallBack(t *testing.T) {
 
 // box/ ships the same script and the same events the hook installs.
 func TestBoxShipsTheSameHook(t *testing.T) {
-	script, err := os.ReadFile(filepath.Join("..", "..", "box", "egdir-notify"))
+	script, err := os.ReadFile(filepath.Join("..", "..", "box", "lazersword-notify"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(script, Script) {
-		t.Fatal("box/egdir-notify and internal/hook/egdir-notify differ")
+		t.Fatal("box/lazersword-notify and internal/hook/lazersword-notify differ")
 	}
 	b, err := os.ReadFile(filepath.Join("..", "..", "box", "claude", "settings.json"))
 	if err != nil {
@@ -309,21 +309,21 @@ func TestBoxShipsTheSameHook(t *testing.T) {
 		t.Fatalf("box/claude/settings.json has %d events, hook.Events %d", len(settings.Hooks), len(Events))
 	}
 	for _, ev := range Events {
-		if !hasHook(settings.Hooks[ev], "egdir-notify") {
+		if !hasHook(settings.Hooks[ev], "lazersword-notify") {
 			t.Fatalf("box/claude/settings.json lacks %s", ev)
 		}
 	}
 	for _, ev := range []string{"SubagentStart", "SubagentStop", "StopFailure"} {
-		if !hasHook(settings.Hooks[ev], "egdir-notify") {
+		if !hasHook(settings.Hooks[ev], "lazersword-notify") {
 			t.Fatalf("%s is not installed", ev)
 		}
 	}
-	// egdir doctor names the version the payloads were checked against.
-	cli, err := os.ReadFile(filepath.Join("..", "..", "box", "egdir"))
+	// lazersword doctor names the version the payloads were checked against.
+	cli, err := os.ReadFile(filepath.Join("..", "..", "box", "lazersword"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Contains(cli, []byte("CLAUDE_CHECKED="+CheckedClaude+" ")) {
-		t.Fatalf("box/egdir does not say hooks were checked against %s", CheckedClaude)
+		t.Fatalf("box/lazersword does not say hooks were checked against %s", CheckedClaude)
 	}
 }

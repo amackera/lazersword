@@ -3,7 +3,7 @@ package transcript
 import (
 	"testing"
 
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // Subagent lines fold under their call; ones whose call is not held, or

@@ -1,8 +1,8 @@
 package config
 
-// A host can be turned off: eg neither dials it nor warns that it is
+// A host can be turned off: lzr neither dials it nor warns that it is
 // unreachable until it is turned on. That is how things are today, not
-// what the host is, so it is kept beside the socket, not in eg.toml.
+// what the host is, so it is kept beside the socket, not in lzr.toml.
 
 import (
 	"encoding/json"

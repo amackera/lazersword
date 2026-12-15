@@ -1,15 +1,15 @@
-# eg configuration. Copy to ~/.config/egdir/eg.toml (or point $EG_CONFIG at it).
+# lzr configuration. Copy to ~/.config/lazersword/lzr.toml (or point $LZR_CONFIG at it).
 # Every key is optional; what you leave out keeps the default shown here.
 
 [paths]
-socket     = "~/.local/state/egdir/eg.sock"   # Unix socket the supervisor listens on (keep it short)
-database   = "~/.local/state/egdir/eg.db"     # SQLite: identities, observations, events
-events     = "~/.local/state/egdir/events"    # where egdir-notify writes <window>.json
-workspaces = "~/.local/state/egdir/workspaces" # the managed runtime's records
+socket     = "~/.local/state/lazersword/lzr.sock"   # Unix socket the supervisor listens on (keep it short)
+database   = "~/.local/state/lazersword/lzr.db"     # SQLite: identities, observations, events
+events     = "~/.local/state/lazersword/events"    # where lazersword-notify writes <window>.json
+workspaces = "~/.local/state/lazersword/workspaces" # the managed runtime's records
 projects   = "~/projects"                      # the folder of the "main" workspace, one checkout per tmux window
-work       = "~/work"                          # `eg workspace new NAME` makes ~/work/NAME: repositories side by side, threads/ beside them
+work       = "~/work"                          # `lzr workspace new NAME` makes ~/work/NAME: repositories side by side, threads/ beside them
 threads    = "~/threads"                       # main's thread directories; every other workspace keeps them in <folder>/threads
-log        = "~/.local/state/egdir/eg.log"
+log        = "~/.local/state/lazersword/lzr.log"
 
 [supervisor]
 poll        = "2s"   # how often the local tmux is read
@@ -22,8 +22,8 @@ idle_exit = "15m"    # an on-demand daemon (not the box's service) exits after t
 [tmux]
 main_session = "main"
 socket_name  = ""    # tmux -L NAME; empty for the default server
-return_key   = "g"   # documents the prefix binding in tmux.conf that runs `eg back`
-desk_width   = 48    # columns eg keeps when the first agent is pulled onto the desk beside it (docs/desk.md)
+return_key   = "g"   # documents the prefix binding in tmux.conf that runs `lzr back`
+desk_width   = 48    # columns lzr keeps when the first agent is pulled onto the desk beside it (docs/desk.md)
 
 [defaults]
 profile = "claude"
@@ -32,7 +32,7 @@ profile = "claude"
 # open_remote = "code --remote ssh-remote+{host} {dir}"       # a box; default: VS Code over ssh when `code` is installed
 # `e` lists the selected thread's files, the ones its agents touched last first,
 # and opens the one picked in a popup over the desk, in its repository, on the
-# thread's host (over ssh for a box). Quit the editor and you are back in eg.
+# thread's host (over ssh for a box). Quit the editor and you are back in lzr.
 # editor = "nvim -n {file}"                                    # default: $VISUAL, else $EDITOR, else vi
 # host = "box"                                                 # the host CLI commands talk to; default: this machine
 # A recipe's databases need a Postgres. With Docker the workspace runs its own
@@ -49,16 +49,16 @@ base = 4000
 # folded with z or Enter on its row, and runs its own supervisor (started on
 # demand, over ssh for a box). No ssh means this machine; session names the
 # tmux session there that keeps the workspace id "main" (the box's
-# ~/projects), and is left out on a laptop so eg starts with no workspaces.
+# ~/projects), and is left out on a laptop so lzr starts with no workspaces.
 # Without this table there is one host, this machine, called "local".
-# CLI commands talk to $EG_HOST (a name here, or a user@host not listed),
+# CLI commands talk to $LZR_HOST (a name here, or a user@host not listed),
 # else [defaults] host, else this machine.
 # [hosts.local]
 # [hosts.box]
 # ssh = "you@box.local"   # or an ssh config Host
 # session = "main"
 # [hosts.cloud]
-# ssh = "egdir"
+# ssh = "lazersword"
 
 # Keys name actions. A key bound here replaces the default for that action only.
 # Two-key chords are written with a space ("g g"). Names follow Bubble Tea:
@@ -89,7 +89,7 @@ base = 4000
 "window.move_down"     = ["]"]
 "env.toggle"           = ["tab", "z"]
 "view.filter"          = ["/"]
-"view.column"          = ["w"]           # on the desk, fold eg's pane to a column as wide as its names, and back
+"view.column"          = ["w"]           # on the desk, fold lzr's pane to a column as wide as its names, and back
 "view.attention"       = []              # only what needs you; in the palette
 "view.messages"        = ["m"]           # the last twenty errors and flashes; the footer counts new errors
 "view.refresh"         = ["r"]
@@ -112,14 +112,14 @@ resume_session = ["claude", "--resume", "{session}"]
 interrupt      = ["Escape"]
 models         = ["claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-5-5", "claude-haiku-5-5"]
 
-# --no-daemon keeps Codex's hooks in its own pane, where egdir-notify can see
+# --no-daemon keeps Codex's hooks in its own pane, where lazersword-notify can see
 # which window it is; the shared background server has some other pane's env.
 [profiles.codex]
 command   = ["codex", "--no-daemon"]
 resume    = ["codex", "resume", "--last", "--no-daemon"]
 interrupt = ["Escape"]
 
-# rude reports its state through ~/.rude/egdir.ts, which `eg hooks` installs.
+# rude reports its state through ~/.rude/lazersword.ts, which `lzr hooks` installs.
 [profiles.rude]
 command   = ["rude"]
 resume    = ["rude", "--continue"]

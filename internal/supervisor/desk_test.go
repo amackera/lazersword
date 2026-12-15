@@ -10,13 +10,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/tmux"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/tmux"
 )
 
-// The desk on a private tmux server: eg's window is "main:eg" (a sleep
-// stands in for eg), agents live in "main" and in another session "other"
+// The desk on a private tmux server: lzr's window is "main:lzr" (a sleep
+// stands in for lzr), agents live in "main" and in another session "other"
 // whose only window is the agent's.
 
 func deskFixture(t *testing.T) (tmux.Server, *Service, proto.ClientInfo, string) {
@@ -24,7 +24,7 @@ func deskFixture(t *testing.T) (tmux.Server, *Service, proto.ClientInfo, string)
 	srv := testServer(t)
 	ctx := context.Background()
 	dir := t.TempDir()
-	if _, err := srv.NewSession(ctx, "main", "eg", dir, "sleep 300"); err != nil {
+	if _, err := srv.NewSession(ctx, "main", "lzr", dir, "sleep 300"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := srv.NewWindow(ctx, "main", "orion", dir, "sleep 300", nil); err != nil {
@@ -34,8 +34,8 @@ func deskFixture(t *testing.T) (tmux.Server, *Service, proto.ClientInfo, string)
 		t.Fatal(err)
 	}
 	_ = srv.KeepOnExit(ctx, "other:ember")
-	egWin, _ := srv.Display(ctx, "main:eg", "#{window_id}")
-	egPane, _ := srv.Display(ctx, "main:eg", "#{pane_id}")
+	egWin, _ := srv.Display(ctx, "main:lzr", "#{window_id}")
+	egPane, _ := srv.Display(ctx, "main:lzr", "#{pane_id}")
 	_ = srv.SetPaneOption(ctx, egPane, optDesk, "1") // what the TUI does as it starts inside tmux
 	svc, st := testService(t, srv, dir)
 	t.Cleanup(func() { st.Close() })
@@ -64,7 +64,7 @@ func TestDeskPullKeepsRecordsAndSessions(t *testing.T) {
 	if res, perr = svc.DeskPull(ctx, proto.DeskParams{AgentRef: proto.AgentRef{Agent: ember.ID}, Client: client, Select: true}); perr != nil || !res.Pulled {
 		t.Fatalf("pull ember: %v %+v", perr, res)
 	}
-	// Both panes sit in eg's window, the ids unchanged, the options set.
+	// Both panes sit in lzr's window, the ids unchanged, the options set.
 	panes, err := srv.WindowPanes(ctx, client.Overview)
 	if err != nil || len(panes) != 3 {
 		t.Fatalf("desk panes: %v %+v", err, panes)
@@ -73,7 +73,7 @@ func TestDeskPullKeepsRecordsAndSessions(t *testing.T) {
 		switch p.PaneID {
 		case client.Pane:
 			if !p.IsDesk {
-				t.Fatalf("eg's pane is not marked: %+v", p)
+				t.Fatalf("lzr's pane is not marked: %+v", p)
 			}
 		case orion.PaneID:
 			if p.Home != "main" || p.Name != "orion" {
@@ -112,7 +112,7 @@ func TestDeskPullKeepsRecordsAndSessions(t *testing.T) {
 	}
 	state := svc.State()
 	for _, a := range state.Agents {
-		if a.Name == holdWindow || a.Name == "eg" {
+		if a.Name == holdWindow || a.Name == "lzr" {
 			t.Fatalf("%s listed as an agent", a.Name)
 		}
 	}
@@ -160,7 +160,7 @@ func TestDeskPullKeepsRecordsAndSessions(t *testing.T) {
 		t.Fatalf("@eg_home not cleared: %q", home)
 	}
 
-	// Kill on the desk takes the pane and leaves eg's.
+	// Kill on the desk takes the pane and leaves lzr's.
 	if _, perr := svc.Kill(ctx, orion.ID); perr != nil {
 		t.Fatal(perr)
 	}
@@ -207,7 +207,7 @@ func TestDeskClearAndOrphanSweep(t *testing.T) {
 		t.Fatalf("desk after clear: %+v", panes)
 	}
 
-	// eg dies with agents on its desk: the next poll gives them back.
+	// lzr dies with agents on its desk: the next poll gives them back.
 	if _, perr := svc.DeskPull(ctx, proto.DeskParams{AgentRef: proto.AgentRef{Agent: ember.ID}, Client: client}); perr != nil {
 		t.Fatal(perr)
 	}
@@ -285,7 +285,7 @@ func TestDeskPullsABoxAgentAsAPane(t *testing.T) {
 }
 
 // The desk following the cursor: the new pane comes first and the old one
-// leaves after, so eg keeps desk_width; nothing is acknowledged by passing.
+// leaves after, so lzr keeps desk_width; nothing is acknowledged by passing.
 func TestDeskFollowKeepsEgsWidthAndAcknowledgesNothing(t *testing.T) {
 	srv, svc, client, _ := deskFixture(t)
 	ctx := context.Background()
@@ -311,14 +311,14 @@ func TestDeskFollowKeepsEgsWidthAndAcknowledgesNothing(t *testing.T) {
 		t.Fatal(perr)
 	}
 	if got := width(); got != want {
-		t.Fatalf("replacing the following pane moved eg: %s, was %s", got, want)
+		t.Fatalf("replacing the following pane moved lzr: %s, was %s", got, want)
 	}
 	panes, err := srv.WindowPanes(ctx, client.Overview)
 	if err != nil || len(panes) != 2 {
 		t.Fatalf("desk after the swap: %v %+v", err, panes)
 	}
 	if active, _ := srv.Display(ctx, client.Overview, "#{pane_id}"); active != client.Pane {
-		t.Fatalf("the keys left eg: %s", active)
+		t.Fatalf("the keys left lzr: %s", active)
 	}
 	if name, _ := srv.Display(ctx, orion.PaneID, "#{session_name}:#{window_name}"); name != "main:orion" {
 		t.Fatalf("orion released to %s", name)
@@ -403,15 +403,15 @@ func TestHomePlacesStepOverPanesOnTheDesk(t *testing.T) {
 	}
 }
 
-// The stage on a private tmux server, in sessions of the test's own: eg's
-// window is "desk:eg" (a sleep stands in for eg, and for the placeholder),
+// The stage on a private tmux server, in sessions of the test's own: lzr's
+// window is "desk:lzr" (a sleep stands in for lzr, and for the placeholder),
 // an agent "orion" sits beside it in "desk", and "other" holds "ember".
 func stageFixture(t *testing.T) (tmux.Server, *Service, proto.ClientInfo) {
 	t.Helper()
 	srv := testServer(t)
 	ctx := context.Background()
 	dir := t.TempDir()
-	if _, err := srv.NewSession(ctx, "desk", "eg", dir, "sleep 300"); err != nil {
+	if _, err := srv.NewSession(ctx, "desk", "lzr", dir, "sleep 300"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := srv.NewWindow(ctx, "desk", "orion", dir, "sleep 300", nil); err != nil {
@@ -420,8 +420,8 @@ func stageFixture(t *testing.T) (tmux.Server, *Service, proto.ClientInfo) {
 	if _, err := srv.NewSession(ctx, "other", "ember", dir, "sleep 300"); err != nil {
 		t.Fatal(err)
 	}
-	egWin, _ := srv.Display(ctx, "desk:eg", "#{window_id}")
-	egPane, _ := srv.Display(ctx, "desk:eg", "#{pane_id}")
+	egWin, _ := srv.Display(ctx, "desk:lzr", "#{window_id}")
+	egPane, _ := srv.Display(ctx, "desk:lzr", "#{pane_id}")
 	_ = srv.SetPaneOption(ctx, egPane, optDesk, "1")
 	svc, st := testService(t, srv, dir)
 	t.Cleanup(func() { st.Close() })
@@ -434,7 +434,7 @@ func stageFixture(t *testing.T) (tmux.Server, *Service, proto.ClientInfo) {
 	return srv, svc, client
 }
 
-// deskLayout is eg's width and the panes of the desk window, left to right
+// deskLayout is lzr's width and the panes of the desk window, left to right
 // and top to bottom, each as "id left,top widthxheight", the stage as "stage".
 func deskLayout(t *testing.T, srv tmux.Server, client proto.ClientInfo) (int, []string) {
 	t.Helper()
@@ -456,15 +456,15 @@ func TestStageIsBesideEgAfterOpen(t *testing.T) {
 	ctx := context.Background()
 	width, panes := deskLayout(t, srv, client)
 	if width != svc.cfg.Tmux.DeskWidth || len(panes) != 2 || !strings.HasPrefix(panes[1], "stage_") {
-		t.Fatalf("after open: eg %d, panes %v", width, panes)
+		t.Fatalf("after open: lzr %d, panes %v", width, panes)
 	}
 	if active, _ := srv.Display(ctx, client.Overview, "#{pane_id}"); active != client.Pane {
-		t.Fatalf("the keys are in %s, not eg", active)
+		t.Fatalf("the keys are in %s, not lzr", active)
 	}
 	if b, _ := srv.Display(ctx, client.Overview, "#{pane-border-status}"); b != "top" {
 		t.Fatalf("no border row: %q", b)
 	}
-	// Asking again finds it; a window eg shares is left as it is.
+	// Asking again finds it; a window lzr shares is left as it is.
 	res, perr := svc.DeskStage(ctx, proto.DeskStageParams{Client: client})
 	if perr != nil || res.Pulled || res.Target == "" {
 		t.Fatalf("second ask: %v %+v", perr, res)
@@ -487,12 +487,12 @@ func TestStageIsBesideEgAfterOpen(t *testing.T) {
 	}
 
 	// From a plain terminal the window opens with the stage already there,
-	// eg on the left at its width and the keys in it.
-	exe := filepath.Join(t.TempDir(), "eg") // eg and eg stage, both a sleep
+	// lzr on the left at its width and the keys in it.
+	exe := filepath.Join(t.TempDir(), "lzr") // lzr and lzr stage, both a sleep
 	if err := os.WriteFile(exe, []byte("#!/bin/sh\nexec sleep 300\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	egPane, err := srv.OpenDeskWindow(ctx, "other", "eg", exe, 40)
+	egPane, err := srv.OpenDeskWindow(ctx, "other", "lzr", exe, 40)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -502,14 +502,14 @@ func TestStageIsBesideEgAfterOpen(t *testing.T) {
 		t.Fatalf("opened window: %+v", ps)
 	}
 	if w, _ := srv.Display(ctx, egPane, "#{pane_width}"); w != "40" {
-		t.Fatalf("eg opened %s wide", w)
+		t.Fatalf("lzr opened %s wide", w)
 	}
 	if active, _ := srv.Display(ctx, win, "#{pane_id}"); active != egPane {
 		t.Fatalf("the keys are in %s", active)
 	}
 }
 
-// eg's width is the same before a pull, after it, with a pin splitting the
+// lzr's width is the same before a pull, after it, with a pin splitting the
 // stage beside a follow, and after the last release, which brings the
 // placeholder back in the pane's place. The list never shows it.
 func TestStageKeepsEgsWidthAcrossPullAndRelease(t *testing.T) {
@@ -536,7 +536,7 @@ func TestStageKeepsEgsWidthAcrossPullAndRelease(t *testing.T) {
 		t.Helper()
 		w, panes := deskLayout(t, srv, client)
 		if w != width {
-			t.Fatalf("%s: eg is %d wide, was %d (%v)", when, w, width, panes)
+			t.Fatalf("%s: lzr is %d wide, was %d (%v)", when, w, width, panes)
 		}
 		return panes
 	}
@@ -597,8 +597,8 @@ func TestStageKeepsEgsWidthAcrossPullAndRelease(t *testing.T) {
 }
 
 // Every other way the last pane leaves puts the placeholder back too: a
-// kill, a box's attach released, desk.clear. Quitting takes it with eg, a
-// stage that went by accident comes back on the next poll, and one whose eg
+// kill, a box's attach released, desk.clear. Quitting takes it with lzr, a
+// stage that went by accident comes back on the next poll, and one whose lzr
 // is gone goes.
 func TestStageComesBackAndGoesWithEg(t *testing.T) {
 	srv, svc, client := stageFixture(t)
@@ -609,7 +609,7 @@ func TestStageComesBackAndGoesWithEg(t *testing.T) {
 		t.Helper()
 		w, panes := deskLayout(t, srv, client)
 		if w != width || len(panes) != 2 || panes[1] != before[1] {
-			t.Fatalf("%s: eg %d (was %d), panes %v (were %v)", when, w, width, panes, before)
+			t.Fatalf("%s: lzr %d (was %d), panes %v (were %v)", when, w, width, panes, before)
 		}
 	}
 	pull := func(id string) {
@@ -627,9 +627,9 @@ func TestStageComesBackAndGoesWithEg(t *testing.T) {
 		t.Fatal(perr)
 	}
 	back("after a kill")
-	// The keys were in the killed agent: they go back to eg, not the stage.
+	// The keys were in the killed agent: they go back to lzr, not the stage.
 	if active, _ := srv.Display(ctx, client.Overview, "#{pane_id}"); active != client.Pane {
-		t.Fatalf("after a kill the keys are in %s, not eg's %s", active, client.Pane)
+		t.Fatalf("after a kill the keys are in %s, not lzr's %s", active, client.Pane)
 	}
 	svc.Reconcile(ctx)
 	if a := agentNamed(t, svc, "other/ember"); a.Lifecycle != model.LifecycleGone {
@@ -664,7 +664,7 @@ func TestStageComesBackAndGoesWithEg(t *testing.T) {
 		t.Fatalf("the stage did not come back: %d %v", w, panes)
 	}
 
-	// Quitting takes it, and the poll leaves eg's window alone after.
+	// Quitting takes it, and the poll leaves lzr's window alone after.
 	pull(orion.ID)
 	if perr := svc.DeskClear(ctx, proto.DeskClearParams{Client: client, Quit: true}); perr != nil {
 		t.Fatal(perr)
@@ -677,14 +677,14 @@ func TestStageComesBackAndGoesWithEg(t *testing.T) {
 		t.Fatalf("orion released to %s", name)
 	}
 
-	// eg dies beside its stage: the poll takes the stage, and the window with it.
+	// lzr dies beside its stage: the poll takes the stage, and the window with it.
 	if _, perr := svc.DeskStage(ctx, proto.DeskStageParams{Client: client}); perr != nil {
 		t.Fatal(perr)
 	}
 	_ = srv.KillPane(ctx, client.Pane)
 	svc.Reconcile(ctx)
 	if ids, _ := srv.WindowIDs(ctx, "desk"); len(ids) != 1 {
-		t.Fatalf("eg's window outlived eg: %v", ids)
+		t.Fatalf("lzr's window outlived lzr: %v", ids)
 	}
 }
 
@@ -722,7 +722,7 @@ func TestFollowSwapsIntoTheFollowingPanesPlace(t *testing.T) {
 		t.Helper()
 		w, panes := deskLayout(t, srv, client)
 		if w != width || len(panes) != len(want)+1 {
-			t.Fatalf("%s: eg %d (was %d), panes %v", when, w, width, panes)
+			t.Fatalf("%s: lzr %d (was %d), panes %v", when, w, width, panes)
 		}
 		for i, s := range want {
 			if panes[i+1] != s {
@@ -752,7 +752,7 @@ func TestFollowSwapsIntoTheFollowingPanesPlace(t *testing.T) {
 		t.Fatalf("odin not on the desk: %+v", got)
 	}
 	if ids, _ := srv.WindowIDs(ctx, "desk"); len(ids) != 2 {
-		t.Fatalf("desk keeps a stage or a hold: %v", ids) // eg's window and orion
+		t.Fatalf("desk keeps a stage or a hold: %v", ids) // lzr's window and orion
 	}
 
 	// A pin splits the column; follows past it change only the follow's pane.
@@ -811,7 +811,7 @@ func TestFollowSwapsIntoTheFollowingPanesPlace(t *testing.T) {
 // A pane marked for a desk but still alone in its own window at home is a
 // pull or a release between its steps: the sweep leaves it to finish. It
 // used to release it mid-swap, and the pane stayed on the desk with no
-// marks, its row renamed after eg's window.
+// marks, its row renamed after lzr's window.
 func TestSweepLeavesAPullInFlight(t *testing.T) {
 	srv, svc, _, _ := deskFixture(t)
 	ctx := context.Background()
@@ -875,8 +875,8 @@ func TestDrawerKeepsItsHeight(t *testing.T) {
 }
 
 // When the stage closes by itself the drawer under it takes its rows; the
-// stage comes back over the drawer, which keeps the height eg gave it, and
-// not as a sliver beside eg.
+// stage comes back over the drawer, which keeps the height lzr gave it, and
+// not as a sliver beside lzr.
 func TestStageComesBackOverTheDrawer(t *testing.T) {
 	srv, svc, client := stageFixture(t)
 	ctx := context.Background()

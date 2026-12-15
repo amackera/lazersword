@@ -3,8 +3,8 @@ package tui
 import (
 	"testing"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // After the prompt, workspace selection offers the selected thread's first.

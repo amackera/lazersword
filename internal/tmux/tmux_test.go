@@ -9,8 +9,8 @@ import (
 func TestParsePanesAndFirstPanes(t *testing.T) {
 	out := "main|||@1|||claude|||%1|||0|||node|||/home/u/projects/orion|||123|||1761700000|||1|||0|||4242|||/dev/pts/1\n" +
 		"main|||@1|||claude|||%2|||1|||bash|||/home/u/projects/orion|||124|||1761700000|||1|||0|||4242|||/dev/pts/2\n" +
-		"main|||@2|||egdir|||%3|||0|||bash|||/home/u/.egdir|||125|||0|||2|||1|||4242|||/dev/pts/3\n" +
-		"main|||@0|||eg|||%4|||1|||node|||/home/u/projects/ember|||126|||1761700000|||0|||0|||4242|||/dev/pts/4|||other|||ember||||||\n" +
+		"main|||@2|||lazersword|||%3|||0|||bash|||/home/u/.lazersword|||125|||0|||2|||1|||4242|||/dev/pts/3\n" +
+		"main|||@0|||lzr|||%4|||1|||node|||/home/u/projects/ember|||126|||1761700000|||0|||0|||4242|||/dev/pts/4|||other|||ember||||||\n" +
 		"garbage line\n"
 	panes := ParsePanes(out)
 	if len(panes) != 4 {
@@ -21,7 +21,7 @@ func TestParsePanesAndFirstPanes(t *testing.T) {
 	}
 	panes = panes[:3]
 	first := FirstPanes(panes)
-	if len(first) != 2 || first[0].PaneID != "%1" || first[1].WindowName != "egdir" {
+	if len(first) != 2 || first[0].PaneID != "%1" || first[1].WindowName != "lazersword" {
 		t.Fatalf("FirstPanes wrong: %+v", first)
 	}
 	if first[0].ServerPID != "4242" || first[0].TTY != "/dev/pts/1" {
@@ -53,12 +53,12 @@ func (f *fakeRunner) Run(_ context.Context, argv []string) (string, error) {
 func TestArgvPrefixAndSocket(t *testing.T) {
 	f := &fakeRunner{}
 	s := Server{Prefix: []string{"docker", "exec", "-i", "box"}, SocketName: "", Runner: f}
-	id, err := s.NewWindow(context.Background(), "work", "orion", "/workspace/orion", Exec(Quote([]string{"claude"})), map[string]string{"EGDIR_WINDOW": "orion"})
+	id, err := s.NewWindow(context.Background(), "work", "orion", "/workspace/orion", Exec(Quote([]string{"claude"})), map[string]string{"LAZERSWORD_WINDOW": "orion"})
 	if err != nil || id != "@9" {
 		t.Fatal(err, id)
 	}
 	got := strings.Join(f.argv[0], " ")
-	if !strings.HasPrefix(got, "docker exec -i box tmux new-window -d -P -F #{window_id} -t work: -n orion -c /workspace/orion -e EGDIR_WINDOW=orion exec 'claude'") {
+	if !strings.HasPrefix(got, "docker exec -i box tmux new-window -d -P -F #{window_id} -t work: -n orion -c /workspace/orion -e LAZERSWORD_WINDOW=orion exec 'claude'") {
 		t.Fatalf("argv: %s", got)
 	}
 	s2 := Server{SocketName: "egtest", Runner: f}

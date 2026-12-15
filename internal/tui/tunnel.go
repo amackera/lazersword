@@ -10,7 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nornscode/egdir/internal/remote"
+	"github.com/nornscode/lazersword/internal/remote"
 )
 
 // liveTunnel is an open forward as the TUI holds it.
@@ -51,12 +51,12 @@ func tunnelPort(it *item) (int, string) {
 	case it == nil || it.kind != "service":
 		return 0, "no service selected"
 	case it.managed:
-		return 0, fmt.Sprintf("%s is a managed workspace: bin/egdir-remote tunnel %s carries its ports", it.wsName, it.wsName)
+		return 0, fmt.Sprintf("%s is a managed workspace: bin/lazersword-remote tunnel %s carries its ports", it.wsName, it.wsName)
 	}
 	return it.own.Port, ""
 }
 
-// itemLabel names a service row the way eg tunnel does.
+// itemLabel names a service row the way lzr tunnel does.
 func itemLabel(it *item) string {
 	if it.thread != "" {
 		return it.thread + "/" + it.own.Component

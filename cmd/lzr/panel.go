@@ -1,10 +1,10 @@
 package main
 
-// eg panel FILE PID is the pane at the right of the desk: it shows what eg
+// lzr panel FILE PID is the pane at the right of the desk: it shows what lzr
 // wrote to FILE, the selected thread's repositories, windows, and
 // services, cut to its width, and redraws when the file or its size
-// changes. It takes no keys; eg's cursor moves through it. It ends when eg
-// (PID) does, or when eg removes the file.
+// changes. It takes no keys; lzr's cursor moves through it. It ends when lzr
+// (PID) does, or when lzr removes the file.
 
 import (
 	"io"

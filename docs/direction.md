@@ -1,6 +1,6 @@
 # Direction: the terminal-first HumanLayer
 
-Egdir aims to be what [HumanLayer](https://humanlayer.dev) and
+Lazersword aims to be what [HumanLayer](https://humanlayer.dev) and
 [T3 Code](https://github.com/pingdotgg/t3code) are, for people who work in
 a terminal. A team runs coding agents on its own machines, in isolated
 multi-repo workspaces, with work organized as threads it can read, steer,
@@ -8,7 +8,7 @@ and review, and that keeps running after the laptop closes. Everything is
 tmux, conventions, and one CLI. No part of it needs a mouse, and none of
 it is an app.
 
-T3 Code's tagline is "Your agents deserve better than a terminal." Egdir
+T3 Code's tagline is "Your agents deserve better than a terminal." Lazersword
 is the other answer to the same problem. The terminal is where the agent
 already lives, beside git, the shell, the database client, and every
 other tool it and you use. The thing to fix is not the terminal. It is
@@ -21,7 +21,7 @@ the terminal than open an app.
 This page says what "best" means. The plans are [threads.md](threads.md)
 (phase 1, done), [hosts-and-workspaces.md](hosts-and-workspaces.md)
 (phase 2, done), and [services.md](services.md) (phase 3, done). The
-desk, eg's window with agents' real panes beside it and the review
+desk, lzr's window with agents' real panes beside it and the review
 queue, is planned in [desk.md](desk.md) and in progress.
 The managed-workspace runtime is in [workspaces.md](workspaces.md) and
 [remote-prototype.md](remote-prototype.md).
@@ -48,15 +48,15 @@ reconnect by replaying what they missed, over a LAN, Tailscale, or its own
 tunnel. Each turn ends in a hidden git ref so the app can diff and
 restore. It is fast, and its unit of work, the thread, is the right one.
 
-Egdir takes HumanLayer's object model and workflow, T3 Code's threads and
+Lazersword takes HumanLayer's object model and workflow, T3 Code's threads and
 its separation of state from screen, and herdr's agent awareness, and
 keeps real tmux underneath. There is no terminal renderer, no sidebar
 process, and no second protocol. If you can drive tmux you can drive
-egdir, and so can an agent.
+lazersword, and so can an agent.
 
 ## Principle: start empty, grow by use
 
-`eg` opens as an empty screen: one prompt, and a footer that says `?` and
+`lzr` opens as an empty screen: one prompt, and a footer that says `?` and
 `q`. Nothing is listed because nothing exists yet. Type a folder or a git
 URL and a workspace appears, with its tmux session open in that folder.
 Type what you want done and a thread appears under it with its agent
@@ -102,9 +102,9 @@ The minimal TUI is not sparse for its own sake. It is the smallest screen
 that is honest about what is running, and it gets larger only as the
 work does.
 
-## eg is an editor for agents
+## lzr is an editor for agents
 
-Emacs edits text in buffers. eg edits work in buffers: a thread's
+Emacs edits text in buffers. lzr edits work in buffers: a thread's
 conversation, a window's screen, the overview of a host. The screen is
 windows over those buffers, split and swapped like any editor. The
 prompt at the bottom is the minibuffer, and it is the only thing that is
@@ -113,43 +113,43 @@ always there.
 One grammar everywhere. `j`/`k` move, Tab folds, Enter opens, `:` runs
 any command by name, a prefix pauses and shows what comes next. The same
 keys mean the same thing in every buffer, so learning one buffer is
-learning eg.
+learning lzr.
 
-Nothing is drawn that use did not cause. eg opens as an empty buffer and
+Nothing is drawn that use did not cause. lzr opens as an empty buffer and
 a prompt. Type a folder and a workspace appears. Type a sentence and a
 thread starts. Split the window and a second conversation sits beside
 the first. Close them and the screen is a prompt again. Chrome scales
-with what you opened, never with what eg can do.
+with what you opened, never with what lzr can do.
 
 The real thing is one key away. Buffers show state. The agent, the
 shell, the scrollback live in tmux, and `f` hands you the pane itself.
-eg never redraws what tmux already has.
+lzr never redraws what tmux already has.
 
 In one line: Emacs, where the buffers are agents and the text is the
-work. The desk ([desk.md](desk.md)) is where the two meet: eg's window
-is a tmux window, and the real panes it pulls in sit beside eg's buffers
+work. The desk ([desk.md](desk.md)) is where the two meet: lzr's window
+is a tmux window, and the real panes it pulls in sit beside lzr's buffers
 in the same frame.
 
 ## Pillars
 
-1. **Keyboard.** `eg` is the overview: j/k, Enter into an agent's real
+1. **Keyboard.** `lzr` is the overview: j/k, Enter into an agent's real
    pane, `prefix g` back, `n` to the next agent that needs you. Every
    operation has a key, a palette entry, and a CLI form. Normal keys pass
-   through to the real session. See eg.md.
+   through to the real session. See lzr.md.
 2. **Command palette.** Press `prefix C-p`, type a few letters of any
    action on any workspace or window, and press Enter to run it. The
    actions are attach, tunnel, read, message, logs, start, stop, create,
-   and destroy. Today it is `bin/egdir-ui --palette`. On an installed box
+   and destroy. Today it is `bin/lazersword-ui --palette`. On an installed box
    it will cover session `main` too.
-3. **Agent control.** An agent is a tmux window. `egdir tail` reads it and
-   `egdir send` types into it. The agent's own hooks record its state,
-   working, waiting, idle, or done, and `egdir status` shows every window
+3. **Agent control.** An agent is a tmux window. `lazersword tail` reads it and
+   `lazersword send` types into it. The agent's own hooks record its state,
+   working, waiting, idle, or done, and `lazersword status` shows every window
    on the box and inside every workspace with that state, its idle time,
    and its last event.
 4. **Workspaces.** A workspace is a folder on a host that holds a stack:
    its repositories side by side, and what they need to run, the
    servers, databases, queues, tunnels, and shells. It has a tmux session
-   of the same name. On a plain host it is a folder you point eg at or
+   of the same name. On a plain host it is a folder you point lzr at or
    ask it to clone into. On a Linux box with Docker it is a container
    built from a recipe, with a stable id, stop and start, logs, export of
    only the agent's changes, and a destroy that asks you to type the
@@ -160,12 +160,12 @@ in the same frame.
    and whatever services it borrows or owns. It opens in seconds and it
    is the unit the board shows, the attention queue counts, and a person
    thinks in. See "Host, workspace, thread" below.
-6. **CLI.** `egdir` on the box and `bin/egdir-remote` from a laptop have
+6. **CLI.** `lazersword` on the box and `bin/lazersword-remote` from a laptop have
    the same verbs. Other agents drive the box through the CLI. Nothing is
    reachable only through a UI.
 7. **Color schemes.** The picker and palette use the terminal's own colors
    and a small set of semantic pairs for ready, stopped, failed, and
-   attention. Themes belong in tmux.conf. Egdir ships one and respects
+   attention. Themes belong in tmux.conf. Lazersword ships one and respects
    yours.
 
 ## What HumanLayer's code says
@@ -173,7 +173,7 @@ in the same frame.
 Their core went Apache-2.0 on 2026-10-23 at `github.com/humanlayer/humanlayer`.
 The parts that matter here are `apps/riptide-claude-code-plugin`, which
 mirrors a Claude Code session, and `apps/riptide-rpi-claude-plugin`, the
-workflow skills. Read on 2026-10-29. The points egdir takes from it:
+workflow skills. Read on 2026-10-29. The points lazersword takes from it:
 
 - **Session state is four words and one flag.** The words are `running`,
   `ready_for_input`, `interrupted`, and `failed`. The flag is "needs
@@ -194,7 +194,7 @@ workflow skills. Read on 2026-10-29. The points egdir takes from it:
   JSONL from saved byte offsets, subagent files included.
 - **Steering is the user's own prompt.** A message from the web runs as if
   typed. A stop aborts the turn. Either side can answer an approval and
-  the first answer wins. For egdir that is `egdir send` plus a state
+  the first answer wins. For lazersword that is `lazersword send` plus a state
   file.
 - **Artifacts are a folder convention.** `.humanlayer/tasks/<slug>` in the
   worktree links to the task's files. The system prompt names the folder,
@@ -204,21 +204,21 @@ workflow skills. Read on 2026-10-29. The points egdir takes from it:
   `implement-plan`, `iterate-*` for each artifact, `review-artifact-
   comments`, and `setup-worktree`. A checkpoint is where one skill ends.
 
-This fixed the design of egdir's window state. The hook keeps writing
+This fixed the design of lazersword's window state. The hook keeps writing
 `$STATE/events/<window>.json` and adds a `state` field. UserPromptSubmit
 sets working, Stop sets idle, Notification and PermissionRequest set
-waiting, and SessionEnd sets done. `egdir status` shows `shell` for a
+waiting, and SessionEnd sets done. `lazersword status` shows `shell` for a
 window whose pane no longer runs an agent. The same hook runs inside a
 workspace container and the runtime reads its files, so `workspace:window`
 rows carry the same state. The box's Claude Code is 2.1.185 and mods need
-2.1.287, so egdir uses hooks alone until the box updates. One gap follows
+2.1.287, so lazersword uses hooks alone until the box updates. One gap follows
 from that. A turn that ends in an API error, such as an expired login,
 fires no Stop hook, so the window stays `working` until the next prompt.
 The idle column shows how long it has been quiet.
 
 ## What T3 Code says
 
-Read on 2026-10-30 from its repository and `AGENTS.md`. The points egdir
+Read on 2026-10-30 from its repository and `AGENTS.md`. The points lazersword
 takes from it, with credit:
 
 - **The thread is the unit.** A thread is a durable conversation plus its
@@ -231,27 +231,27 @@ takes from it, with credit:
   log, so a client on any device renders the same thread, resumes after a
   bad link by replaying events, and knows "asked a question" as a typed
   event rather than a guess from the last line of a pane. This is the
-  idea that matters most here. Egdir's early attempts mirrored panes over
+  idea that matters most here. Lazersword's early attempts mirrored panes over
   the network with `capture-pane`, and that is the part that has not
   worked. Thread state and content come from hooks and the transcript
   JSONL, which sync as files. The real pane stays one key away.
 - **Fast is a feature.** Opening a thread is a git worktree, so it takes
-  seconds. That sets the bar: a thread in egdir opens in the time a
+  seconds. That sets the bar: a thread in lazersword opens in the time a
   worktree takes, and the board redraws in a frame.
 - **Worktrees share ports, databases, and container names** unless you
-  separate them. T3 Code names this and leaves it to the user. Egdir can
+  separate them. T3 Code names this and leaves it to the user. Lazersword can
   do better because the workspace already owns the stack; see below.
 - **"Complexity belongs at the adapter boundary. Orchestration stays
-  pure, UI stays dumb."** Egdir agrees with the sentence and draws the
+  pure, UI stays dumb."** Lazersword agrees with the sentence and draws the
   boundary elsewhere. T3 Code runs the agent headless and reimplements
-  its permission prompts, slash commands, and resume. Egdir runs the real
+  its permission prompts, slash commands, and resume. Lazersword runs the real
   agent in a real tmux pane, so a new Claude Code feature works the day it
   ships and the adapter is a hook script. Its state comes from the agent's
   own hooks and transcript, the same source T3 Code's adapter parses.
 
-What egdir does not take: the app. Web, Electron, and React Native
+What lazersword does not take: the app. Web, Electron, and React Native
 clients, an RPC layer, and a renderer for each provider's events are the
-price of leaving the terminal. Egdir's clients are a tmux client, a
+price of leaving the terminal. Lazersword's clients are a tmux client, a
 shell, and other agents, which all speak the same verbs.
 
 ## Host, workspace, thread
@@ -259,11 +259,11 @@ shell, and other agents, which all speak the same verbs.
 Three nouns, each one word, each a different speed.
 
 A **host** is a machine: this laptop, the box, a cloud box. It has a tmux
-server and an eg supervisor, and it is reached over ssh or not at all.
-Hosts are named in `eg.toml` as `[hosts.NAME]`. The word was
+server and an lzr supervisor, and it is reached over ssh or not at all.
+Hosts are named in `lzr.toml` as `[hosts.NAME]`. The word was
 "environment" until 2026-10-31. Environment already meant four other
 things in this repository, the secrets file, the `env` map a profile
-passes to its agent, `$EG_ENV`, and dev against prod, and the one field
+passes to its agent, `$LZR_ENV`, and dev against prod, and the one field
 that defined an environment was its host. tmux, ssh, and Docker all use
 "host" for the machine as opposed to what runs on it, and that is the
 distinction that matters here, because a managed workspace is a container
@@ -293,9 +293,9 @@ workspace and holds:
   the workspace's with a Postgres template, which takes seconds;
 - a state that rolls up from its parts: the agent's hook state, each
   owned service's observed health, and the shell as just a shell;
-- a record in `eg`'s SQLite, a branch in git, and a state file on disk,
+- a record in `lzr`'s SQLite, a branch in git, and a state file on disk,
   so `ls`, `grep`, `git`, and a Claude session all understand it without
-  egdir running.
+  lazersword running.
 
 A thread opens in the time a worktree takes. A thread's work leaves as a
 branch, a patch from `workspace export`, or a pull request. Closing a
@@ -334,7 +334,7 @@ name in each workspace. Two threads, one name, each with its own branch
 and agent. Nothing joins them except the name, and nothing will until
 some piece of work needs more than that.
 
-The first slice (done, 2026-10-31) was `eg thread new WORKSPACE NAME`:
+The first slice (done, 2026-10-31) was `lzr thread new WORKSPACE NAME`:
 the worktrees, the window group, the agent launched with the thread id,
 the row in SQLite, and the board grouping rows under it. No event
 sourcing and no new protocol. Hosts, folder workspaces, and the blank
@@ -348,15 +348,15 @@ screen are the second; owned services and cloned databases the third.
    [hosts-and-workspaces.md](hosts-and-workspaces.md): hosts, workspaces
    as folders with a session, the blank screen with `?` and `q`, and a
    prompt that makes a workspace from a path or URL. Phase 3 is done,
-   2026-11-10, per [services.md](services.md): a workspace's `egdir.json`
+   2026-11-10, per [services.md](services.md): a workspace's `lazersword.json`
    names its services, `workspace up` runs them with their Postgres on
    ports from one counter, `thread serve` gives a thread its own copy on a
-   cloned database, `t` and `eg tunnel` carry a port to a laptop, `thread
+   cloned database, `t` and `lzr tunnel` carry a port to a laptop, `thread
    pr` opens the drafts, and `workspace adopt` moves a stack out of the
    box's `main`, and the conversation folds subagent lines under the
    call that started them.
-1. Install egdir on the workspace box.
-2. Done. Window state from hooks shows in `egdir status`, in `windows`,
+1. Install lazersword on the workspace box.
+2. Done. Window state from hooks shows in `lazersword status`, in `windows`,
    and on the picker rows, and `claude NAME` installs the same hook
    inside a workspace, and the supervisor reads the events from
    inside a workspace.
@@ -371,9 +371,9 @@ screen are the second; owned services and cloned databases the third.
 8. The atlas ([atlas.md](atlas.md), [ADR 0003](adr/0003-the-model-is-the-core.md)): the model of work surfaces is the core, declared in a git repository and observed per host; everything else is a window into it. Planned 2026-11-11.
 9. Moving a thread between hosts, and an agent that decides when. A
    thread is its branch, its conversation, its memory, and its owned
-   services; `eg thread move THREAD HOST` carries the first three to
+   services; `lzr thread move THREAD HOST` carries the first three to
    another host at a turn boundary and starts the services again there.
    Mobile is a client, not a host: reaching a thread from a phone means
    it runs on a host that stays awake. The mover is a supervisor method;
    the manager that calls it when a laptop sleeps or a person moves is
-   an agent with the `eg` CLI. Phase 4, after services.
+   an agent with the `lzr` CLI. Phase 4, after services.

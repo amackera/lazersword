@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Keyboard picker and command palette over egdir-remote, meant for a tmux popup.
+"""Keyboard picker and command palette over lazersword-remote, meant for a tmux popup.
 
-Lists workspaces; one key per action. `p` (or `egdir-ui --palette`) opens a
+Lists workspaces; one key per action. `p` (or `lazersword-ui --palette`) opens a
 palette: type to filter every action on every workspace and window, Enter
 runs it. Attach, tunnel, and create open tmux windows in the surrounding
 session so the real sessions stay real.
@@ -15,8 +15,8 @@ import subprocess
 import sys
 
 REPO = Path(__file__).resolve().parents[1]
-REMOTE = str(REPO / "bin/egdir-remote")
-HOST = os.environ.get("EGDIR_HOST")
+REMOTE = str(REPO / "bin/lazersword-remote")
+HOST = os.environ.get("LAZERSWORD_HOST")
 IN_TMUX = bool(os.environ.get("TMUX"))
 HELP = [
     "j/k move   Enter/a attach   p palette   w read window   m message window   t tunnel",
@@ -30,7 +30,7 @@ def remote(*args, **kwargs):
 
 def window(title, command, background=False):
     """Run a command in a new tmux window of the surrounding session, or in the foreground."""
-    shell = f"export EGDIR_HOST={shlex.quote(HOST)}; {command}"
+    shell = f"export LAZERSWORD_HOST={shlex.quote(HOST)}; {command}"
     if IN_TMUX:
         args = ["tmux", "new-window", "-n", title]
         if background:
@@ -84,7 +84,7 @@ class UI:
     def draw(self):
         self.screen.erase()
         height, width = self.screen.getmaxyx()
-        self.screen.addnstr(0, 0, f" egdir workspaces  {HOST}", width - 1, curses.A_BOLD)
+        self.screen.addnstr(0, 0, f" lazersword workspaces  {HOST}", width - 1, curses.A_BOLD)
         header = f" {'NAME':<14}{'STATE':<10}{'RECIPE':<12}{'READY':<7}COMPONENTS:PORT ON BOX  AGENT=STATE  (t tunnels, w reads, m messages)"
         self.screen.addnstr(2, 0, header, width - 1, curses.A_UNDERLINE)
         for n, row in enumerate(self.rows[: height - 7]):
@@ -389,7 +389,7 @@ class UI:
 
 def main():
     if not HOST:
-        sys.exit("set EGDIR_HOST=user@host")
+        sys.exit("set LAZERSWORD_HOST=user@host")
     curses.wrapper(lambda screen: UI(screen).run(start_in_palette="--palette" in sys.argv[1:]))
 
 

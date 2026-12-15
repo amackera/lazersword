@@ -14,7 +14,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/nornscode/egdir/internal/model"
+	"github.com/nornscode/lazersword/internal/model"
 )
 
 const Version = 1
@@ -271,15 +271,15 @@ type DeskResult struct {
 }
 
 // DeskClearParams releases every pane on the caller's desk. The last one
-// leaves the stage in its place, unless Quit says eg is leaving: then the
+// leaves the stage in its place, unless Quit says lzr is leaving: then the
 // stage goes too.
 type DeskClearParams struct {
 	Client ClientInfo `json:"client"`
 	Quit   bool       `json:"quit,omitempty"`
 }
 
-// DeskStageParams asks for the stage beside eg's pane when that pane is alone
-// in its window, leaving eg Width columns (0: [tmux] desk_width). The
+// DeskStageParams asks for the stage beside lzr's pane when that pane is alone
+// in its window, leaving lzr Width columns (0: [tmux] desk_width). The
 // answer's Target is the stage's pane, "" when the window is shared.
 type DeskStageParams struct {
 	Client ClientInfo `json:"client"`
@@ -367,11 +367,11 @@ type PeekResult struct {
 	Text string `json:"text"`
 }
 
-// ReportParams is a lifecycle event from a hook or from `eg event`.
+// ReportParams is a lifecycle event from a hook or from `lzr event`.
 type ReportParams struct {
 	Workspace        string    `json:"workspace,omitempty"` // default main
 	Window           string    `json:"window"`
-	Thread           string    `json:"thread,omitempty"` // $EGDIR_THREAD, when the window was opened by a thread
+	Thread           string    `json:"thread,omitempty"` // $LAZERSWORD_THREAD, when the window was opened by a thread
 	Event            string    `json:"event"`
 	State            string    `json:"state,omitempty"` // working, waiting, idle, done, failed
 	NotificationType string    `json:"notification_type,omitempty"`
@@ -430,7 +430,7 @@ type WorkspaceRemoved struct {
 // does that. With Adopt, every one of Repos is a checkout that exists on the
 // host: a bare name is one under the host's [paths] projects, a path is
 // taken as given, and nothing is cloned; one that is missing is an error
-// before anything is made. That is eg workspace adopt.
+// before anything is made. That is lzr workspace adopt.
 type WorkspaceNewParams struct {
 	Name  string   `json:"name"`
 	Dir   string   `json:"dir,omitempty"`

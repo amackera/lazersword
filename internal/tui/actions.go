@@ -7,9 +7,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nornscode/egdir/internal/config"
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/config"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // Action is one named thing the TUI can do. Keys and the palette both resolve
@@ -87,7 +87,7 @@ func recipeWorkspace(m *Model) (bool, string) {
 	case ws == nil:
 		return false, "no workspace selected"
 	case ws.Kind != "host" || ws.ID == "main":
-		return false, "services run in host workspaces with an egdir.json"
+		return false, "services run in host workspaces with an lazersword.json"
 	case !hasService(*ws):
 		return false, ws.Name + "'s recipe has no component with a run command"
 	}
@@ -191,7 +191,7 @@ func (m *Model) actions() []Action {
 				return false, "no thread selected"
 			}
 			if ws := m.selectedWorkspace(); ws == nil || ws.Kind != "host" || ws.ID == "main" {
-				return false, "threads serve in host workspaces with an egdir.json"
+				return false, "threads serve in host workspaces with an lazersword.json"
 			} else if !hasService(*ws) {
 				return false, ws.Name + "'s recipe has no component with a run command"
 			}
@@ -303,7 +303,7 @@ func (m *Model) actions() []Action {
 			}
 			return true, ""
 		}, func(m *Model) tea.Cmd { return m.openPrompt(promptStopWorkspace) }},
-		{"workspace.rm", "Forget the workspace (asks first): its session closes and eg drops its record; the folder stays", func(m *Model) (bool, string) {
+		{"workspace.rm", "Forget the workspace (asks first): its session closes and lzr drops its record; the folder stays", func(m *Model) (bool, string) {
 			if m.selectedWorkspace() == nil {
 				return false, "no workspace selected"
 			}
@@ -380,13 +380,13 @@ func (m *Model) actions() []Action {
 		}},
 		{"view.panel", "Fold the panel at the right of the desk to a strip, or open it; remembered", func(m *Model) (bool, string) {
 			if m.deskEnv() == nil {
-				return false, "the desk is eg's own tmux window; run eg inside tmux"
+				return false, "the desk is lzr's own tmux window; run lzr inside tmux"
 			}
 			return true, ""
 		}, (*Model).togglePanel},
 		{"view.drawer", "Open the drawer under the stage to the thread's live shell, or fold it; remembered", func(m *Model) (bool, string) {
 			if d := m.deskEnv(); d == nil || d.client.Pane == "" {
-				return false, "the drawer comes on a desk; run eg inside tmux"
+				return false, "the drawer comes on a desk; run lzr inside tmux"
 			}
 			return true, ""
 		}, (*Model).toggleDrawer},
@@ -415,14 +415,14 @@ func (m *Model) actions() []Action {
 		}, (*Model).hostPower},
 		{"view.refresh", "Refresh from tmux now", always, func(m *Model) tea.Cmd { return m.reload(true) }},
 		{"view.messages", "Messages: the last twenty errors and flashes, with their times", always, (*Model).showMessages},
-		{"view.column", "Fold eg's pane on the desk to a column as wide as its names, or back to the width it had; remembered", func(m *Model) (bool, string) {
+		{"view.column", "Fold lzr's pane on the desk to a column as wide as its names, or back to the width it had; remembered", func(m *Model) (bool, string) {
 			if m.deskEnv() == nil {
-				return false, "the desk is eg's own tmux window; run eg inside tmux"
+				return false, "the desk is lzr's own tmux window; run lzr inside tmux"
 			}
 			return true, ""
 		}, (*Model).toggleColumn},
 		{"palette.open", "Command palette", always, func(m *Model) tea.Cmd { return m.openPalette("") }},
-		{"help.toggle", "Help: inside tmux a popup over the whole window, else in eg's pane", always, func(m *Model) tea.Cmd {
+		{"help.toggle", "Help: inside tmux a popup over the whole window, else in lzr's pane", always, func(m *Model) tea.Cmd {
 			if m.mode == modeHelp {
 				m.mode = modeNav
 				return nil
@@ -532,7 +532,7 @@ func rankBy[T any](all []T, about func(T) (id, title string, applies bool), quer
 }
 
 // clearDeskCmds releases every pane on the desk, box attaches included,
-// and flashes okf when it is given. nil when eg is not on a desk.
+// and flashes okf when it is given. nil when lzr is not on a desk.
 func (m *Model) clearDeskCmds(okf string) []tea.Cmd {
 	e := m.deskEnv()
 	if e == nil {

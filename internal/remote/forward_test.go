@@ -15,18 +15,18 @@ import (
 	"time"
 )
 
-// The test binary doubles as a fake ssh: with EG_FAKE_SSH set it carries
+// The test binary doubles as a fake ssh: with LZR_FAKE_SSH set it carries
 // the -L it was given on this machine (the "box" is localhost) and lives
 // until its stdin closes, as the real one does with `cat >/dev/null`.
 func TestMain(m *testing.M) {
-	if os.Getenv("EG_FAKE_SSH") != "" {
+	if os.Getenv("LZR_FAKE_SSH") != "" {
 		os.Exit(fakeSSH(os.Args[1:]))
 	}
 	os.Exit(m.Run())
 }
 
 func fakeSSH(args []string) int {
-	if log := os.Getenv("EG_FAKE_SSH_LOG"); log != "" {
+	if log := os.Getenv("LZR_FAKE_SSH_LOG"); log != "" {
 		_ = os.WriteFile(log, []byte(strings.Join(args, " ")+"\n"), 0o600)
 	}
 	spec := ""
@@ -35,7 +35,7 @@ func fakeSSH(args []string) int {
 			spec = args[i+1]
 		}
 	}
-	if os.Getenv("EG_FAKE_SSH_FAIL") != "" || spec == "" {
+	if os.Getenv("LZR_FAKE_SSH_FAIL") != "" || spec == "" {
 		fmt.Fprintln(os.Stderr, "channel_setup_fwd_listener_tcpip: cannot listen to port")
 		return 255
 	}
@@ -75,7 +75,7 @@ func fakeSSHOnPath(t *testing.T) string {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	script := "#!/bin/sh\nEG_FAKE_SSH=1 exec '" + exe + "' \"$@\"\n"
+	script := "#!/bin/sh\nLZR_FAKE_SSH=1 exec '" + exe + "' \"$@\"\n"
 	if err := os.WriteFile(filepath.Join(dir, "ssh"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func fakeSSHOnPath(t *testing.T) string {
 func TestForwardCarriesThePortAndCloses(t *testing.T) {
 	dir := fakeSSHOnPath(t)
 	log := filepath.Join(dir, "args")
-	t.Setenv("EG_FAKE_SSH_LOG", log)
+	t.Setenv("LZR_FAKE_SSH_LOG", log)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "from the box") }))
 	defer srv.Close()
 	remotePort, _ := strconv.Atoi(srv.URL[strings.LastIndex(srv.URL, ":")+1:])
@@ -134,7 +134,7 @@ func TestForwardPrefersTheSamePortAndReportsSSHErrors(t *testing.T) {
 	if got := freePort(port); got != port {
 		t.Fatalf("free port %d not preferred: %d", port, got)
 	}
-	t.Setenv("EG_FAKE_SSH_FAIL", "1")
+	t.Setenv("LZR_FAKE_SSH_FAIL", "1")
 	_, err := Target{Host: "box"}.Forward(context.Background(), port, 0)
 	if err == nil || !strings.Contains(err.Error(), "cannot listen") {
 		t.Fatalf("ssh's own error should come back: %v", err)

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // A thread's files: what its agent touched comes first, the last on top,

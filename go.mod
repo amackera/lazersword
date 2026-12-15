@@ -1,4 +1,4 @@
-module github.com/nornscode/egdir
+module github.com/nornscode/lazersword
 
 go 1.27.3
 

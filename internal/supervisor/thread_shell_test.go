@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // s on a thread: its shell opens once in the first worktree, and is found
@@ -50,7 +50,7 @@ func TestThreadShellOpensOnceWithTheThreadsServices(t *testing.T) {
 	if err := os.MkdirAll(svc.servicesDir(w.Name), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := writeEnvFile(svc.rowEnvPath(w.Name, row), map[string]string{"PORT": "4107", "DB_HOST": "127.0.0.1", "DB_PORT": "5544", "DB_USER": "egdir", "DB_PASSWORD": "pw", "DATABASE_URL": "postgresql://x"}); err != nil {
+	if err := writeEnvFile(svc.rowEnvPath(w.Name, row), map[string]string{"PORT": "4107", "DB_HOST": "127.0.0.1", "DB_PORT": "5544", "DB_USER": "lazersword", "DB_PASSWORD": "pw", "DATABASE_URL": "postgresql://x"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(svc.clonesPath(w.Name, v.ID), []byte("app_fix\n"), 0o600); err != nil {
@@ -58,7 +58,7 @@ func TestThreadShellOpensOnceWithTheThreadsServices(t *testing.T) {
 	}
 	env := svc.threadShellEnv(w, *svc.threads[v.ID])
 	want := map[string]string{"PORT": "4107", "PORT_API": "4107", "DB_HOST": "127.0.0.1", "DATABASE_URL": "postgresql://x",
-		"DB_URL_app": "postgresql://egdir:pw@127.0.0.1:5544/app_fix"}
+		"DB_URL_app": "postgresql://lazersword:pw@127.0.0.1:5544/app_fix"}
 	for k, val := range want {
 		if env[k] != val {
 			t.Fatalf("%s = %q, want %q (all: %v)", k, env[k], val, env)

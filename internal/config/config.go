@@ -1,4 +1,4 @@
-// Package config loads ~/.config/egdir/eg.toml: paths, keys, launch profiles.
+// Package config loads ~/.config/lazersword/lzr.toml: paths, keys, launch profiles.
 // Missing file means defaults. Every error names the key and what would fix it.
 package config
 
@@ -37,7 +37,7 @@ type Config struct {
 type Paths struct {
 	Socket     string `toml:"socket"`
 	Database   string `toml:"database"`
-	Events     string `toml:"events"`     // where egdir-notify writes <window>.json
+	Events     string `toml:"events"`     // where lazersword-notify writes <window>.json
 	Workspaces string `toml:"workspaces"` // the managed runtime's records
 	Projects   string `toml:"projects"`   // ~/projects: the folder of the "main" workspace
 	Work       string `toml:"work"`       // ~/work: where workspace.new makes a folder per workspace
@@ -57,13 +57,13 @@ type Supervisor struct {
 type Tmux struct {
 	MainSession string `toml:"main_session"`
 	SocketName  string `toml:"socket_name"` // -L; empty for the default server
-	ReturnKey   string `toml:"return_key"`  // documentation of the prefix binding that runs `eg back`
-	Style       *bool  `toml:"style"`       // on a server of eg's own: hide the status line and bind the return key (default true)
-	DeskWidth   int    `toml:"desk_width"`  // columns eg keeps beside the stage on its desk (default 48)
+	ReturnKey   string `toml:"return_key"`  // documentation of the prefix binding that runs `lzr back`
+	Style       *bool  `toml:"style"`       // on a server of lzr's own: hide the status line and bind the return key (default true)
+	DeskWidth   int    `toml:"desk_width"`  // columns lzr keeps beside the stage on its desk (default 48)
 	Sidebar     string `toml:"sidebar"`     // ignored: the list is by state; read so a config that sets it still loads
 }
 
-// Styled says whether eg sets up its own tmux server's look and keys.
+// Styled says whether lzr sets up its own tmux server's look and keys.
 func (t Tmux) Styled() bool { return t.SocketName != "" && (t.Style == nil || *t.Style) }
 
 // Host is one machine agents run on: this one (no ssh) or a box reached
@@ -108,7 +108,7 @@ func (p Profile) DefaultModel() string {
 
 type Defaults struct {
 	Profile    string `toml:"profile"`
-	Host       string `toml:"host"`        // the host CLI commands talk to when $EG_HOST is unset; default this machine
+	Host       string `toml:"host"`        // the host CLI commands talk to when $LZR_HOST is unset; default this machine
 	Open       string `toml:"open"`        // command that opens a local directory; {dir} is replaced (default: the OS opener)
 	OpenRemote string `toml:"open_remote"` // command that opens a directory on a box; {host} and {dir} are replaced (default: VS Code over ssh)
 	Postgres   string `toml:"postgres"`    // a postgres:// URL a workspace without Docker creates its databases on; empty means run a container
@@ -181,12 +181,12 @@ func shareable(a, b string) bool {
 
 func Default() Config {
 	home, _ := os.UserHomeDir()
-	state := filepath.Join(home, ".local/state/egdir")
+	state := filepath.Join(home, ".local/state/lazersword")
 	return Config{
 		Paths: Paths{
-			Socket: filepath.Join(state, "eg.sock"), Database: filepath.Join(state, "eg.db"),
+			Socket: filepath.Join(state, "lzr.sock"), Database: filepath.Join(state, "lzr.db"),
 			Events: filepath.Join(state, "events"), Workspaces: filepath.Join(state, "workspaces"),
-			Projects: filepath.Join(home, "projects"), Work: filepath.Join(home, "work"), Threads: filepath.Join(home, "threads"), Log: filepath.Join(state, "eg.log"),
+			Projects: filepath.Join(home, "projects"), Work: filepath.Join(home, "work"), Threads: filepath.Join(home, "threads"), Log: filepath.Join(state, "lzr.log"),
 		},
 		Supervisor: Supervisor{Poll: Duration{2 * time.Second}, StaleAfter: Duration{10 * time.Minute}, StuckAfter: Duration{20 * time.Minute}, Containers: Duration{6 * time.Second}, ForgetGoneAfter: Duration{7 * 24 * time.Hour}, IdleExit: Duration{15 * time.Minute}},
 		Tmux:       Tmux{MainSession: "main", ReturnKey: "g", DeskWidth: 48},
@@ -197,7 +197,7 @@ func Default() Config {
 				Models: []string{"claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-5-5", "claude-haiku-5-5"}},
 			// --no-daemon: Codex otherwise runs turns, and its hooks, in a shared
 			// background server with the environment of whichever pane started it,
-			// so egdir-notify could not tell which window a hook is for.
+			// so lazersword-notify could not tell which window a hook is for.
 			"codex": {Command: []string{"codex", "--no-daemon"}, Resume: []string{"codex", "resume", "--last", "--no-daemon"}, Interrupt: []string{"Escape"}},
 			"shell": {Command: []string{}, Interrupt: []string{"C-c"}},
 		},
@@ -206,13 +206,13 @@ func Default() Config {
 	}
 }
 
-// Path is where the config lives: $EG_CONFIG or ~/.config/egdir/eg.toml.
+// Path is where the config lives: $LZR_CONFIG or ~/.config/lazersword/lzr.toml.
 func Path() string {
-	if p := os.Getenv("EG_CONFIG"); p != "" {
+	if p := os.Getenv("LZR_CONFIG"); p != "" {
 		return p
 	}
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".config/egdir/eg.toml")
+	return filepath.Join(home, ".config/lazersword/lzr.toml")
 }
 
 // Load reads Path() over the defaults. A missing file is fine.
@@ -245,7 +245,7 @@ func loadFile(path string) (Config, error) {
 		for i, k := range undecoded {
 			names[i] = k.String()
 		}
-		return cfg, fmt.Errorf("%s: unknown key(s) %s; see examples/eg.toml for the keys that exist", path, strings.Join(names, ", "))
+		return cfg, fmt.Errorf("%s: unknown key(s) %s; see examples/lzr.toml for the keys that exist", path, strings.Join(names, ", "))
 	}
 	// Closing a thread became settling it, 2026-11-18.
 	renamed := false
@@ -295,7 +295,7 @@ func legacy(cfg *Config, f Config, meta toml.MetaData) []string {
 			warns = append(warns, "[keys] "+old+" is now "+now)
 		}
 	}
-	// c is a shell now, and s with it; agents come from threads, and eg
+	// c is a shell now, and s with it; agents come from threads, and lzr
 	// launch stays in the CLI.
 	var shellKeys []string
 	for _, old := range []string{"agent.launch", "window.shell"} {
@@ -308,7 +308,7 @@ func legacy(cfg *Config, f Config, meta toml.MetaData) []string {
 	if shellKeys != nil {
 		cfg.Keys["shell.new"] = shellKeys
 	}
-	// eg has no prompt line, one list, and a drawer that is only the shell.
+	// lzr has no prompt line, one list, and a drawer that is only the shell.
 	for old, why := range map[string]string{
 		"prompt.focus":    "is gone with the prompt line; remove it (the palette and the launcher make things)",
 		"view.sidebar":    "is gone: the list by state is the only list; remove it",
@@ -319,14 +319,14 @@ func legacy(cfg *Config, f Config, meta toml.MetaData) []string {
 			warns = append(warns, "[keys] "+old+" "+why)
 		}
 	}
-	// The conversation panel left the TUI (docs/desk.md): eg's pane is the
+	// The conversation panel left the TUI (docs/desk.md): lzr's pane is the
 	// list alone, so nothing scrolls a panel or sizes the list against one.
 	for _, old := range []string{"panel.focus", "list.focus", "view.list_narrower", "view.list_wider", "view.gone"} {
 		if _, ok := f.Keys[old]; ok {
 			delete(cfg.Keys, old)
-			why := "is gone with the conversation panel; remove it (eg log prints a conversation)"
+			why := "is gone with the conversation panel; remove it (lzr log prints a conversation)"
 			if old == "view.gone" {
-				why = "is gone: the list never shows gone windows; eg ls -a lists them, eg forget drops them"
+				why = "is gone: the list never shows gone windows; lzr ls -a lists them, lzr forget drops them"
 			}
 			warns = append(warns, "[keys] "+old+" "+why)
 		}
@@ -554,7 +554,7 @@ func (c Config) LocalHost() (NamedHost, bool) {
 	return NamedHost{}, false
 }
 
-// FindHost resolves what $EG_HOST or [defaults] host says: a configured
+// FindHost resolves what $LZR_HOST or [defaults] host says: a configured
 // name, or an ad hoc user@host reached over ssh. Anything else is an error
 // that lists the names there are.
 func (c Config) FindHost(want string) (NamedHost, error) {

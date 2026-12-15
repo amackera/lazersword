@@ -107,7 +107,7 @@ def capture(source, destination, includes=(), export=False, thread=None):
     before = inventory(root, includes)
     previous = None
     if export:
-        metadata_path = Path(os.fsdecode(git(root, "rev-parse", "--absolute-git-dir")).strip()) / "egdir.json"
+        metadata_path = Path(os.fsdecode(git(root, "rev-parse", "--absolute-git-dir")).strip()) / "lazersword.json"
         if metadata_path.exists():
             previous = json.loads(metadata_path.read_text())
             if previous.get("version") != 1:
@@ -115,9 +115,9 @@ def capture(source, destination, includes=(), export=False, thread=None):
             git(root, "cat-file", "-e", previous["baseline"] + "^{commit}")
         elif not thread:
             # A thread's branch is a change set on its own; anything else needs the capture baseline.
-            raise ValueError("source is not an Egdir snapshot")
+            raise ValueError("source is not an Lazersword snapshot")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix=".egdir-capture-", dir=destination.parent) as tmp:
+    with tempfile.TemporaryDirectory(prefix=".lazersword-capture-", dir=destination.parent) as tmp:
         checkout = Path(tmp) / "checkout"
         git(destination.parent, "clone", "--no-local", "--no-checkout", "--", str(root), str(checkout))
         git(checkout, "update-ref", "--no-deref", "HEAD", before["head"])
@@ -142,7 +142,7 @@ def capture(source, destination, includes=(), export=False, thread=None):
         if copied != before["files"] or inventory(root, includes) != before:
             raise ValueError("source changed during capture; retry when edits have stopped")
         git(checkout, "update-index", "-z", "--index-info", input_data=b"".join(index_records))
-        git(checkout, "-c", "user.name=Egdir", "-c", "user.email=egdir@localhost",
+        git(checkout, "-c", "user.name=Lazersword", "-c", "user.email=lazersword@localhost",
             "commit", "--allow-empty", "-m", "Capture workspace source")
         snapshot = git(checkout, "rev-parse", "HEAD").strip().decode()
         baseline = previous["baseline"] if previous else snapshot
@@ -154,13 +154,13 @@ def capture(source, destination, includes=(), export=False, thread=None):
         }
         if thread:
             metadata["thread"], patch = thread_patch(checkout, thread)
-            (checkout / ".git" / "egdir-thread.patch").write_bytes(patch)
+            (checkout / ".git" / "lazersword-thread.patch").write_bytes(patch)
             # The branch leaves with the checkout, so the destination can check it out or push it.
             git(checkout, "branch", "-f", thread, "origin/" + thread)
-        (checkout / ".git" / "egdir.json").write_text(json.dumps(metadata, indent=2) + "\n")
+        (checkout / ".git" / "lazersword.json").write_text(json.dumps(metadata, indent=2) + "\n")
         if export and previous:
             patch = git(checkout, "diff", "--binary", "--no-ext-diff", "--no-textconv", baseline, snapshot, "--")
-            (checkout / ".git" / "egdir-changes.patch").write_bytes(patch)
+            (checkout / ".git" / "lazersword-changes.patch").write_bytes(patch)
         # Do not retain a remote pointing back at the user's working repository.
         git(checkout, "remote", "remove", "origin")
         if destination.exists() or destination.is_symlink():
@@ -178,13 +178,13 @@ def main():
         command.add_argument("--to", dest="destination", required=True)
         command.add_argument("--include", action="append", default=[], metavar="FILE")
     commands.choices["export"].add_argument("--thread", metavar="NAME",
-                                            help="also export this thread's branch as .git/egdir-thread.patch")
+                                            help="also export this thread's branch as .git/lazersword-thread.patch")
     args = parser.parse_args()
     try:
         result = capture(args.source, args.destination, args.include, args.command == "export",
                          getattr(args, "thread", None))
     except (ValueError, OSError, KeyError) as error:
-        parser.exit(1, f"egdir workspace: {error}\n")
+        parser.exit(1, f"lazersword workspace: {error}\n")
     print(json.dumps(result, indent=2))
 
 

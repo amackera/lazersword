@@ -1,6 +1,6 @@
 package supervisor
 
-// Files: what `e` in the TUI and `eg thread files` list, the files of a
+// Files: what `e` in the TUI and `lzr thread files` list, the files of a
 // thread worth opening for a quick read or edit. The ones its agents
 // touched in their recent turns come first, the last touched on top; then
 // the rest of the thread's diff against main, the last changed on top. A
@@ -15,7 +15,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // touchTools are the tool calls that name a file, and what each did to it.

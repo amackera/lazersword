@@ -13,7 +13,7 @@ whoever takes a slice, person or agent. Terms are in
 ## Why
 
 Every tool in the field shows you the herd and sends you to an agent:
-a popup, a picker, a list you scan and leave. `eg` has been one of
+a popup, a picker, a list you scan and leave. `lzr` has been one of
 those. Its overview is a window you switch to, read, and switch away
 from, so however many keys it grows it stays a dashboard.
 
@@ -28,41 +28,41 @@ So the overview stops being a window you switch to and becomes the pane
 that stays. The agents you are working with sit beside it as real
 terminals, laid out by tmux. Nothing is rendered twice and nothing is
 owned twice: the agent's terminal is the agent's terminal, the hooks
-say what state it is in, and `eg` keeps the list and moves the cursor.
+say what state it is in, and `lzr` keeps the list and moves the cursor.
 
 The constraint this is built around is review, not agent throughput.
 Linear's model names it: organise the work, hand it out at the pace you
 can absorb the results, and let finished work wait without interrupting.
 A blocked agent and a finished thread are two different queues. Today
-`eg` folds them into one. The desk keeps them apart and makes the second
+`lzr` folds them into one. The desk keeps them apart and makes the second
 one the loud one.
 
 ## In editor terms
 
 [direction.md](direction.md) says it in one line: Emacs, where the
-buffers are agents and the text is the work. The desk is the frame. eg's
-buffers (the overview, a conversation, a diff) are eg's own windows,
+buffers are agents and the text is the work. The desk is the frame. lzr's
+buffers (the overview, a conversation, a diff) are lzr's own windows,
 split and swapped inside its pane; the agents' real panes are tmux's
 windows, pulled into the same frame beside them. Both obey the rule that
-eg never redraws what tmux already has: a buffer shows state, and the
+lzr never redraws what tmux already has: a buffer shows state, and the
 pane beside it is the thing itself. Slice F below is the editor's half,
-splits over eg's buffers; slice A is the frame.
+splits over lzr's buffers; slice A is the frame.
 
 ## Decided
 
 ### The desk
 
-- **The desk is `eg`'s own tmux window.** `eg` already runs in a window
-  named `eg` on its server. That window is the desk: `eg` is the pane on
+- **The desk is `lzr`'s own tmux window.** `lzr` already runs in a window
+  named `lzr` on its server. That window is the desk: `lzr` is the pane on
   the left, kept to `[tmux] desk_width` columns (default 48), and the
   rest of the window holds the agents you have pulled in.
 - **tmux does the layout.** Pulled panes stack in a column to the right
-  of `eg` and are spread evenly. After that the window is yours: prefix
-  and arrows, mouse drag, zoom, any layout. `eg` never reapplies one.
-- **One desk per `eg`.** Two people each run their own `eg` in their own
+  of `lzr` and are spread evenly. After that the window is yours: prefix
+  and arrows, mouse drag, zoom, any layout. `lzr` never reapplies one.
+- **One desk per `lzr`.** Two people each run their own `lzr` in their own
   window, so each has a desk. A second client attached to the same
   window sees the same desk, as it would any tmux window.
-- **The desk needs tmux.** Outside tmux (`EG_TMUX=no` on a plain
+- **The desk needs tmux.** Outside tmux (`LZR_TMUX=no` on a plain
   terminal) the keys say so and the full handoff keeps working.
 
 ### Pull and release
@@ -72,13 +72,13 @@ splits over eg's buffers; slice A is the frame.
   pane by `$TMUX_PANE`, so an agent on the desk keeps reporting; its
   `remain-on-exit`, a pane option since tmux 3.2, is set on the pane
   before it moves, so a crash still leaves its last screen.
-- **The pane remembers home.** At pull, `eg` sets two pane options,
+- **The pane remembers home.** At pull, `lzr` sets two pane options,
   `@eg_home` (the workspace session) and `@eg_name` (the window name).
   Release reads them back, and discovery reads them to keep the agent
-  under its workspace. `eg`'s own pane carries `@eg_desk`.
+  under its workspace. `lzr`'s own pane carries `@eg_desk`.
 - **Release gives the window back.** `desk.release` runs `break-pane`
   into the home session with the remembered name, at the end of the
-  session's windows, and unsets the options. `egdir status` and
+  session's windows, and unsets the options. `lazersword status` and
   plain tmux see the layout they always saw.
 - **A session is never left empty.** Pulling the only pane of a
   session's only window would end the session and stop the workspace.
@@ -88,7 +88,7 @@ splits over eg's buffers; slice A is the frame.
   inside its container, and a pane cannot cross that line. Pulling one
   says so; `f` still attaches through the wrapper as it does today.
 - **Leaving tidies up.** Quitting the TUI releases every pane on its
-  desk. If `eg` dies without the chance, the next supervisor poll finds
+  desk. If `lzr` dies without the chance, the next supervisor poll finds
   a desk window with no `@eg_desk` pane and releases its panes itself.
 
 ### Keys
@@ -96,18 +96,18 @@ splits over eg's buffers; slice A is the frame.
 - **`n` brings the next one to you.** It still moves the cursor to the
   next thread, then window, that needs a person. Inside tmux, with a
   host agent on this machine, it also pulls that agent onto the desk.
-  The keys stay in `eg`, so `1`, `2`, `3` answer a permission ask from
+  The keys stay in `lzr`, so `1`, `2`, `3` answer a permission ask from
   the card, and `n` again moves on.
 - **`enter` puts the keys in the pane.** On a shell, or an agent whose
   question is answered in its pane, `enter` pulls it if it is not on the
   desk and selects its pane, so what you type goes to the agent. `prefix
-  g` comes back to `eg`'s pane.
+  g` comes back to `lzr`'s pane.
 - **`p` pulls, `P` releases.** Pull the selected agent without moving
   the cursor; release it to its window. `desk.clear` in the palette
   releases them all.
 - **`f` zooms.** On an agent that is on the desk, attach is `resize-pane
   -Z` on its pane: full width and scrollback, and `prefix g` unzooms and
-  returns to `eg`. On any other agent it is the handoff it always was.
+  returns to `lzr`. On any other agent it is the handoff it always was.
 
 ### Discovery
 
@@ -130,7 +130,7 @@ splits over eg's buffers; slice A is the frame.
 - The desk window gets `pane-border-status top` and a format that shows
   `@eg_name` and `@eg_state`. The supervisor sets `@eg_state` on a desk
   pane whenever that agent's activity or attention changes. Every pane
-  reads `api  waiting` along its top edge with no drawing by `eg`.
+  reads `api  waiting` along its top edge with no drawing by `lzr`.
 
 ### Two queues
 
@@ -142,17 +142,17 @@ splits over eg's buffers; slice A is the frame.
   well, cheap to leave, because nothing is stalled. It never interrupts.
   `r` cycles it, pulling the thread's agent and opening its diff beside
   it.
-- `eg attention` and the needs you group both, separately.
+- `lzr attention` and the needs you group both, separately.
 
 ### Threads carry the work's state
 
 - States: `planned`, `running`, `blocked`, `review`, `shipped`, `closed`.
   Running, blocked, and closed are what exist today under other names.
-- A **planned** thread is a name and a prompt and no agent. `eg thread
+- A **planned** thread is a name and a prompt and no agent. `lzr thread
   new --later` records it; `enter` starts it. You write five in the
   morning and start them at the pace you can review.
 - **Review** is derived, not set: a Stop since the last review mark,
-  and a non-empty diff. `eg` stores the tree hash you last reviewed per
+  and a non-empty diff. `lzr` stores the tree hash you last reviewed per
   thread, so the next pass shows only what moved.
 - **Shipped** is the branch merged, or its pull request merged. Close
   keeps the branch and transcript and removes the worktrees, as now.
@@ -164,7 +164,7 @@ splits over eg's buffers; slice A is the frame.
 - A thread's diff is its branch against main across every component,
   plus the dirty tree. `d` puts it in a desk pane through `[defaults]
   pager` (default `git diff | less`, delta when installed). Nothing is
-  rendered by `eg`.
+  rendered by `lzr`.
 - From the diff, three outcomes. **Comment** sends file, line, and your
   text to the thread's agent through the prompt line. **Ship** pushes and
   opens the pull request, or merges locally on a box with no remote.
@@ -193,7 +193,7 @@ splits over eg's buffers; slice A is the frame.
   threads worked 20 to 45 minutes on one turn, so stuck alone would mark
   healthy agents failed. The hook also reports `PostToolUse` as a
   heartbeat: it refreshes the agent's last-seen time and nothing else.
-  No event row, no state change, no attention, no line in `eg log`.
+  No event row, no state change, no attention, no line in `lzr log`.
   Stuck then means what it says: no tool call and no stop for
   `stuck_after`.
 
@@ -206,13 +206,13 @@ adapters. The decisions in [landscape.md](landscape.md) stand.
 ### The desk is the only mode
 
 Decided 2026-11-10, after a day on the desk. There is no second way to
-look at an agent. Enter on an agent pulls its real pane beside eg; the
-conversation panel that eg drew from the transcript leaves the TUI, and
-eg's pane is only the list, the prompt, and the footer. `f` keeps zooming
+look at an agent. Enter on an agent pulls its real pane beside lzr; the
+conversation panel that lzr drew from the transcript leaves the TUI, and
+lzr's pane is only the list, the prompt, and the footer. `f` keeps zooming
 and attaching. A box agent or shell pulls the same way, as a local pane
 running the ssh attach `f` already uses, so entering something on the
 box no longer takes the whole screen. The transcript renderer stays
-behind `eg log` and `eg thread log`, folding included. `eg back` ends an
+behind `lzr log` and `lzr thread log`, folding included. `lzr back` ends an
 ssh attach and returns the keys without needing a supervisor: the ssh is
 the TUI's own child.
 
@@ -228,12 +228,12 @@ only what changes what you do next:
 - The glyph carries working and idle; a word appears only for waiting,
   review, and failed. The age column stays, right-aligned.
 - Listeners nobody declared fold into one dim line, "6 listening";
-  Enter unfolds. Gone agents are not listed at all (`eg ls -a` and
-  `eg forget` still know them). Two or more shells in one workspace
+  Enter unfolds. Gone agents are not listed at all (`lzr ls -a` and
+  `lzr forget` still know them). Two or more shells in one workspace
   fold into "2 shells"; one shell is a row.
 - `shell.new` (palette only; `c` was too easy to hit) opens a shell in
   the selected workspace or thread, named `shell`, asking nothing. Agents come only from threads, by typing at the
-  prompt. `agent.launch` leaves the TUI and the palette; `eg launch`
+  prompt. `agent.launch` leaves the TUI and the palette; `lzr launch`
   stays in the CLI for the box's `main`.
 - No blank line between the workspaces of one host; a host's group is
   one block. On the desk the list keeps two columns of air before the
@@ -282,12 +282,12 @@ Decided 2026-11-10, after a day on the desk at 48 columns:
 
 ### The desk follows the selection
 
-Decided 2026-11-10. Moving the cursor is looking, so the pane beside eg
+Decided 2026-11-10. Moving the cursor is looking, so the pane beside lzr
 shows what the cursor is on without a keypress:
 
 - When the cursor rests on an agent or a shell for a moment (about 200
   ms, so holding `j` does not churn tmux), its pane replaces the one on
-  the desk, keys staying in eg. On a thread row it is the thread's
+  the desk, keys staying in lzr. On a thread row it is the thread's
   agent. On a workspace, host, or folded row the desk keeps what it has.
 - Enter then only moves the keys into the pane that is already there.
 - When the row under the cursor goes away (its thread closed, its window
@@ -295,7 +295,7 @@ shows what the cursor is on without a keypress:
   thread brings the next one's pane rather than leaving the stage
   blank. A list that only rearranges keeps the cursor's row and moves
   nothing.
-- A thread opened from eg, or resumed with Enter, has its row before its
+- A thread opened from lzr, or resumed with Enter, has its row before its
   agent. The cursor goes to the row, the card says `… opening` while the
   worktrees are made, and the desk waits for the agent: it follows when
   the agent is up (with the keys, for an Enter), unless the cursor has
@@ -313,19 +313,19 @@ shows what the cursor is on without a keypress:
 Decided 2026-11-11. Chrome that appears and disappears is a jiggle, and
 a jiggle in a terminal is worse than a line that is always there:
 
-- eg's window always holds two panes: eg at `desk_width` on the left,
+- lzr's window always holds two panes: lzr at `desk_width` on the left,
   and the **stage** on the right. The stage holds the pane the cursor
-  follows, or, when nothing is there, a blank placeholder (`eg stage`:
+  follows, or, when nothing is there, a blank placeholder (`lzr stage`:
   a process that draws nothing and ignores keys, its pane marked
   `@eg_stage` so discovery and the list skip it). The border row at
-  the top is therefore always present, and eg's width never changes
+  the top is therefore always present, and lzr's width never changes
   with the first pull or the last release.
 - A pull joins the pane in the stage's place and the placeholder goes;
   the last release brings the placeholder back. Pins split the stage as
   they split the desk today.
-- `w` still folds eg to a column; the stage takes what eg gives up.
-- From a plain terminal, eg opens its window with the stage already
-  beside it; inside an existing tmux window, eg makes the stage on its
+- `w` still folds lzr to a column; the stage takes what lzr gives up.
+- From a plain terminal, lzr opens its window with the stage already
+  beside it; inside an existing tmux window, lzr makes the stage on its
   first draw when its pane is alone, and leaves a window it shares with
   panes it did not make as it is.
 
@@ -338,8 +338,8 @@ a second `desk-K/claude-2`, a Codex beside it `desk-K/codex`, the
 thread's shell `desk-K/shell`. The part before the slash is the thread
 and keeps names unique in the session; the part after is what the row
 shows under the thread: `● claude`, `● claude 2`, `$ shell`. Refs take
-the same shape, `WORKSPACE/THREAD/claude`, and `eg ls`, `egdir status`,
-and tmux's window list read as eg does. The box's `main` keeps naming a
+the same shape, `WORKSPACE/THREAD/claude`, and `lzr ls`, `lazersword status`,
+and tmux's window list read as lzr does. The box's `main` keeps naming a
 window after its repository, as it always has.
 
 ### The stage follows, and empties
@@ -393,10 +393,10 @@ Branch `desk`. The window, pull, release, discovery by pane and
 `@eg_home`, the hold window, borders with state, `n` and `enter` and
 `p` and `P` and `f` as above, `prefix g` on the desk, release on quit
 and on an orphaned desk, kill and rename and move on a desk agent,
-`eg desk pull|release|clear`. Tests on the private tmux server: pull
+`lzr desk pull|release|clear`. Tests on the private tmux server: pull
 and release keep the agent's record and its workspace running; a
 pulled agent reports state through its pane; kill on the desk leaves
-`eg`'s pane; an orphaned desk is released by the sweep.
+`lzr`'s pane; an orphaned desk is released by the sweep.
 
 Files: `internal/tmux/tmux.go` (pane listing fields, `JoinPane`,
 `BreakPane`, pane options, `SelectPane`, `Zoom`), `internal/model`
@@ -404,7 +404,7 @@ Files: `internal/tmux/tmux.go` (pane listing fields, `JoinPane`,
 `internal/supervisor/desk.go` (new), `discover.go`, `ops.go`,
 `threads.go`, `handoff.go` (focus and back on a desk), `sweep.go`,
 `internal/config` (`desk_width`, the three actions), `internal/tui`
-(actions, keys, a desk mark on the row), `cmd/eg/main.go`, `docs/eg.md`,
+(actions, keys, a desk mark on the row), `cmd/lzr/main.go`, `docs/lzr.md`,
 `AGENTS.md`.
 
 ### B. Review queue and the diff pane
@@ -415,14 +415,14 @@ own slice once services and pull requests settle.
 
 ### C. Planned threads
 
-`eg thread new --later`, the stored prompt, `planned` rows, `enter` to
+`lzr thread new --later`, the stored prompt, `planned` rows, `enter` to
 start.
 
 ### D. The shell key
 
 `s` on a thread pulls or opens `<name>-sh` beside the agent.
 
-As built: `thread.shell` (and `eg thread shell THREAD`) opens
+As built: `thread.shell` (and `lzr thread shell THREAD`) opens
 `<thread>-sh` in the first worktree once and finds it after; `s` pulls
 it with the keys, or attaches where there is no desk. Its environment is
 what `thread serve` gave the thread's own services, read back from their
@@ -440,20 +440,20 @@ Services under their thread as services land; `stuck_after`.
 As built: services were already under their thread, so this is stuck
 detection. Each poll, a live agent whose last hook report is `working`
 and older than `[supervisor] stuck_after` (20m, `0s` off) gets a
-`failed` observation from eg, "no event for 21m", and a `stuck` event;
+`failed` observation from lzr, "no event for 21m", and a `stuck` event;
 its next hook event replaces it, whatever its time.
 
 ### F. Windows over buffers
 
-eg's own splits: a second conversation beside the first, the diff under
-it, the overview folded to a column, all inside eg's pane and all with
+lzr's own splits: a second conversation beside the first, the diff under
+it, the overview folded to a column, all inside lzr's pane and all with
 the one grammar (`j`/`k`, Tab, Enter, `:`, a prefix that shows what
 comes next). The prompt stays as the minibuffer. This is the editor's
 half of the frame; the desk's real panes sit beside it.
 
 As built, after G: the conversation is gone, so a second conversation
 and the diff under it are real panes on the desk, which A and B give.
-What was left is `w`, which folds eg's pane to a column as wide as its
+What was left is `w`, which folds lzr's pane to a column as wide as its
 names and back with `resize-pane`, remembered in `tui.json` and applied
 again when the desk gets its first pane; and the footer naming what may
 follow a pending prefix (`g …`). `:` was already the palette.
@@ -461,19 +461,19 @@ follow a pending prefix (`g …`). `:` was already the palette.
 ### G. The desk is the only mode, and the list column
 
 The two sections above. Enter pulls; the panel code leaves `internal/tui`
-(the transcript package and `eg log` stay); a box agent pulls as a pane
-running the ssh attach, released the way a local pane is; `eg back`
+(the transcript package and `lzr log` stay); a box agent pulls as a pane
+running the ssh attach, released the way a local pane is; `lzr back`
 works with no supervisor; `c` is `shell.new`; the header, host rows,
 state words, folded listeners and shells, no gone rows. Two defects seen
 the same day: the Mac's on-demand supervisor stopped once without a
-line in its log, so every exit path logs why; and `eg back` from the
+line in its log, so every exit path logs why; and `lzr back` from the
 tmux key did nothing while it waited for a new supervisor.
 
 Files: `internal/tui` (view, actions, keys, the panel's removal),
 `internal/supervisor/handoff.go` and `desk.go` (remote pull, back
 without a daemon), `internal/supervisor/server.go` (exit logging),
-`cmd/eg/main.go`, `internal/config` (`shell.new` replaces
-`agent.launch` in the TUI's actions and `DefaultKeys`), `docs/eg.md`
+`cmd/lzr/main.go`, `internal/config` (`shell.new` replaces
+`agent.launch` in the TUI's actions and `DefaultKeys`), `docs/lzr.md`
 (the panel paragraphs go, the key table), `AGENTS.md` if a verb changes.
 Tests on the private tmux server for pull of a local and a fake remote
 pane, `c`, the folded rows, and the header.
@@ -485,9 +485,9 @@ an agent in a thread with a profile picker, the prompt grammar on a
 thread with no agent, several agents per thread in the rollup and the
 rows. Files: `internal/tui` (prompts, actions, keys), `internal/proto`
 and `internal/supervisor/threads.go` (`thread.new` without an agent,
-`agent.launch` scoped to a thread), `cmd/eg` (`eg thread new` with no
-`-m` opens empty; `eg launch` takes a thread), `GLOSSARY.md`,
-`docs/eg.md`, `AGENTS.md`. After G, since it builds on the new `c` and
+`agent.launch` scoped to a thread), `cmd/lzr` (`lzr thread new` with no
+`-m` opens empty; `lzr launch` takes a thread), `GLOSSARY.md`,
+`docs/lzr.md`, `AGENTS.md`. After G, since it builds on the new `c` and
 the list.
 
 As built: `thread.new` with no brief and no profile opens `<thread>-sh`
@@ -504,14 +504,14 @@ row. `A` was `view.attention`, which keeps its place in the palette.
 The section above: the palette popup, the prompt editor popup for a long
 line, the error block and `:messages`, the contextual footer. Files:
 `internal/tui` (popup.go from PR 13, view, actions, the prompt),
-`docs/eg.md` (the prompt and key sections). Tests: the error block wraps
+`docs/lzr.md` (the prompt and key sections). Tests: the error block wraps
 and holds, `:messages` keeps twenty, the footer's keys follow the
 selection; the popups themselves only where a test can run tmux.
 
-As built: `eg popup DIR` is the program in the popup, the palette, its
+As built: `lzr popup DIR` is the program in the popup, the palette, its
 profile picker, and the editor; request and result are files in a private
 directory, so tests run that program with only tmux faked. Keys that reach
-eg before the popup is up go to the popup as text. The block sits above
+lzr before the popup is up go to the popup as text. The block sits above
 the footer, where the ask card does; an action that does not apply is an
 error too, and `:messages` keeps flashes beside errors. A flash takes the
 contextual keys' room, since three keys at 48 columns leave none. The
@@ -522,7 +522,7 @@ footer's prompts (a comment, a name) stay one line with no editor.
 The section above. Files: `internal/tui` (afterMove, a settle tick, the
 pin set, pull and release for local and remote panes, the row bar),
 `internal/supervisor/desk.go` only if replacing needs a method that
-releases every unpinned pane in one call, `docs/eg.md` (the desk
+releases every unpinned pane in one call, `docs/lzr.md` (the desk
 section and the key table). Tests: the settle tick, no pull while the
 cursor keeps moving, a pinned pane surviving a selection change and
 Enter, a box pane cancelled when the cursor moves on.
@@ -531,10 +531,10 @@ As built: three things the plan did not say. A pull only follows the
 cursor as `Follow`, which acknowledges nothing, since `DeskPull` and
 `Focus` ack and a rest on a waiting agent would have dropped it out of
 `n`. The new pane comes before the old one leaves, because releasing the
-only pane first makes eg the whole window for a moment and loses a
+only pane first makes lzr the whole window for a moment and loses a
 folded column; a following release spreads what stays, and only when two
 or more panes do, as `select-layout -E` on a lone pane spreads it
-against eg. Replacing is per pane from the TUI, because pins live there
+against lzr. Replacing is per pane from the TUI, because pins live there
 and a box's viewer needs its own release, so no new supervisor method.
 Diff panes are not following: `r` opens one and moving the cursor must
 not close it. Release at the end of the session (the Pull and release
@@ -546,10 +546,10 @@ still there, and an agent away on a desk keeps its place in the list.
 ### K. The stage
 
 The section above. Files: `internal/supervisor/desk.go` (the stage:
-make, replace, restore; pulls and releases keep eg's width),
-`internal/tmux` (pane options), `cmd/eg` (`eg stage`), `internal/tui`
-(ask for the stage on the first draw; the row bar), `docs/eg.md`. Tests
-on the private tmux server: the stage exists after open; eg's width is
+make, replace, restore; pulls and releases keep lzr's width),
+`internal/tmux` (pane options), `cmd/lzr` (`lzr stage`), `internal/tui`
+(ask for the stage on the first draw; the row bar), `docs/lzr.md`. Tests
+on the private tmux server: the stage exists after open; lzr's width is
 the same before a pull, after it, and after the release; the
 placeholder is back after the last release; a pinned pane and a follow
 split the stage; the list never shows the placeholder.
@@ -559,35 +559,35 @@ pane takes the stage's place and size in one step and the placeholder,
 now in the pane's old window, is killed. The last release opens the home
 window holding a fresh placeholder and swaps the two, so nothing is
 broken out and split again. A box's attach or a diff runs in the stage's
-own pane (`respawn-pane`), followed by `eg stage --then`, which keeps the
-pane as the stage when it is the last one beside eg and closes it if not,
+own pane (`respawn-pane`), followed by `lzr stage --then`, which keeps the
+pane as the stage when it is the last one beside lzr and closes it if not,
 so a pager quitting or an ssh ending moves nothing either; a kill or a
 thread settle of the last pane respawns it as the stage. The window
-carries `@eg_staged` while eg keeps a stage: the poll puts back a stage
-closed by hand and takes away one whose eg died, and quitting unsets it
-first. From a plain terminal the window opens as the stage and eg splits
-off its left at `desk_width`, and the attach resizes eg in the same
+carries `@eg_staged` while lzr keeps a stage: the poll puts back a stage
+closed by hand and takes away one whose lzr died, and quitting unsets it
+first. From a plain terminal the window opens as the stage and lzr splits
+off its left at `desk_width`, and the attach resizes lzr in the same
 command, because tmux shares a window's growth between its panes. A
 window that never got a stage, shared or too narrow, behaves as before.
 The TUI asks on its first state rather than its first frame, so a folded
-eg asks at its column's width; the row bar needed nothing. Left: the
+lzr asks at its column's width; the row bar needed nothing. Left: the
 desk following the cursor still joins the new pane under the old one and
 then releases the old one, so the stage's column halves and grows back
 on every follow; swapping the new pane into the old one's place would
 make a follow move nothing. A window that is resized later (attaching
-from a terminal of another size) still shares the change between eg and
-the stage, so eg's width drifts with the terminal there.
+from a terminal of another size) still shares the change between lzr and
+the stage, so lzr's width drifts with the terminal there.
 
 ### L. Agent names
 
 The section above. Files: `internal/supervisor/threads.go` (thread new
 and launch name the window `<thread>/<profile>`, the shell
 `<thread>/shell`), `ops.go` and `service.go` (refs and resolve),
-`internal/hook` and `box/egdir-notify` only if a window name with a
+`internal/hook` and `box/lazersword-notify` only if a window name with a
 slash needs care in the hook file's name (it does: the file is named
-for the window), `box/egdir` (`status`, `threads`), `internal/tui`
+for the window), `box/lazersword` (`status`, `threads`), `internal/tui`
 (the row shows the part after the slash; the display rule from
-`5e0de55` goes), `docs/eg.md`, `AGENTS.md`, `GLOSSARY.md` (Agent).
+`5e0de55` goes), `docs/lzr.md`, `AGENTS.md`, `GLOSSARY.md` (Agent).
 Existing threads keep their old names until reopened. Tests on the
 private tmux server: names, refs, hook files, and the rows.
 
@@ -596,7 +596,7 @@ private tmux server: names, refs, hook files, and the rows.
 The section above. Files: `internal/supervisor/desk.go` (a follow swaps
 into the following pane's place; a release to the placeholder when the
 cursor leaves), `internal/tui/follow.go` (the rest on a row with nothing
-to show releases the following pane), `docs/eg.md`. Tests on the private
+to show releases the following pane), `docs/lzr.md`. Tests on the private
 tmux server: the column's shape across three follows; the placeholder
 back after a rest on a workspace row; a pin surviving both.
 
@@ -604,7 +604,7 @@ As built: `desk.pull` takes `replace`, the following pane the TUI picked
 (the first unpinned one, a local agent's or a box's). The supervisor
 turns it into the stage where it is, a local agent going home by the
 release that brings the placeholder back and a box's attach respawned
-as `eg stage`, and the pull then swaps into that stage or runs in it as
+as `lzr stage`, and the pull then swaps into that stage or runs in it as
 it does with an empty desk. So one path serves every pull, and the
 column never holds three panes or one. A box's viewer is the TUI's to
 drop once the pull is up, since only it holds the session. Any other
@@ -619,10 +619,10 @@ that pane's viewer for the next `desk.list` to drop.
 The section above. Files: `internal/tui` (launcher steps for `C`, `t`,
 `A`; the prompt grammar; row order and folds), `internal/config`
 (profiles name their models: `models = ["claude-opus-5-5",
-"claude-fable-5-2", "claude-sonnet-5-5", "claude-haiku-5-5"]`, the first the default; `examples/eg.toml`),
+"claude-fable-5-2", "claude-sonnet-5-5", "claude-haiku-5-5"]`, the first the default; `examples/lzr.toml`),
 `internal/supervisor` (launch takes a model; workspace.new opens a hold
-window, no shell), `cmd/eg` (`eg launch THREAD [-p PROFILE] [-m MODEL]`),
-`docs/eg.md`. Tests on the private tmux server.
+window, no shell), `cmd/lzr` (`lzr launch THREAD [-p PROFILE] [-m MODEL]`),
+`docs/lzr.md`. Tests on the private tmux server.
 
 ### Slice O: the list by state, and the panel (built)
 
@@ -643,7 +643,7 @@ list by place is gone, and `[tmux] sidebar` is read and ignored.
   interrupted, » review, ◌ planned, · settled. Cards never animate. The
   list is 32 columns, or `desk_width` if that is less.
 - The panel is a full-height pane at the right edge of the desk, 36
-  columns, running `eg panel`; eg writes what it shows to a file. For the
+  columns, running `lzr panel`; lzr writes what it shows to a file. For the
   selected thread it shows its repositories with lines added and removed
   against main (`thread.stat`, read on selection, again after five
   seconds or an agent's Stop), its pull requests, open ones first: the one
@@ -656,7 +656,7 @@ list by place is gone, and `[tmux] sidebar` is read and ignored.
   the supervisor for 30 seconds), its agents, its shells, its services,
   and what can be done. It is marked `@eg_panel`, and the desk never counts
   it: pulls and releases swap the stage, so it never moves.
-- eg keeps the one cursor: `l` or `→` moves it into the panel, `j` and
+- lzr keeps the one cursor: `l` or `→` moves it into the panel, `j` and
   `k` within it, `h` or `←` back. The desk follows it there as in the
   list. The panel starts folded: no pane, and a mark and a count for its
   diff, its pull requests (↗ and ✗, ●, ✓, or their count), agents by
@@ -669,7 +669,7 @@ list by place is gone, and `[tmux] sidebar` is read and ignored.
   list, a stage of 40, and the panel, and the marks stay on the border.
 - The drawer is the selected thread's shell, live, and nothing else.
   Folded there is no pane. `_` opens it, remembered: a pane of 10 rows
-  under the lowest pane of the stage's column, eg's (`@eg_panel`), running
+  under the lowest pane of the stage's column, lzr's (`@eg_panel`), running
   a bare attach to the shell, f's viewer, through ssh for a box's; its
   border says `s types in it · _ folds` at the right (`@eg_hint`). Moving
   the cursor to another thread points the same pane at that thread's
@@ -677,8 +677,8 @@ list by place is gone, and `[tmux] sidebar` is read and ignored.
   stage closes it and drops its viewer. Opened on a thread with no shell,
   it says so and stays open for the next thread that has one. `s` puts
   the keys in it, and prefix `g` brings them back. A spread, a release,
-  or a kill on the desk gives it its height back, and eg does the same
-  when the window changes size. eg has no prompt line: a line for an
+  or a kill on the desk gives it its height back, and lzr does the same
+  when the window changes size. lzr has no prompt line: a line for an
   agent is typed in its own pane.
 - Not yet: a thread's title in its own words, a workspace's own services
   and tunnels (the list by place has them).
@@ -688,7 +688,7 @@ list by place is gone, and `[tmux] sidebar` is read and ignored.
 A first; everything else becomes a pane on it. Then B, since review is
 the bottleneck. G next, since it changes what every other slice draws
 into, then H on top of it. D, E, and F in any order. Docs with each slice for what
-it changes, and a final pass on `docs/eg.md` and `AGENTS.md`.
+it changes, and a final pass on `docs/lzr.md` and `AGENTS.md`.
 
 ## Rules for every slice
 

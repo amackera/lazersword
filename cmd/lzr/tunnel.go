@@ -10,10 +10,10 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/nornscode/egdir/internal/client"
-	"github.com/nornscode/egdir/internal/config"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/remote"
+	"github.com/nornscode/lazersword/internal/client"
+	"github.com/nornscode/lazersword/internal/config"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/remote"
 )
 
 // tunnelTarget is one service port on the host to carry here.
@@ -22,7 +22,7 @@ type tunnelTarget struct {
 	port  int    // the port on the host
 }
 
-// tunnelTargets resolves `eg tunnel REF`: WORKSPACE/COMPONENT is the
+// tunnelTargets resolves `lzr tunnel REF`: WORKSPACE/COMPONENT is the
 // workspace's own service of that component (or WORKSPACE/PORT, a port
 // something there listens on); THREAD, or WORKSPACE/THREAD, is every
 // service the thread owns. See docs/services.md.
@@ -49,13 +49,13 @@ func tunnelTargets(st proto.State, ref string) ([]tunnelTarget, error) {
 			for _, s := range w.Services {
 				if s.Component == comp && s.ThreadID == "" {
 					if w.Kind == "managed" {
-						return nil, fmt.Errorf("%s is a managed workspace: bin/egdir-remote tunnel %s carries its ports", w.Name, w.Name)
+						return nil, fmt.Errorf("%s is a managed workspace: bin/lazersword-remote tunnel %s carries its ports", w.Name, w.Name)
 					}
 					return []tunnelTarget{{label: w.Name + "/" + comp, port: s.Port}}, nil
 				}
 			}
 			if !hasThread(st, w.ID, comp) {
-				return nil, fmt.Errorf("%s runs no service %q; eg workspace up %s starts its services", w.Name, comp, w.Name)
+				return nil, fmt.Errorf("%s runs no service %q; lzr workspace up %s starts its services", w.Name, comp, w.Name)
 			}
 		}
 	}
@@ -80,7 +80,7 @@ func tunnelTargets(st proto.State, ref string) ([]tunnelTarget, error) {
 		}
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("thread %s owns no services (eg thread serve %s starts its own); it borrows %s's: eg tunnel %s/COMPONENT", t.Name, t.Name, orDash(borrowed), orDash(borrowed))
+		return nil, fmt.Errorf("thread %s owns no services (lzr thread serve %s starts its own); it borrows %s's: lzr tunnel %s/COMPONENT", t.Name, t.Name, orDash(borrowed), orDash(borrowed))
 	}
 	return out, nil
 }
@@ -98,7 +98,7 @@ func hasThread(st proto.State, wsID, name string) bool {
 // one ends. On the host itself there is nothing to carry.
 func cmdTunnel(ctx context.Context, cfg config.Config, c *client.Client, args []string) error {
 	if len(args) != 1 {
-		return fmt.Errorf("usage: eg tunnel WORKSPACE/COMPONENT | THREAD")
+		return fmt.Errorf("usage: lzr tunnel WORKSPACE/COMPONENT | THREAD")
 	}
 	st, err := c.State(ctx)
 	if err != nil {
@@ -163,7 +163,7 @@ func prLines(t proto.ThreadView) []string {
 
 func cmdThreadPR(ctx context.Context, c *client.Client, args []string) error {
 	if len(args) != 1 {
-		return fmt.Errorf("usage: eg thread pr THREAD")
+		return fmt.Errorf("usage: lzr thread pr THREAD")
 	}
 	var t proto.ThreadView
 	if err := c.Call(ctx, "thread.pr", proto.ThreadPRParams{ThreadRef: proto.ThreadRef{Thread: args[0]}}, &t); err != nil {

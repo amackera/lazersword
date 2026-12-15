@@ -9,9 +9,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/nornscode/egdir/internal/config"
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/config"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // Geometry. The footer is the line that is always there: it names ? and q,
@@ -81,7 +81,7 @@ func (m *Model) View() tea.View {
 	return v
 }
 
-// viewMain is the list: eg's pane holds nothing else. What an agent is
+// viewMain is the list: lzr's pane holds nothing else. What an agent is
 // doing is its own pane, pulled beside this one.
 func (m *Model) viewMain(h int) string {
 	if len(m.rows) == 0 && m.filter == "" && !m.attentionOnly {
@@ -253,7 +253,7 @@ func (m *Model) renderAgent(e *env, a *proto.AgentView, w int, selected bool, in
 	name += strings.Repeat(" ", nameW-ansi.StringWidth(name))
 	stateCol := fmt.Sprintf("%-*s", stateW, ansi.Truncate(state, stateW, ""))
 	ageCol := fmt.Sprintf("%*s", ageW, age)
-	lead := m.deskLead(a) // a bar marks a pane on the desk, beside eg
+	lead := m.deskLead(a) // a bar marks a pane on the desk, beside lzr
 	if selected {
 		plain := pad + lead + mark + " " + glyph + " " + name + " " + stateCol + " " + ageCol
 		return selRow(plain + strings.Repeat(" ", max(0, w-ansi.StringWidth(plain))))
@@ -427,12 +427,12 @@ func (m *Model) helpLines(width int) []string {
 	b.WriteString(" a card's windows and services are in the panel at the right (l goes in, h comes back); " + m.keysFor("palette.open") + " opens the palette, where every command is, and the launchers that make workspaces, threads, and agents\n")
 	b.WriteString(" an error stays above the footer until the next key, a success is a toast for six seconds; m lists the last twenty of both\n")
 	b.WriteString("\n" + bold.Render(" the desk") + "\n")
-	b.WriteString(" " + m.keysFor("agent.enter") + " puts the keys in the pane beside eg, and Esc there interrupts an agent; the pane follows the cursor when it rests on an agent or shell; desk.pull pins a pane so it stays, desk.release gives one back to its window\n")
+	b.WriteString(" " + m.keysFor("agent.enter") + " puts the keys in the pane beside lzr, and Esc there interrupts an agent; the pane follows the cursor when it rests on an agent or shell; desk.pull pins a pane so it stays, desk.release gives one back to its window\n")
 	b.WriteString(" a permission ask or a question is answered in the agent's pane\n")
-	b.WriteString(" eg log AGENT and eg thread log THREAD print a conversation in a shell\n")
+	b.WriteString(" lzr log AGENT and lzr thread log THREAD print a conversation in a shell\n")
 	b.WriteString("\n" + bold.Render(" inside an agent's pane") + "\n")
-	b.WriteString(" prefix+" + m.cfg.Tmux.ReturnKey + "          back to eg's pane (runs `eg back`; on a laptop, bind it in your own tmux)\n")
-	b.WriteString(dim.Render(" the agent's own keys work as usual; eg is not in the way") + "\n\n")
+	b.WriteString(" prefix+" + m.cfg.Tmux.ReturnKey + "          back to lzr's pane (runs `lzr back`; on a laptop, bind it in your own tmux)\n")
+	b.WriteString(dim.Render(" the agent's own keys work as usual; lzr is not in the way") + "\n\n")
 	b.WriteString(bold.Render(" states") + "\n")
 	b.WriteString(" " + colors[model.ActivityWorking].Render("● working") + "  " + colors[model.ActivityWaiting].Render("◆ waiting") + "  " +
 		colors[model.ActivityIdle].Render("○ idle") + "  " + colors[model.ActivityFailed].Render("✕ failed") + "  " + dim.Render("$ shell  · done/exited/gone") + "\n")
