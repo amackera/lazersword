@@ -136,10 +136,11 @@ or `ctrl+p`) makes a workspace, `t` a thread in the workspace it asks for
 with a shell and no agent, an agent in it. Text for an agent is typed in
 its own pane: Enter puts the keys there.
 
-The list is threads as cards, in four groups: needs you, working, idle,
-and settled, which is folded behind its count until Tab or `z` (or a
-click on its heading) opens it. The cursor only rests on threads, never
-on a heading. A
+The list is threads as cards, grouped by state with no headings: needs
+you, working, idle, and settled, with a blank line between groups. Each
+card says its own state. Settled is folded behind one line with its
+count until Tab or `z` (or a click on that line) opens it. The cursor
+only rests on threads. A
 thread is settled only when you settle it (`x`, or `eg thread settle`):
 its windows close and its services stop, and its worktrees stay to read,
 review, and push; `thread.resume`, or an agent run in it, wakes it. An
@@ -156,8 +157,8 @@ folder. Archived threads are not shown.
 The column is read a hundred times a day, so it carries only what changes
 what you do next:
 
-- There is no header: the list starts on the first line, and the needs
-  you group is the count. A filter says so in the footer while it is on.
+- There is no header and no group heading: the list starts on the first
+  card, and the needs you group is the count. A filter says so in the footer while it is on.
 - A card is the thread's workspace, its state and age, its name, its
   branch with the lines it moved against main, and a mark per window. A
   waiting thread says what it waits on.

@@ -1,9 +1,9 @@
 package tui
 
 // The list by state: an alternative to host > workspace > thread. It holds
-// threads and nothing else, in four groups, what needs you, what is
-// working, what sits idle, and what you settled (folded behind its count),
-// each a card:
+// threads and nothing else, in four groups with no headings, what needs
+// you, what is working, what sits idle, and what you settled (folded
+// behind one line with its count), each a card:
 // its workspace and its state, the thread, its branch with how far it has
 // moved and who works in it, and for one that needs you, what it waits on.
 // Only the selected card is filled; one that needs you has a rail in its
@@ -41,8 +41,9 @@ const (
 )
 
 // settledOpen says whether the settled group's threads are shown. It
-// starts folded behind its count; the other groups are always open. The
-// headings are never selected, so the cursor only ever rests on threads.
+// starts folded behind a line with its count; the other groups have no
+// line of their own. That line is never selected, so the cursor only ever
+// rests on threads.
 func (m *Model) settledOpen() bool { return m.opened["group:"+groupSettled] }
 
 // toggleSettled shows or hides the settled threads. Hiding them with the
@@ -107,12 +108,17 @@ func (m *Model) stateRows(q string) []row {
 			continue
 		}
 		sort.SliceStable(us, func(i, j int) bool { return us[i].at.Before(us[j].at) })
-		if len(rows) > 0 && !rows[len(rows)-1].spacer {
+		// A group has no heading: each card says its state, and a blank
+		// line more than between cards sets one group off from the next.
+		if len(rows) > 0 {
 			rows = append(rows, row{spacer: true})
 		}
-		rows = append(rows, row{group: g, count: len(us)})
-		if g == groupSettled && !m.settledOpen() && q == "" {
-			continue
+		if g == groupSettled {
+			// Settled keeps one line, its count, to fold and unfold behind.
+			rows = append(rows, row{group: g, count: len(us)})
+			if !m.settledOpen() && q == "" {
+				continue
+			}
 		}
 		for _, u := range us {
 			rows = append(rows, u.rows...)
@@ -135,17 +141,14 @@ func threadGroup(th *proto.ThreadView) string {
 	return groupIdle
 }
 
-// renderGroup is a group's heading: its name and how many it holds, the
-// count with › when the group is folded.
+// renderGroup is the settled threads' one line: how many there are, with
+// › when they are folded.
 func (m *Model) renderGroup(r row, w int) string {
-	label := strings.ToUpper(r.group[:1]) + r.group[1:]
-	count := fmt.Sprint(r.count)
-	if r.group == groupSettled && !m.settledOpen() {
-		count += " ›"
+	label := fmt.Sprintf("%d %s", r.count, r.group)
+	if !m.settledOpen() {
+		label += " ›"
 	}
-	gap := strings.Repeat(" ", max(1, w-1-ansi.StringWidth(label)-ansi.StringWidth(count)))
-	st := map[string]lipgloss.Style{groupNeeds: attnSt, groupWorking: bold, groupIdle: dim, groupSettled: dim}[r.group]
-	return " " + st.Render(label) + gap + dim.Render(count)
+	return " " + dim.Render(ansi.Truncate(label, max(0, w-1), "…"))
 }
 
 // The lines of a card after its first.

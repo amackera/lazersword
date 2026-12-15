@@ -39,7 +39,7 @@ func TestSidebarByState(t *testing.T) {
 		}
 		return strings.Join(out, " ")
 	}
-	want := "group:needs you agent:a4 spacer group:working agent:a3 spacer thread:box/th1 card:name card:meta spacer group:idle thread:box/th3 card:name card:meta spacer group:settled"
+	want := "agent:a4 spacer spacer agent:a3 spacer thread:box/th1 card:name card:meta spacer spacer thread:box/th3 card:name card:meta spacer spacer group:settled"
 	if got := keys(); got != want {
 		t.Fatalf("rows\n got %s\nwant %s", got, want)
 	}
@@ -145,7 +145,10 @@ func TestWaitingCard(t *testing.T) {
 		}
 	}
 	text := ansi.Strip(m.View().Content)
-	for _, want := range []string{"Needs you", "◆ waiting", "fix-login", "⑂ fix-login", "+12 −3", "✳❯", "run make migrate?", "▎"} {
+	if strings.Contains(text, "Needs you") {
+		t.Fatalf("a group has no heading:\n%s", text)
+	}
+	for _, want := range []string{"◆ waiting", "fix-login", "⑂ fix-login", "+12 −3", "✳❯", "run make migrate?", "▎"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("no %q in\n%s", want, text)
 		}
