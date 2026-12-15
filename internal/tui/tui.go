@@ -988,29 +988,6 @@ func deriveName(text string) string {
 	return strings.Join(words, "-")
 }
 
-// answerKey answers an open permission ask on the target: 1 allows, 2
-// allows always, 3 declines, and y and n are the first and the last. The
-// card goes at once, so the next key is the list's again.
-func (m *Model) answerKey(k string) (tea.Cmd, bool) {
-	a := m.target()
-	if a == nil || a.Ask == nil || a.Ask.Kind != "permission" {
-		return nil, false
-	}
-	answer := map[string]string{"1": "allow", "2": "always", "3": "deny", "y": "allow", "n": "deny"}[k]
-	if answer == "" {
-		return nil, false
-	}
-	// Text is what a supervisor that predates Answer types instead.
-	text := map[string]string{"allow": "1", "always": "2", "deny": "3"}[answer]
-	a.Ask = nil
-	for i := range m.env().state.Threads {
-		if th := &m.env().state.Threads[i]; th.ID == a.ThreadID && a.ThreadID != "" {
-			th.Ask = nil
-		}
-	}
-	return m.call(m.env(), "agent.send", proto.SendParams{AgentRef: proto.AgentRef{Agent: a.ID}, Text: text, Answer: answer}, nil, "answered "+a.Name), true
-}
-
 // enter is Enter on a row: attach to a shell or to an agent whose
 // question is answered in its pane, otherwise type to the agent.
 func (m *Model) enter() tea.Cmd {
@@ -1780,10 +1757,6 @@ func (m *Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 		var cmd tea.Cmd
 		m.input, cmd = m.input.Update(msg)
-		return m, cmd
-	}
-	// An open permission ask takes the answer keys first.
-	if cmd, ok := m.answerKey(k); ok {
 		return m, cmd
 	}
 	// Two-key chords ("g g") wait for their second key.
