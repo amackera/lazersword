@@ -97,4 +97,21 @@ func TestDeskBorder(t *testing.T) {
 			t.Fatalf("%s: %q, want %q", pane, got, want)
 		}
 	}
+	// The folded panel's marks show over the top-right pane only, and stay
+	// when a pull sets the desk's border again.
+	if err := s.BorderStrip(ctx, eg, "MARKS"); err != nil {
+		t.Fatal(err)
+	}
+	_ = s.SetWindowOption(ctx, "desk:eg", "pane-border-format", DeskBorder)
+	for _, pane := range panes {
+		corner, _ := s.Display(ctx, pane, "#{&&:#{pane_at_top},#{pane_at_right}}")
+		got, _ := s.Display(ctx, pane, DeskBorder)
+		if shows := strings.Contains(got, "MARKS"); shows != (corner == "1") {
+			t.Fatalf("%s (top right %s): %q", pane, corner, got)
+		}
+	}
+	_ = s.BorderStrip(ctx, eg, "")
+	if got, _ := s.Display(ctx, eg, DeskBorder); strings.Contains(got, "MARKS") {
+		t.Fatalf("after taking the marks away: %q", got)
+	}
 }
