@@ -225,7 +225,7 @@ func (m *Model) newWorkspaceLauncher() tea.Cmd {
 		title: "new workspace on " + host,
 		steps: []launchStep{
 			{Key: stepName, Prompt: "its name:", Hint: "one word, e.g. norns"},
-			{Key: stepRepos, Prompt: "its repositories:", Hint: "git URLs or checkouts, space separated; enter alone makes it empty", Optional: true},
+			{Key: stepRepos, Prompt: "its repositories:", Hint: "git URLs or checkouts, space separated; enter alone starts one fresh repository", Optional: true},
 		},
 		done: func(m *Model, a map[string]string) tea.Cmd {
 			name := strings.TrimSpace(a[stepName])

@@ -812,7 +812,12 @@ func (s *Service) components(w *model.Workspace, projects, named []string) ([]co
 			if w.ID == "main" {
 				return nil, &proto.Error{Code: proto.ErrBadRequest, Message: fmt.Sprintf("a thread on %s needs a repository: -r NAME, a checkout under %s", w.Name, w.Location)}
 			}
-			all, err := repositoriesIn(w.Location)
+			// A workspace made empty before it got a repository of its own.
+			err := ensureRepository(context.Background(), w.Location, w.Name)
+			var all []string
+			if err == nil {
+				all, err = repositoriesIn(w.Location)
+			}
 			if err != nil {
 				return nil, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("cannot read the folder of %s: %v", w.Name, err)}
 			}
