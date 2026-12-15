@@ -518,79 +518,27 @@ func (m *Model) viewFooter() string {
 	case modeHelp:
 		return dim.Render(" esc closes help")
 	}
-	// ? and q, always, the unread errors, and the keys that matter for the
-	// selected row while they fit.
-	hint := func(key, label string) string { return keySt.Render(key) + dim.Render(" "+label) }
-	keys := " " + hint(m.cfg.KeyFor("help.toggle"), "help") + "  " + hint(m.cfg.KeyFor("app.quit"), "quit")
 	if m.pendingKey != "" {
 		return ansi.Truncate(m.viewPending(), m.width, "…")
 	}
-	if n := m.unread + len(m.warnings()); n > 0 {
-		// One notice for both: red while an error is unread, amber while
-		// only warnings last, named for what it holds.
-		st, word := errSt, "error"
-		switch {
-		case m.unread == 0:
-			st, word = attnSt, "warning"
-		case m.unread < n:
-			word = "notice"
-		}
-		if n > 1 {
-			word += "s"
-		}
-		keys += "  " + st.Bold(true).Render("!") + " " + st.Render(fmt.Sprintf("%d %s", n, word))
+	// Only the unread errors and warnings; the keys are left to help.
+	n := m.unread + len(m.warnings())
+	if n == 0 {
+		return ""
 	}
-	for _, h := range m.footerHints() {
-		more := "  " + hint(m.cfg.KeyFor(h.id), h.label)
-		if ansi.StringWidth(keys+more) > m.width {
-			break
-		}
-		keys += more
+	// One notice for both: red while an error is unread, amber while
+	// only warnings last, named for what it holds.
+	st, word := errSt, "error"
+	switch {
+	case m.unread == 0:
+		st, word = attnSt, "warning"
+	case m.unread < n:
+		word = "notice"
 	}
-	return keys
-}
-
-// footerActions are the actions the footer may name, in the order they
-// matter on a row, each with its one word.
-var footerActions = []struct{ id, label string }{
-	{"agent.enter", "open"},
-	{"thread.diff", "diff"},
-	{"desk.release", "release"},
-	{"desk.pull", "pull"},
-	{"agent.resume", "resume"},
-	{"thread.shell", "shell"},
-	{"thread.launch", "agent"},
-	{"service.tunnel", "tunnel"},
-	{"agent.focus", "attach"},
-	{"thread.new", "thread"},
-	{"shell.new", "shell"},
-}
-
-// footerHints are up to three of those for the selected row, by help's
-// rule: the action applies now and a key reaches it here. Only while the
-// list has the keys, not while the footer asks something.
-func (m *Model) footerHints() (out []struct{ id, label string }) {
-	if m.mode != modeNav || m.focus != focusList || m.cursor < 0 || m.cursor >= len(m.rows) {
-		return nil
+	if n > 1 {
+		word += "s"
 	}
-	actions := map[string]Action{}
-	for _, a := range m.actions() {
-		actions[a.ID] = a
-	}
-	for _, h := range footerActions {
-		a, known := actions[h.id]
-		key := m.cfg.KeyFor(h.id)
-		if !known || key == "" || m.keyAction(m.keys[key]) != h.id {
-			continue
-		}
-		if ok, _ := a.Enabled(m); !ok {
-			continue
-		}
-		if out = append(out, h); len(out) == 3 {
-			break
-		}
-	}
-	return out
+	return " " + st.Bold(true).Render("!") + " " + st.Render(fmt.Sprintf("%d %s", n, word))
 }
 
 // viewPending is the footer while a key waits for its second: the prefix,
