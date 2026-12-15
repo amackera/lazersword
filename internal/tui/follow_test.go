@@ -88,12 +88,6 @@ func TestNoPullWhileTheCursorKeepsMoving(t *testing.T) {
 	m, f := deskModel()
 	rowBefore(t, m, "egdir")
 	rowBefore(t, m, "egdir")
-	for i := m.cursor - 1; i >= 0; i-- { // two rows above it
-		if m.rows[i].selectable() {
-			m.cursor = i
-			break
-		}
-	}
 	first := moveDown(m)
 	second := moveDown(m)
 	if len(f.calls) != 0 {
@@ -105,14 +99,13 @@ func TestNoPullWhileTheCursorKeepsMoving(t *testing.T) {
 	}
 	run(m, second)
 	c, ok := f.last("desk.pull")
-	if !ok || c.params.(proto.DeskParams).Agent != m.selected().ID {
+	if !ok || c.params.(proto.DeskParams).Agent != m.target().ID {
 		t.Fatalf("the last row was not pulled: %v", f.methods())
 	}
 }
 
-// A thread's card follows to its agent; a group's heading has none to
-// show, so a rest there sends the following pane back and leaves the pin.
-func TestFollowOnACardAndAHeading(t *testing.T) {
+// A thread's card follows to its agent.
+func TestFollowOnACard(t *testing.T) {
 	m, f := deskModel()
 	for i, r := range m.rows {
 		if r.thread != nil {
@@ -123,53 +116,6 @@ func TestFollowOnACardAndAHeading(t *testing.T) {
 	run(m, m.follow())
 	if c, ok := f.last("desk.pull"); !ok || c.params.(proto.DeskParams).Agent != "a1" {
 		t.Fatalf("thread row: %v", f.methods())
-	}
-	f.calls = nil
-	onDeskAs(m, "a1", "@1")
-	onDeskAs(m, "a2", "@1")
-	m.pinned = map[string]bool{"a2": true}
-	for i, r := range m.rows {
-		if r.group != "" {
-			m.cursor = i
-		}
-	}
-	m.afterMove()
-	run(m, m.follow())
-	if got := strings.Join(f.methods(), " "); got != "desk.release" {
-		t.Fatalf("a rest on a group's heading: %s", got)
-	}
-	c, _ := f.last("desk.release")
-	if p := c.params.(proto.DeskParams); p.Agent != "a1" || !p.Follow {
-		t.Fatalf("release: %+v", p)
-	}
-}
-
-// Moving onto a group's heading starts the rest timer too, and holding k
-// past it does nothing until the cursor stops.
-func TestAMoveOntoAHeadingSettles(t *testing.T) {
-	m, f := deskModel()
-	onDeskAs(m, "a1", "@1")
-	g := -1
-	for i, r := range m.rows {
-		if r.group == groupWorking {
-			g = i
-		}
-	}
-	if g < 0 || g+1 >= len(m.rows) {
-		t.Fatalf("no heading with a row below it: %v", rowKeys(m))
-	}
-	m.cursor = g + 1
-	m.afterMove()
-	_, cmd := m.Update(keyMsg("k"))
-	if m.cursor != g {
-		t.Fatalf("k did not land on the heading (%d, want %d)", m.cursor, g)
-	}
-	if cmd == nil {
-		t.Fatal("no settle tick on a heading")
-	}
-	run(m, cmd)
-	if c, ok := f.last("desk.release"); !ok || c.params.(proto.DeskParams).Agent != "a1" {
-		t.Fatalf("the stage did not empty: %v", f.methods())
 	}
 }
 

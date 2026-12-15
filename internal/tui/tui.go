@@ -103,7 +103,7 @@ type row struct {
 	item   *item
 	spacer bool              // a blank line between groups; never selected
 	dim    bool              // a thread of a stopped workspace
-	group  string            // by state: a group's heading, "needs you", "working", or "settled"
+	group  string            // by state: a group's heading, "needs you", "working", or "settled"; never selected
 	count  int               // by state: how many the group holds
 	card   *proto.ThreadView // by state: a card's thread, on its lines after the first; never selected
 	part   string            // by state: which of those lines (sidebar.go)
@@ -123,7 +123,7 @@ type item struct {
 }
 
 func (r row) selectable() bool {
-	return r.agent != nil || r.thread != nil || r.item != nil || r.group != ""
+	return r.agent != nil || r.thread != nil || r.item != nil
 }
 
 // caller sends one method to a supervisor. nil means unreachable.
@@ -1002,19 +1002,13 @@ func (m *Model) answerKey(k string) (tea.Cmd, bool) {
 	return m.call(m.env(), "agent.send", proto.SendParams{AgentRef: proto.AgentRef{Agent: a.ID}, Text: ans}, nil, "answered "+a.Name), true
 }
 
-// enter is Enter on a row: fold a heading, attach to a shell or to an agent
-// whose question is answered in its pane, otherwise type to the agent.
+// enter is Enter on a row: attach to a shell or to an agent whose
+// question is answered in its pane, otherwise type to the agent.
 func (m *Model) enter() tea.Cmd {
 	if m.cursor < 0 || m.cursor >= len(m.rows) {
 		return nil
 	}
 	r := m.rows[m.cursor]
-	switch {
-	case m.inPanel:
-		// the panel's line, below
-	case r.group != "":
-		return m.toggleEnv()
-	}
 	it := m.selectedItem()
 	if it != nil && it.kind == "service" {
 		return m.focusService(it)
@@ -1470,19 +1464,6 @@ func (m *Model) rowWorkspace(r row) string {
 		return r.item.ws
 	}
 	return ""
-}
-
-// toggleEnv folds or opens the group whose heading is under the cursor.
-func (m *Model) toggleEnv() tea.Cmd {
-	if m.cursor < 0 || m.cursor >= len(m.rows) || m.rows[m.cursor].group == "" {
-		return nil
-	}
-	cur := m.cursor
-	m.toggleGroup(m.rows[cur].group)
-	m.cursor = min(cur, len(m.rows)-1)
-	m.snap(-1)
-	m.afterMove()
-	return nil
 }
 
 func (m *Model) quit() tea.Cmd { m.closeTunnels(); return tea.Quit }
@@ -2042,8 +2023,8 @@ func extrasEqual(a, b map[string]proto.Extras) bool {
 	return string(x) == string(y)
 }
 
-// click selects the row it lands on; a click on the selected heading folds
-// it.
+// click selects the row it lands on; a click on the settled heading shows
+// or hides its threads.
 func (m *Model) click(mo tea.Mouse) (tea.Model, tea.Cmd) {
 	if m.mode != modeNav || mo.Button != tea.MouseLeft {
 		return m, nil
@@ -2053,11 +2034,10 @@ func (m *Model) click(mo tea.Mouse) (tea.Model, tea.Cmd) {
 	}
 	m.inPanel = false
 	row := mo.Y - m.bodyTop() + m.scroll()
+	if row >= 0 && row < len(m.rows) && m.rows[row].group == groupSettled {
+		return m, m.toggleSettled()
+	}
 	if row >= 0 && row < len(m.rows) && m.rows[row].selectable() {
-		r := m.rows[row]
-		if row == m.cursor && (r.thread != nil || r.group != "") {
-			return m, m.toggleEnv()
-		}
 		m.cursor = row
 		m.afterMove()
 	}

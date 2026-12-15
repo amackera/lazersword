@@ -123,9 +123,9 @@ func (m *Model) actions() []Action {
 		{"nav.bottom", "Go to bottom", always, func(m *Model) tea.Cmd { m.moveTo(len(m.rows) - 1); return nil }},
 		{"nav.page_down", "Page down", always, func(m *Model) tea.Cmd { m.move(m.bodyHeight() / 2); return nil }},
 		{"nav.page_up", "Page up", always, func(m *Model) tea.Cmd { m.move(-m.bodyHeight() / 2); return nil }},
-		{"agent.enter", "Enter: put the keys in the agent's real pane on the desk (attach where it cannot be pulled); start or resume a thread with no agent; fold a heading", needsRows, (*Model).enter},
+		{"agent.enter", "Enter: put the keys in the agent's real pane on the desk (attach where it cannot be pulled); start or resume a thread with no agent", needsRows, (*Model).enter},
 		{"agent.focus", "Attach: hand this whole terminal to the agent's pane; on the desk, zoom its pane", needsWindow, (*Model).focusAgent},
-		{"host.toggle", "Fold or unfold this level: the host, workspace, or thread under the cursor (on a window, what holds it)", needsRows, (*Model).toggleEnv},
+		{"host.toggle", "Show or hide the settled threads", needsRows, (*Model).toggleSettled},
 		{"agent.last", "Attach to the agent you were in last", func(m *Model) (bool, string) {
 			if m.lastFocused == "" {
 				return false, "nothing focused yet"

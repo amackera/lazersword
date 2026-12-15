@@ -444,7 +444,7 @@ func TestNextAttentionVisitsThreadsThenLooseAgents(t *testing.T) {
 		press(m, "n")
 		visited = append(visited, rowKey(m.rows[m.cursor]))
 	}
-	want := "thread:box/th1 agent:a3 agent:a4 thread:box/th1"
+	want := "agent:a4 thread:box/th1 agent:a3 agent:a4" // g g starts on a4, the first row
 	if strings.Join(visited, " ") != want {
 		t.Fatalf("n visited %v, want %s", visited, want)
 	}
@@ -662,20 +662,13 @@ func TestKeysDispatchToActions(t *testing.T) {
 	}
 	press(m, "g")
 	press(m, "g")
-	if m.cursor != 0 || m.rows[0].group != groupNeeds {
-		t.Fatalf("g g should land on the first row, got %d", m.cursor)
+	if m.cursor != 1 || m.rows[0].group != groupNeeds || m.selected() == nil || m.selected().ID != "a4" {
+		t.Fatalf("g g should land on the first thread or agent, below its heading, got %d", m.cursor)
 	}
-	// Enter on a group folds it, and again opens it.
-	press(m, "enter")
-	for _, r := range m.rows {
-		if r.agent != nil && r.agent.ID == "a4" {
-			t.Fatal("a folded group still lists its rows")
-		}
-	}
-	press(m, "enter")
-	press(m, "j")
-	if m.selected() == nil || m.selected().Name != "orion" {
-		t.Fatalf("j after opening should reach orion, got %+v", m.selected())
+	// k at the top stays there: a heading never takes the cursor.
+	press(m, "k")
+	if m.cursor != 1 {
+		t.Fatalf("k moved onto the heading: %d", m.cursor)
 	}
 }
 
@@ -806,19 +799,6 @@ func TestFirstLoadSelectsWhoNeedsYouElseAThread(t *testing.T) {
 
 // Listeners nobody declared fold into one dim line that Enter unfolds;
 // tunnels are rows; gone windows are not listed at all, attention or not.
-func TestRebuildKeepsTheCursorOnAHeader(t *testing.T) {
-	m := mixedModel()
-	press(m, "esc")
-	selectRow(t, m, "group:"+groupWorking)
-	m.applyEvent(m.envs[0], proto.Event{Seq: 12, Type: "agent.changed", Agent: &proto.AgentView{Agent: model.Agent{ID: "a9", WorkspaceID: "main", Name: "zzz", Lifecycle: model.LifecycleLive}, Workspace: "main", Activity: model.ActivityWaiting, Attention: model.AttentionWaiting}})
-	if m.rows[m.cursor].group != groupWorking {
-		t.Fatalf("cursor jumped to row %d: %+v", m.cursor, m.rows[m.cursor])
-	}
-	if m.target() != nil {
-		t.Fatalf("a heading targets nothing: %+v", m.target())
-	}
-}
-
 func TestRowsSayNothingWithoutEvidence(t *testing.T) {
 	m := mixedModel()
 	a := &proto.AgentView{Agent: model.Agent{ID: "x", Name: "claude", Command: "2.1.314", Profile: "claude", Lifecycle: model.LifecycleLive,

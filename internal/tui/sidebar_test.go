@@ -44,10 +44,24 @@ func TestSidebarByState(t *testing.T) {
 	if got := keys(); got != want {
 		t.Fatalf("rows\n got %s\nwant %s", got, want)
 	}
-	m.cursor = len(m.rows) - 1
-	press(m, "enter")
+	for _, r := range m.rows {
+		if r.group != "" && r.selectable() {
+			t.Fatalf("the cursor can rest on the heading %q", r.group)
+		}
+	}
+	// z shows the settled threads from wherever the cursor is, and hides
+	// them again; one under the cursor gives it to the thread above.
+	press(m, "z")
 	if got := keys(); got != want+" thread:box/th2 card:name card:meta spacer" {
 		t.Fatalf("settled did not open to its threads alone: %s", got)
+	}
+	selectRow(t, m, "thread:box/th2")
+	press(m, "z")
+	if got := keys(); got != want {
+		t.Fatalf("settled did not fold: %s", got)
+	}
+	if got := rowKey(m.rows[m.cursor]); got != "thread:box/th3" {
+		t.Fatalf("after folding settled the cursor is on %s", got)
 	}
 }
 
