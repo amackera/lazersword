@@ -629,9 +629,10 @@ window, no shell), `cmd/eg` (`eg launch THREAD [-p PROFILE] [-m MODEL]`),
 The layout, after T3 Code's. It began as an alternative behind `L`; the
 list by place is gone, and `[tmux] sidebar` is read and ignored.
 
-- The list holds threads and nothing else, in three groups: what needs
-  you, what is working, what is idle, and what you settled (folded
-  behind its count).
+- The list holds threads and nothing else, grouped by state with no
+  headings: what needs you, what is working, what is idle, and what you
+  settled (folded behind one line with its count). A blank line sets
+  one group off from the next; each card says its own state.
   A thread is a card: its workspace (and host, when there are two) with
   its state as a rune and a word and its age; its name, with ↗ for a PR;
   its branch, lines added and removed against main (read once per card,

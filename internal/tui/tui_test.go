@@ -286,7 +286,7 @@ func TestStoppedWorkspaceRowAndEnter(t *testing.T) {
 			Workspace: "orion", Activity: model.ActivityIdle,
 		}},
 	})
-	if got := strings.Join(strings.Fields(strings.Join(rowKeys(m), " ")), " "); got != "group:idle thread:box/th1 thread:box/th2" {
+	if got := strings.Join(strings.Fields(strings.Join(rowKeys(m), " ")), " "); got != "thread:box/th1 thread:box/th2" {
 		t.Fatalf("rows: %v", got)
 	}
 	selectRow(t, m, "thread:box/th1")
@@ -406,8 +406,8 @@ func TestOneThreadRendersItsGroup(t *testing.T) {
 	m := mixedModel()
 	m.selectID("a3")
 	lines := view(m)
-	// There is no header: the list starts on the first line.
-	if l := strings.TrimSpace(lines[0]); !strings.HasPrefix(l, "Needs you") {
+	// There is no header and no group heading: the first card starts the list.
+	if l := strings.TrimSpace(lines[0]); !strings.Contains(l, "orion") || !strings.Contains(l, "waiting") {
 		t.Fatalf("first line: %q", lines[0])
 	}
 	// A closed thread is not shown, and its windows are outside any thread.
@@ -636,13 +636,13 @@ func TestKeysDispatchToActions(t *testing.T) {
 	}
 	press(m, "g")
 	press(m, "g")
-	if m.cursor != 1 || m.rows[0].group != groupNeeds || m.selected() == nil || m.selected().ID != "a4" {
-		t.Fatalf("g g should land on the first thread or agent, below its heading, got %d", m.cursor)
+	if m.cursor != 0 || m.selected() == nil || m.selected().ID != "a4" {
+		t.Fatalf("g g should land on the first thread or agent, got %d", m.cursor)
 	}
-	// k at the top stays there: a heading never takes the cursor.
+	// k at the top stays there.
 	press(m, "k")
-	if m.cursor != 1 {
-		t.Fatalf("k moved onto the heading: %d", m.cursor)
+	if m.cursor != 0 {
+		t.Fatalf("k moved off the top: %d", m.cursor)
 	}
 }
 
@@ -678,7 +678,7 @@ func TestModesAndPalette(t *testing.T) {
 	for _, r := range "orion" {
 		press(m, string(r))
 	}
-	if got := strings.Join(strings.Fields(strings.Join(rowKeys(m), " ")), " "); got != "group:needs you agent:a4" {
+	if got := strings.Join(strings.Fields(strings.Join(rowKeys(m), " ")), " "); got != "agent:a4" {
 		t.Fatalf("filter rows: %v", got)
 	}
 	press(m, "esc")
@@ -690,7 +690,7 @@ func TestModesAndPalette(t *testing.T) {
 	for _, r := range "fix" {
 		press(m, string(r))
 	}
-	if got := strings.Join(strings.Fields(strings.Join(rowKeys(m), " ")), " "); got != "group:working thread:box/th1" {
+	if got := strings.Join(strings.Fields(strings.Join(rowKeys(m), " ")), " "); got != "thread:box/th1" {
 		t.Fatalf("filtered: %v", got)
 	}
 }
@@ -1393,13 +1393,13 @@ func TestNewShellAsksNothing(t *testing.T) {
 	}
 }
 
-// There is no header, so the list starts on the first line.
+// There is no header and no group heading, so the first card starts the list.
 func TestHeaderAndHostRowSayOnlyWhatMatters(t *testing.T) {
 	st := mixedState()
 	st.Agents[3].Activity, st.Agents[3].Attention = model.ActivityIdle, model.AttentionNone
 	m, _ := testModel(st)
 	lines := view(m)
-	if l := strings.TrimSpace(lines[0]); !strings.HasPrefix(l, "Working") {
+	if l := strings.TrimSpace(lines[0]); !strings.HasPrefix(l, "●") {
 		t.Fatalf("the list starts on the first line: %q", lines[0])
 	}
 }
