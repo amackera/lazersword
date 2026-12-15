@@ -97,8 +97,14 @@ func (m *Model) viewList(w, h int) string {
 		lines = append(lines, dim.Render("  nothing matches"))
 	}
 	start := m.scroll()
+	at, gap := m.settledGap(h)
 	for i := start; i < len(m.rows) && len(lines) < h; i++ {
 		r := m.rows[i]
+		if i == at {
+			for range gap {
+				lines = append(lines, "")
+			}
+		}
 		switch {
 		case r.group != "":
 			lines = append(lines, m.renderGroup(r, cw))
