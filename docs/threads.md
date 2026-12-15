@@ -233,10 +233,10 @@ D stops using it.
   text wrapped to the panel, tool calls dimmed on one line, an open
   `ask` highlighted in the attention colour. The prompt at the bottom
   is a local input line; Enter sends it with `agent.send`.
-- An open `Ask` renders above the prompt: a permission card with the
-  tool, its argument, and the answers, answered with the digits or
-  `y`/`n` (sent to the pane); any other ask as one line with its
-  message and "enter to answer in the pane", where Enter attaches.
+- A permission ask has no card: it is answered in the agent's pane,
+  and the row's ◆ says it waits. Any other ask renders above the
+  prompt as one line with its message and "enter to answer in the
+  pane", where Enter attaches.
 - Prompt semantics as decided: thread.new with a derived name, or
   agent.send, or `:` for the palette.
 - A selected shell shows `agent.peek` output (its last lines, as many

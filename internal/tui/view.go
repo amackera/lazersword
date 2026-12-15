@@ -346,9 +346,9 @@ func fit(lines []string, w, h int) string {
 	return strings.Join(out, "\n")
 }
 
-// askLines is the card above the footer while the target has an ask open:
-// a permission ask with its tool, argument, and answers; any other ask as
-// one line that says where it is answered.
+// askLines is the line above the footer while the target asks a question:
+// it says the question is answered in the agent's pane. A permission ask has
+// no card here: the pane shows it, and the row's ◆ says it waits.
 func (m *Model) askLines(w int) []string {
 	if m.mode != modeNav {
 		return nil
@@ -363,43 +363,10 @@ func (m *Model) askLines(w int) []string {
 			ask = th.Ask
 		}
 	}
-	if ask == nil {
+	if ask == nil || ask.Kind == "permission" {
 		return nil
 	}
 	cut := func(s string) string { return ansi.Truncate(s, w, "…") }
-	if ask.Kind == "permission" {
-		// eg's column is narrow beside a pulled pane: the card wraps there
-		// rather than cut the command or the answers short.
-		head := " ◆ " + a.Name + " asks to run " + ask.Tool
-		if ansi.StringWidth(head) > w {
-			head = " ◆ " + a.Name + "\n   asks to run " + ask.Tool
-		}
-		var lines []string
-		for _, l := range strings.Split(head, "\n") {
-			lines = append(lines, cut(attnSt.Render(l)))
-		}
-		if in := strings.Join(strings.Fields(ask.Input), " "); in != "" {
-			wrapped := strings.Split(ansi.Wrap(in, max(10, w-3), " /"), "\n")
-			if len(wrapped) > 3 {
-				wrapped = append(wrapped[:2], wrapped[2]+" "+strings.Join(wrapped[3:], " "))
-			}
-			for _, l := range wrapped {
-				lines = append(lines, cut("   "+dim.Render(strings.TrimRight(l, " "))))
-			}
-		}
-		answers := []string{bold.Render("1") + " allow", bold.Render("2") + " always", bold.Render("3") + " deny"}
-		line := "   " + strings.Join(answers, "   ")
-		if ansi.StringWidth(line) > w {
-			line = "   " + strings.Join(answers, "  ")
-		}
-		if ansi.StringWidth(line) > w {
-			for _, an := range answers {
-				lines = append(lines, cut("   "+an))
-			}
-			return lines
-		}
-		return append(lines, cut(line))
-	}
 	msg := strings.Join(strings.Fields(ask.Message), " ")
 	if msg == "" {
 		msg = "is waiting for an answer"
@@ -492,7 +459,7 @@ func (m *Model) helpLines(width int) []string {
 	b.WriteString(" an error stays above the footer until the next key, a success is a toast for six seconds; m lists the last twenty of both\n")
 	b.WriteString("\n" + bold.Render(" the desk") + "\n")
 	b.WriteString(" " + m.keysFor("agent.enter") + " puts the keys in the pane beside eg, and Esc there interrupts an agent; the pane follows the cursor when it rests on an agent or shell; desk.pull pins a pane so it stays, desk.release gives one back to its window\n")
-	b.WriteString(" a permission ask is answered here: 1 allow, 2 always, 3 deny (y n too); any other ask in the agent's pane\n")
+	b.WriteString(" a permission ask or a question is answered in the agent's pane\n")
 	b.WriteString(" eg log AGENT and eg thread log THREAD print a conversation in a shell\n")
 	b.WriteString("\n" + bold.Render(" inside an agent's pane") + "\n")
 	b.WriteString(" prefix+" + m.cfg.Tmux.ReturnKey + "          back to eg's pane (runs `eg back`; on a laptop, bind it in your own tmux)\n")
