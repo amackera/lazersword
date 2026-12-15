@@ -260,23 +260,15 @@ func (s Server) OpenPanel(ctx context.Context, window, shellCommand string, widt
 	return pane, err
 }
 
-// stripFormat draws @eg_strip at the right end of the top border of the
-// pane at a window's top right.
-const stripFormat = "#{?#{&&:#{pane_at_top},#{pane_at_right}},#[align=right]#{@eg_strip},}"
-
-// BorderStrip turns on the top border of pane's window and shows text, in
-// tmux style markup, at its right end over the top-right pane; with text
-// empty it unsets those, giving the window the border it had.
+// BorderStrip shows text, in tmux style markup, at the right end of the
+// top border of pane's window over its top-right pane; the desk's border
+// (DeskBorder) draws it. With text empty it takes it away.
 func (s Server) BorderStrip(ctx context.Context, pane, text string) error {
 	if text == "" {
-		_, err := s.run(ctx, "set-option", "-wu", "-t", pane, "pane-border-status", ";",
-			"set-option", "-wu", "-t", pane, "pane-border-format", ";",
-			"set-option", "-wu", "-t", pane, "@eg_strip")
+		_, err := s.run(ctx, "set-option", "-wu", "-t", pane, "@eg_strip")
 		return err
 	}
-	_, err := s.run(ctx, "set-option", "-w", "-t", pane, "@eg_strip", text, ";",
-		"set-option", "-w", "-t", pane, "pane-border-format", stripFormat, ";",
-		"set-option", "-w", "-t", pane, "pane-border-status", "top")
+	_, err := s.run(ctx, "set-option", "-w", "-t", pane, "@eg_strip", text)
 	return err
 }
 

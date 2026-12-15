@@ -26,7 +26,13 @@ const (
 	// the placeholder, its hint (@eg_hint) at the right over a pane of eg's
 	// (the panel, the drawer's shell), "eg" over eg. The pane with the keys
 	// says, at the right, how to get back to eg (@eg_return, the return key).
-	DeskBorder = "#{?#{@eg_stage},,#{?#{@eg_panel},#[align=right]#{@eg_hint} , #{?#{@eg_name},#[fg=" + ThemeAccent + "#,bold]#{@eg_name}#[default]  #{?#{m:*!,#{@eg_state}},#[fg=" + ThemeAmber + "#,bold],#[fg=" + ThemeMuted + "]}#{@eg_state}#[default]#{?pane_active,#[align=right]#[fg=" + ThemeMuted + "]prefix #{?#{@eg_return},#{@eg_return},g} back to eg#[default] ,},#[fg=" + ThemeViolet + "#,bold]eg#[default]} }}"
+	// The folded panel's marks (@eg_strip, on the window) go at the right
+	// end over the top-right pane, in the same format, so a pull rewriting
+	// it keeps them.
+	DeskBorder = "#{?#{@eg_stage},,#{?#{@eg_panel},#[align=right]#{@eg_hint} , #{?#{@eg_name},#[fg=" + ThemeAccent + "#,bold]#{@eg_name}#[default]  #{?#{m:*!,#{@eg_state}},#[fg=" + ThemeAmber + "#,bold],#[fg=" + ThemeMuted + "]}#{@eg_state}#[default]#{?pane_active,#[align=right]#[fg=" + ThemeMuted + "]prefix #{?#{@eg_return},#{@eg_return},g} back to eg#[default] ,},#[fg=" + ThemeViolet + "#,bold]eg#[default]} }}" + stripFormat
+	// stripFormat draws @eg_strip at the right end of the top border of the
+	// pane at a window's top right, and nothing while it is unset.
+	stripFormat = "#{?#{&&:#{@eg_strip},#{&&:#{pane_at_top},#{pane_at_right}}},#[align=right]#{@eg_strip},}"
 	// DrawerHint is the drawer's shell's hint: s puts the keys in it, _ folds it.
 	DrawerHint = "#[fg=" + ThemeAccent + "]s#[fg=" + ThemeMuted + "] types in it · #[fg=" + ThemeAccent + "]_#[fg=" + ThemeMuted + "] folds#[default]"
 )
