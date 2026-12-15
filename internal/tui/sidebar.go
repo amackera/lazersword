@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
@@ -39,28 +40,27 @@ const (
 	groupSettled = "settled"
 )
 
-// groupOpen says whether a group's members are shown. Settled starts
-// folded; the others start open.
-func (m *Model) groupOpen(g string) bool {
-	if g == groupSettled {
-		return m.opened["group:"+g]
-	}
-	return !m.folded["group:"+g]
-}
+// settledOpen says whether the settled group's threads are shown. It
+// starts folded behind its count; the other groups are always open. The
+// headings are never selected, so the cursor only ever rests on threads.
+func (m *Model) settledOpen() bool { return m.opened["group:"+groupSettled] }
 
-func (m *Model) toggleGroup(g string) {
+// toggleSettled shows or hides the settled threads. Hiding them with the
+// cursor on one moves it to the nearest thread above.
+func (m *Model) toggleSettled() tea.Cmd {
 	if m.opened == nil {
 		m.opened = map[string]bool{}
 	}
-	if m.folded == nil {
-		m.folded = map[string]bool{}
-	}
-	if g == groupSettled {
-		m.opened["group:"+g] = !m.opened["group:"+g]
-	} else {
-		m.folded["group:"+g] = !m.folded["group:"+g]
+	m.opened["group:"+groupSettled] = !m.opened["group:"+groupSettled]
+	if th := m.selectedThread(); th != nil && th.Settled() && !m.settledOpen() {
+		m.selKey = ""
+		m.rebuild()
+		m.snap(-1)
+		m.afterMove()
+		return nil
 	}
 	m.rebuild()
+	return nil
 }
 
 // stateRows is every host's open threads in the three groups.
@@ -111,7 +111,7 @@ func (m *Model) stateRows(q string) []row {
 			rows = append(rows, row{spacer: true})
 		}
 		rows = append(rows, row{group: g, count: len(us)})
-		if !m.groupOpen(g) && q == "" {
+		if g == groupSettled && !m.settledOpen() && q == "" {
 			continue
 		}
 		for _, u := range us {
@@ -137,16 +137,13 @@ func threadGroup(th *proto.ThreadView) string {
 
 // renderGroup is a group's heading: its name and how many it holds, the
 // count with › when the group is folded.
-func (m *Model) renderGroup(r row, w int, selected bool) string {
+func (m *Model) renderGroup(r row, w int) string {
 	label := strings.ToUpper(r.group[:1]) + r.group[1:]
 	count := fmt.Sprint(r.count)
-	if !m.groupOpen(r.group) {
+	if r.group == groupSettled && !m.settledOpen() {
 		count += " ›"
 	}
 	gap := strings.Repeat(" ", max(1, w-1-ansi.StringWidth(label)-ansi.StringWidth(count)))
-	if selected {
-		return selRow(ansi.Truncate(" "+label+gap+count, w, ""))
-	}
 	st := map[string]lipgloss.Style{groupNeeds: attnSt, groupWorking: bold, groupIdle: dim, groupSettled: dim}[r.group]
 	return " " + st.Render(label) + gap + dim.Render(count)
 }

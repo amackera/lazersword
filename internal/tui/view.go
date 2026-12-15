@@ -140,7 +140,7 @@ func (m *Model) viewList(w, h int) string {
 		r := m.rows[i]
 		switch {
 		case r.group != "":
-			lines = append(lines, m.renderGroup(r, cw, i == m.cursor))
+			lines = append(lines, m.renderGroup(r, cw))
 		case r.card != nil:
 			lines = append(lines, m.renderCardPart(r, cw))
 		case r.thread != nil:

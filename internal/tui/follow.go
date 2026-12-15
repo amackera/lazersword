@@ -229,7 +229,7 @@ func (m *Model) holdSettle() {
 }
 
 // follow is the rest timer's end: the desk takes what the cursor is on. A
-// row with nothing to show (a group's heading) empties it: the following
+// row with nothing to show (a thread with no agent) empties it: the following
 // pane goes back and the stage returns, and only pins stay. An agent that
 // cannot come here leaves the desk as it is.
 func (m *Model) follow() tea.Cmd {

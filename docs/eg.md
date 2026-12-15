@@ -97,8 +97,7 @@ tunnel NAME`.
 ## Hosts
 
 A host is a machine: this one, or a box. Each has its own
-supervisor and its own row at the top of its group, folded or unfolded
-with Tab or `z`; a digit shows that host alone and the same digit again
+supervisor; a digit shows that host alone and the same digit again
 shows all. On a host, every tmux session is a workspace: a folder of
 repositories side by side with a `threads/` directory next to them, and a
 session of the folder's name. New ones go under `[paths] work`
@@ -138,7 +137,9 @@ with a shell and no agent, an agent in it. Text for an agent is typed in
 its own pane: Enter puts the keys there.
 
 The list is threads as cards, in four groups: needs you, working, idle,
-and settled, which is folded behind its count until Enter opens it. A
+and settled, which is folded behind its count until Tab or `z` (or a
+click on its heading) opens it. The cursor only rests on threads, never
+on a heading. A
 thread is settled only when you settle it (`x`, or `eg thread settle`):
 its windows close and its services stop, and its worktrees stay to read,
 review, and push; `thread.resume`, or an agent run in it, wakes it. An
@@ -323,14 +324,14 @@ palette by its id, where `[keys]` in eg.toml can bind it.
 | key            | action                                                   |
 |----------------|----------------------------------------------------------|
 | `j` `k`        | move (headers are skipped); `g g` `G` top and bottom; `ctrl+d` `ctrl+u` a page |
-| `enter`        | on an agent, a shell, or a thread with an agent, put the keys in its real pane on the desk, pulled first if the cursor's rest has not brought it yet (attach where it cannot be pulled: outside tmux, or inside this machine's container); on a thread with no window, resume it; on a planned thread, start it; on a service row, attach to its window, which is its log; on a stopped workspace, start it; on any other heading, fold or unfold |
+| `enter`        | on an agent, a shell, or a thread with an agent, put the keys in its real pane on the desk, pulled first if the cursor's rest has not brought it yet (attach where it cannot be pulled: outside tmux, or inside this machine's container); on a thread with no window, resume it; on a planned thread, start it; on a service row, attach to its window, which is its log; on a stopped workspace, start it |
 | `n`            | next thread that needs you, then next window outside a thread; inside tmux its pane comes onto the desk; threads in review are `r`'s |
 | `r`            | next thread in review: inside tmux its agent comes onto the desk and its diff opens beside it |
 | `d`            | the thread's diff in a pane on the desk, since you last reviewed it; `thread.comment` and `thread.hold` are in the palette |
 | `e`            | the thread's files, the ones its agents touched last on top, then the rest of its diff; the one picked opens in your editor (`[defaults] editor`, else `$VISUAL`/`$EDITOR`) in a popup, in its worktree, on its host; quit it and you are back |
 | `x`            | settle the thread, after a y that names it: its windows close and its services stop, its worktrees stay; on a settled thread, archive it: its worktrees go, its branch stays |
 | `1` `2` `3`, `y` `n` | answer an open permission ask (shown above the footer); `y` and `n` only while one is open |
-| `tab`, `z`     | fold or unfold this level: the host, workspace, or thread under the cursor (on a window, what holds it) |
+| `tab`, `z`     | show or hide the settled threads |
 | `t`            | a new thread, in the launcher: prompt first, then workspace (the selected thread's first; one alone is not asked), then model; the name comes from the prompt: worktrees and the agent |
 | `s`            | the thread's shell, `<thread>/shell` in its first worktree, onto the desk with the keys in it; opened first when it has none, with the ports and database URLs of the services the thread owns (`thread.shell`, `eg thread shell THREAD`); into the drawer's live shell when that shows it |
 | `/`            | filter by workspace, thread, agent, state, directory      |
