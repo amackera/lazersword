@@ -93,9 +93,10 @@ func (m *Model) View() tea.View {
 	return v
 }
 
-// headerText is what needs you, "1 needs you · 1 to review", and the
-// filter a person set; "" when there is none of it. No counts of agents
-// or windows, no clock: the column is read a hundred times a day.
+// headerText is what needs you, "1 needs you", and the filter a person
+// set; "" when there is none of it. No counts of agents or windows, no
+// review count (the rows say review), no clock: the column is read a
+// hundred times a day.
 func (m *Model) headerText() string {
 	var parts []string
 	switch n := m.attentionCount(); {
@@ -103,9 +104,6 @@ func (m *Model) headerText() string {
 		parts = append(parts, attnSt.Render(m.tracker()+"1 needs you"))
 	case n > 1:
 		parts = append(parts, attnSt.Render(fmt.Sprintf("%s%d need you", m.tracker(), n)))
-	}
-	if r := len(m.reviewHits()); r > 0 {
-		parts = append(parts, bold.Render(fmt.Sprintf("%d to review", r)))
 	}
 	if m.attentionOnly {
 		parts = append(parts, dim.Render("only what needs you"))
