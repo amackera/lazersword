@@ -14,7 +14,8 @@ agent said, never what the screen looks like:
   Stop               idle      the turn ended; working while background_tasks lists a running subagent
   StopFailure        failed    the turn died on an API error; the reason is the error and the message
   SessionEnd         done      the session ended
-  PostToolUse        (none)    a heartbeat: the agent is alive, and nothing more
+  PostToolUse        (none)    a heartbeat: the agent is alive, and nothing more;
+                     working   after waiting: the ask was answered and the tool ran
   SubagentStart      (none)    a subagent began: one more in the count
   SubagentStop       (none)    it ended: one fewer
 
@@ -32,8 +33,10 @@ the session's context: the window, workspace, thread, the thread's other windows
 to read more (context). It is printed again on resume, /clear and compaction.
 
 A heartbeat goes to its own file, <window>.beat, so it never replaces the window's last
-event, and to nobody else. A thread's window has a slash in its name, THREAD/claude, so in a
-file's name '%' is %25 and '/' is %2F (file_name). Never fails the hook, and prints nothing
+event, and to nobody else. Codex says nothing between an answered PermissionRequest and the
+turn's Stop but PostToolUse, so the agent's own one that follows a waiting state is an event
+too. A thread's window has a slash in its name, THREAD/claude, so in a file's name '%' is %25
+and '/' is %2F (file_name). Never fails the hook, and prints nothing
 on stdout but that context.
 """
 import contextlib
@@ -141,6 +144,8 @@ def state_of(event, hook, previous):
         if kind in ("permission_prompt", "elicitation_dialog", ""):
             return "waiting"
         return previous
+    if event == HEARTBEAT and previous == "waiting":
+        return "working"
     return STATES.get(event, previous)
 
 
@@ -308,7 +313,7 @@ def record(events, window, event, hook, child):
     # still learns of a prompt or a stop it missed.
     body["own_event"], body["own_at"] = event, body["at"]
     asks = event in ("PermissionRequest", "Notification") and state_of(event, hook, None) == "waiting"
-    if (child and not asks) or (not child and event not in STATES and event != "Notification"):
+    if (child and not asks) or (not child and event not in STATES and event not in ("Notification", HEARTBEAT)):
         mine = not last.get("agent_id")  # a file from before own_event: its event is the agent's
         body["own_event"] = last.get("own_event") or (last.get("event") if mine else None)
         body["own_at"] = last.get("own_at") or (last.get("at") if mine else None)
@@ -331,6 +336,14 @@ def record(events, window, event, hook, child):
     return body
 
 
+def last_state(events, window):
+    try:
+        last = json.loads((events / f"{file_name(window)}.json").read_text())
+    except (OSError, ValueError):
+        return None
+    return last.get("state") if isinstance(last, dict) else None
+
+
 def main():
     try:
         hook = json.loads(sys.stdin.read() or "{}")
@@ -344,7 +357,8 @@ def main():
     events = Path(os.environ.get("EGDIR_STATE", str(Path.home() / ".local/state/egdir"))) / "events"
     if event == HEARTBEAT:
         beat(events, window)  # a child's tool call too: its agent is alive
-        return
+        if child or not window or last_state(events, window) != "waiting":
+            return
     if window:
         events.mkdir(parents=True, exist_ok=True)
     with locked(events):
