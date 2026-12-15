@@ -472,34 +472,59 @@ func TestPermissionAskRendersAndTheKeysAnswer(t *testing.T) {
 	if !strings.Contains(strings.Join(lines[len(lines)-5:len(lines)-1], "\n"), "asks to run") || strings.TrimSpace(lines[len(lines)-1]) != "" {
 		t.Fatalf("the card sits above the footer: %q", lines[len(lines)-5:])
 	}
-	press(m, "1")
-	c, ok := f.last("agent.send")
-	if !ok || c.params.(proto.SendParams).Agent != "a1" || c.params.(proto.SendParams).Text != "1" {
-		t.Fatalf("1 should answer: %+v", c)
+	reask := func() {
+		m.envs[0].state.Agents[0].Ask, m.envs[0].state.Threads[0].Ask = ask, ask
 	}
+	sent := func() proto.SendParams {
+		t.Helper()
+		c, ok := f.last("agent.send")
+		if !ok {
+			t.Fatal("no agent.send")
+		}
+		return c.params.(proto.SendParams)
+	}
+	press(m, "1")
+	if p := sent(); p.Agent != "a1" || p.Answer != "allow" || p.Text != "1" {
+		t.Fatalf("1 should allow: %+v", p)
+	}
+	if strings.Contains(ansi.Strip(m.View().Content), "asks to run") {
+		t.Fatal("the card goes once answered, so the next key is the list's")
+	}
+	n := len(f.calls)
 	press(m, "n")
-	if c, _ = f.last("agent.send"); c.params.(proto.SendParams).Text != "3" {
-		t.Fatalf("n denies while the card is up: %+v", c)
+	for _, c := range f.calls[n:] {
+		if c.method == "agent.send" {
+			t.Fatalf("n answered an ask already answered: %+v", c)
+		}
+	}
+	reask()
+	m.selectID("a1") // that n was the list's, and went to the next agent
+	press(m, "n")
+	if p := sent(); p.Answer != "deny" || p.Text != "3" {
+		t.Fatalf("n denies while the card is up: %+v", p)
 	}
 	// From the thread's row the answer goes to its agent too.
+	reask()
 	press(m, "k")
 	if m.selectedThread() == nil {
 		t.Fatalf("expected the thread row, got %+v", m.rows[m.cursor])
 	}
 	press(m, "y")
-	if c, _ = f.last("agent.send"); c.params.(proto.SendParams).Agent != "a1" || c.params.(proto.SendParams).Text != "1" {
-		t.Fatalf("y from the thread: %+v", c)
+	if p := sent(); p.Agent != "a1" || p.Answer != "allow" {
+		t.Fatalf("y from the thread: %+v", p)
 	}
+	reask()
 	press(m, "2")
-	if c, _ = f.last("agent.send"); c.params.(proto.SendParams).Text != "2" {
-		t.Fatalf("2 answers from the list: %+v", c)
+	if p := sent(); p.Answer != "always" || p.Text != "2" {
+		t.Fatalf("2 answers from the list: %+v", p)
 	}
+	reask()
 	// The card leaves with the ask, and y and 1 answer nothing then.
 	m.envs[0].state.Agents[0].Ask, m.envs[0].state.Threads[0].Ask = nil, nil
 	if strings.Contains(ansi.Strip(m.View().Content), "asks to run") {
 		t.Fatal("card should be gone")
 	}
-	n := len(f.calls)
+	n = len(f.calls)
 	press(m, "y")
 	press(m, "1")
 	for _, c := range f.calls[n:] {
@@ -1863,5 +1888,30 @@ func TestStageAfterGrowth(t *testing.T) {
 	run(m2.(*Model), cmd)
 	if len(widths) == 0 || widths[len(widths)-1] != m.deskWidth() {
 		t.Fatalf("eg at 121 beside a new stage: widths %v", widths)
+	}
+}
+
+// Beside a pulled pane eg's column is narrow: the card wraps the command
+// and keeps every answer whole rather than cutting them off.
+func TestPermissionCardWrapsWhenNarrow(t *testing.T) {
+	st := mixedState()
+	ask := &proto.Ask{Kind: "permission", Tool: "Bash", Input: "npm install --save-dev @types/three three-orbitcontrols && npm test"}
+	st.Agents[0].Ask, st.Agents[0].Activity, st.Agents[0].Attention = ask, model.ActivityWaiting, model.AttentionWaiting
+	m, _ := testModel(st)
+	m.selectID("a1")
+	press(m, "esc")
+	m.width = 32
+	lines := m.askLines(m.width)
+	text := ansi.Strip(strings.Join(lines, "\n"))
+	t.Logf("\n%s", text)
+	for _, want := range []string{"asks to run Bash", "@types/three", "orbitcontrols && npm test", "1 allow", "2 always", "3 deny"} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("narrow card lost %q:\n%s", want, text)
+		}
+	}
+	for _, l := range lines {
+		if ansi.StringWidth(l) > m.width {
+			t.Fatalf("line wider than the column: %q", ansi.Strip(l))
+		}
 	}
 }

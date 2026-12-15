@@ -352,6 +352,10 @@ type MoveParams struct {
 type SendParams struct {
 	AgentRef
 	Text string `json:"text"`
+	// Answer answers an open permission ask: allow, always, or deny, typed
+	// as the key Claude and Codex both take for it, with no Enter. Text is
+	// what a supervisor that predates it sends instead.
+	Answer string `json:"answer,omitempty"`
 }
 
 type PeekParams struct {

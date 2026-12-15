@@ -76,7 +76,7 @@ func TestHeartbeatIsOnlyATime(t *testing.T) {
 	}
 	now := time.Now().Truncate(time.Second)
 	svc.now = func() time.Time { return now }
-	_ = svc.Report(ctx, proto.ReportParams{Window: "fix/agent", Thread: v.ID, Event: "PermissionRequest", Tool: "Bash", ToolInput: "go test", At: now.Add(-time.Minute)})
+	_ = svc.Report(ctx, proto.ReportParams{Window: "fix/agent", Thread: v.ID, Event: "UserPromptSubmit", At: now.Add(-time.Minute)})
 	before, _ := svc.Agent("main/fix/agent")
 	history := func() int {
 		events, perr := svc.History(ctx, "main/fix/agent", 100)

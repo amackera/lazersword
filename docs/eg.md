@@ -182,8 +182,12 @@ six seconds.
 
 While the selected agent has an ask open, a card sits above the footer. A
 permission ask shows the tool, its argument, and the answers: `1` allow,
-`2` allow always, `3` deny, or `y` and `n`, each sent to the pane with
-`agent.send`. Any other ask (a question with options, a dialog) is one line
+`2` allow always, `3` deny, or `y` and `n`. It wraps in a narrow column.
+`agent.send` with an `answer` types the key Claude and Codex both take
+(`1`, `2`, Escape) with no Enter, and the ask is over at once: the agent
+is working, or interrupted on a deny, and the keys are the list's again.
+An ask answered in the pane ends with the agent's next tool, its
+`PostToolUse`. Any other ask (a question with options, a dialog) is one line
 with its message and "enter to answer in the pane"; Enter pulls the pane
 onto the desk with the keys, and the card clears with the agent's next
 report.
