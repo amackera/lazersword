@@ -124,6 +124,8 @@ splits over eg's buffers; slice A is the frame.
 - **Window operations respect the desk.** Kill, thread settle, and thread archive kill the
   pane, never the desk window. Rename sets `@eg_name` and the window
   takes the name on release. Move refuses until the agent is released.
+  A settle from eg moves the cursor to the next open thread; once the
+  host answers, the desk follows it and the keys are in eg's pane.
 
 ### Borders carry state
 
