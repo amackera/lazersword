@@ -394,7 +394,7 @@ func (m *Model) actions() []Action {
 			switch {
 			case m.inPanel:
 				return false, "already in the panel"
-			case !m.panelShown():
+			case !m.panelUp():
 				return false, "no panel"
 			case m.panelCount() == 0:
 				return false, "nothing in the panel to select"

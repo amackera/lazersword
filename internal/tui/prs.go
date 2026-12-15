@@ -12,6 +12,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/nornscode/egdir/internal/proto"
@@ -33,7 +34,7 @@ type prMsg struct {
 // maybePRs reads the panel's thread's pull requests when its reading is
 // older than a minute.
 func (m *Model) maybePRs() tea.Cmd {
-	if !m.panelShown() {
+	if !m.panelUp() {
 		return nil
 	}
 	e, th := m.panelThread()
@@ -134,9 +135,9 @@ func prStateText(pr proto.PRStatus) string {
 	return addSt.Render("open")
 }
 
-// prMark is the strip's word on the thread's pull requests: ✗ when a
+// prState is the strip's word on the thread's pull requests: ✗ when a
 // check failed, ● while one runs, ✓ when all passed, else their count.
-func prMark(prs []proto.PRStatus) string {
+func prState(prs []proto.PRStatus) (string, lipgloss.Style) {
 	failed, pending, passed := 0, 0, 0
 	for _, pr := range prs {
 		if pr.State != "open" {
@@ -148,11 +149,11 @@ func prMark(prs []proto.PRStatus) string {
 	}
 	switch {
 	case failed > 0:
-		return delSt.Render("✗")
+		return "✗", delSt
 	case pending > 0:
-		return keySt.UnsetBold().Render("●")
+		return "●", keySt.UnsetBold()
 	case passed > 0:
-		return addSt.Render("✓")
+		return "✓", addSt
 	}
-	return dim.Render(fmt.Sprint(len(prs)))
+	return fmt.Sprint(len(prs)), dim
 }

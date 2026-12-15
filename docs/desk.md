@@ -657,11 +657,15 @@ list by place is gone, and `[tmux] sidebar` is read and ignored.
   it: pulls and releases swap the stage, so it never moves.
 - eg keeps the one cursor: `l` or `→` moves it into the panel, `j` and
   `k` within it, `h` or `←` back. The desk follows it there as in the
-  list. The panel starts folded to a 4-column strip, a mark and a count
-  for its diff, its pull requests (↗ over ✗, ●, ✓, or their count),
-  agents, shells, and services; `|` opens it and folds it again, remembered;
-  `l` opens a folded one. It does not open when
-  the window cannot hold the list, a stage of 40, and the panel.
+  list. The panel starts folded: no pane, and a mark and a count for its
+  diff, its pull requests (↗ and ✗, ●, ✓, or their count), agents by
+  state, shells, and services on the window's top border, at the right
+  end over the stage, with a ‹ where it opens. tmux draws text only on a
+  horizontal border, so the window's `pane-border-status` is `top` while
+  it shows, which costs the top row of panes a line; opening the panel or
+  quitting unsets it. `|` opens it and folds it again, remembered; `l`
+  opens a folded one. It does not open when the window cannot hold the
+  list, a stage of 40, and the panel, and the marks stay on the border.
 - The drawer is the selected thread's shell, live, and nothing else.
   Folded there is no pane. `_` opens it, remembered: a pane of 10 rows
   under the lowest pane of the stage's column, eg's (`@eg_panel`), running

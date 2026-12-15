@@ -260,6 +260,26 @@ func (s Server) OpenPanel(ctx context.Context, window, shellCommand string, widt
 	return pane, err
 }
 
+// stripFormat draws @eg_strip at the right end of the top border of the
+// pane at a window's top right.
+const stripFormat = "#{?#{&&:#{pane_at_top},#{pane_at_right}},#[align=right]#{@eg_strip},}"
+
+// BorderStrip turns on the top border of pane's window and shows text, in
+// tmux style markup, at its right end over the top-right pane; with text
+// empty it unsets those, giving the window the border it had.
+func (s Server) BorderStrip(ctx context.Context, pane, text string) error {
+	if text == "" {
+		_, err := s.run(ctx, "set-option", "-wu", "-t", pane, "pane-border-status", ";",
+			"set-option", "-wu", "-t", pane, "pane-border-format", ";",
+			"set-option", "-wu", "-t", pane, "@eg_strip")
+		return err
+	}
+	_, err := s.run(ctx, "set-option", "-w", "-t", pane, "@eg_strip", text, ";",
+		"set-option", "-w", "-t", pane, "pane-border-format", stripFormat, ";",
+		"set-option", "-w", "-t", pane, "pane-border-status", "top")
+	return err
+}
+
 // OpenDrawer opens a pane height rows high under stage, running
 // shellCommand, and marks it eg's as the panel is (@eg_panel), so the desk
 // never counts it. Panes pulled beside the stage later split the stage's
