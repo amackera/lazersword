@@ -331,12 +331,26 @@ func (s *Service) lastOnDesk(ctx context.Context, desk, pane string) bool {
 }
 
 // vacate closes a pane on desk: an agent killed there, a box's attach, a
-// diff. The last one beside eg becomes the stage instead, in place.
+// diff. The last one beside eg becomes the stage instead, in place. When the
+// keys were in it they go back to eg, so a thread settled from inside its
+// agent does not leave the person on a blank stage.
 func (s *Service) vacate(ctx context.Context, desk, pane string) error {
-	if !s.lastOnDesk(ctx, desk, pane) {
-		return s.local.KillPane(ctx, pane)
+	active, _ := s.local.Display(ctx, pane, "#{pane_active}")
+	var err error
+	if s.lastOnDesk(ctx, desk, pane) {
+		err = s.restage(ctx, pane)
+	} else {
+		err = s.local.KillPane(ctx, pane)
 	}
-	return s.restage(ctx, pane)
+	if err == nil && active == "1" {
+		panes, _ := s.local.WindowPanes(ctx, desk)
+		for _, p := range panes {
+			if p.IsDesk {
+				_ = s.local.SelectPane(ctx, p.PaneID)
+			}
+		}
+	}
+	return err
 }
 
 // makeRoom turns the following pane r names into the stage, in its place

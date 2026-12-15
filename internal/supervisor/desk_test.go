@@ -620,11 +620,17 @@ func TestStageComesBackAndGoesWithEg(t *testing.T) {
 	}
 
 	ember := agentNamed(t, svc, "other/ember")
-	pull(ember.ID)
+	if _, perr := svc.DeskPull(ctx, proto.DeskParams{AgentRef: proto.AgentRef{Agent: ember.ID}, Client: client, Select: true}); perr != nil {
+		t.Fatal(perr)
+	}
 	if _, perr := svc.Kill(ctx, ember.ID); perr != nil {
 		t.Fatal(perr)
 	}
 	back("after a kill")
+	// The keys were in the killed agent: they go back to eg, not the stage.
+	if active, _ := srv.Display(ctx, client.Overview, "#{pane_id}"); active != client.Pane {
+		t.Fatalf("after a kill the keys are in %s, not eg's %s", active, client.Pane)
+	}
 	svc.Reconcile(ctx)
 	if a := agentNamed(t, svc, "other/ember"); a.Lifecycle != model.LifecycleGone {
 		t.Fatalf("killed on the desk: %+v", a)
