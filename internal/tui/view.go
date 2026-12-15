@@ -19,32 +19,23 @@ import (
 // that last (a host unreachable), red while there is an error, amber while
 // only warnings; and the keys that
 // matter for the selected row. A fresh flash is a toast over the foot of the
-// list. The header is what needs you, and is not there when nothing does;
-// an ask card sits above the footer while the selected agent has one open.
+// list. A filter that is on says so in the footer. There is no header:
+// the list starts on the first line. An ask card sits above the footer while the selected agent has one open.
 
 func (m *Model) flashing() bool { return m.flash != "" && time.Since(m.flashAt) < 6*time.Second }
 
-func (m *Model) showHeader() bool { return m.headerText() != "" }
-
 func (m *Model) showFooter() bool { return true }
-
-func (m *Model) bodyTop() int {
-	if m.showHeader() {
-		return 2 // the header and a blank line under it
-	}
-	return 0
-}
 
 // bodyHeight is what the list and panel get once the lines that exist are taken.
 func (m *Model) bodyHeight() int {
-	h := m.height - m.bodyTop() - len(m.askLines(m.width)) - len(m.questionLines(m.width))
+	h := m.height - len(m.askLines(m.width)) - len(m.questionLines(m.width))
 	if m.showFooter() {
 		h -= 2 // the footer and a blank line above it
 	}
 	return max(0, h)
 }
 
-func (m *Model) inBody(y int) bool { return y >= m.bodyTop() && y < m.bodyTop()+m.bodyHeight() }
+func (m *Model) inBody(y int) bool { return y >= 0 && y < m.bodyHeight() }
 
 func (m *Model) View() tea.View {
 	v := tea.NewView("")
@@ -54,9 +45,6 @@ func (m *Model) View() tea.View {
 		return v
 	}
 	var parts []string
-	if m.showHeader() {
-		parts = append(parts, m.viewHeader(), "")
-	}
 	if h := m.bodyHeight(); h > 0 {
 		switch m.mode {
 		case modeHelp:
@@ -86,36 +74,11 @@ func (m *Model) View() tea.View {
 	case m.mode == modePalette:
 		if cur := m.input.Cursor(); cur != nil {
 			cur.X++
-			cur.Y = m.bodyTop()
+			cur.Y = 0
 			v.Cursor = cur
 		}
 	}
 	return v
-}
-
-// headerText is what needs you, "1 needs you", and the filter a person
-// set; "" when there is none of it. No counts of agents or windows, no
-// review count (the rows say review), no clock: the column is read a
-// hundred times a day.
-func (m *Model) headerText() string {
-	var parts []string
-	switch n := m.attentionCount(); {
-	case n == 1:
-		parts = append(parts, attnSt.Render(m.tracker()+"1 needs you"))
-	case n > 1:
-		parts = append(parts, attnSt.Render(fmt.Sprintf("%s%d need you", m.tracker(), n)))
-	}
-	if m.attentionOnly {
-		parts = append(parts, dim.Render("only what needs you"))
-	}
-	if m.filter != "" {
-		parts = append(parts, dim.Render("/"+m.filter))
-	}
-	return strings.Join(parts, dim.Render(" · "))
-}
-
-func (m *Model) viewHeader() string {
-	return ansi.Truncate(" "+m.headerText(), m.width, "…")
 }
 
 // viewMain is the list: eg's pane holds nothing else. What an agent is
@@ -517,24 +480,34 @@ func (m *Model) viewFooter() string {
 	if m.pendingKey != "" {
 		return ansi.Truncate(m.viewPending(), m.width, "…")
 	}
-	// Only the unread errors and warnings; the keys are left to help.
-	n := m.unread + len(m.warnings())
-	if n == 0 {
+	// The unread errors and warnings, then the filter that is on; the
+	// keys are left to help.
+	var parts []string
+	if n := m.unread + len(m.warnings()); n > 0 {
+		// One notice for both: red while an error is unread, amber while
+		// only warnings last, named for what it holds.
+		st, word := errSt, "error"
+		switch {
+		case m.unread == 0:
+			st, word = attnSt, "warning"
+		case m.unread < n:
+			word = "notice"
+		}
+		if n > 1 {
+			word += "s"
+		}
+		parts = append(parts, st.Bold(true).Render("!")+" "+st.Render(fmt.Sprintf("%d %s", n, word)))
+	}
+	if m.attentionOnly {
+		parts = append(parts, dim.Render("only what needs you"))
+	}
+	if m.filter != "" {
+		parts = append(parts, dim.Render("/"+m.filter))
+	}
+	if len(parts) == 0 {
 		return ""
 	}
-	// One notice for both: red while an error is unread, amber while
-	// only warnings last, named for what it holds.
-	st, word := errSt, "error"
-	switch {
-	case m.unread == 0:
-		st, word = attnSt, "warning"
-	case m.unread < n:
-		word = "notice"
-	}
-	if n > 1 {
-		word += "s"
-	}
-	return " " + st.Bold(true).Render("!") + " " + st.Render(fmt.Sprintf("%d %s", n, word))
+	return ansi.Truncate(" "+strings.Join(parts, dim.Render(" · ")), m.width, "…")
 }
 
 // viewPending is the footer while a key waits for its second: the prefix,

@@ -142,7 +142,7 @@ splits over eg's buffers; slice A is the frame.
   well, cheap to leave, because nothing is stalled. It never interrupts.
   `r` cycles it, pulling the thread's agent and opening its diff beside
   it.
-- `eg attention` and the header count both, separately.
+- `eg attention` and the needs you group both, separately.
 
 ### Threads carry the work's state
 
@@ -221,8 +221,8 @@ the TUI's own child.
 Less is more. The column is read a hundred times a day, so it carries
 only what changes what you do next:
 
-- The header is what needs you, "1 needs you", and
-  nothing when nothing does. No agent and window counts, no clock.
+- No header: the needs you group is the count. No agent and window
+  counts, no clock.
 - A host is one word, shown only when there are two hosts. No hostname,
   no count.
 - The glyph carries working and idle; a word appears only for waiting,
@@ -679,8 +679,6 @@ list by place is gone, and `[tmux] sidebar` is read and ignored.
   or a kill on the desk gives it its height back, and eg does the same
   when the window changes size. eg has no prompt line: a line for an
   agent is typed in its own pane.
-- The header's count of what needs you wears a ◉, which pings, rings
-  going out and back for about a second, when that count grows.
 - Not yet: a thread's title in its own words, a workspace's own services
   and tunnels (the list by place has them).
 

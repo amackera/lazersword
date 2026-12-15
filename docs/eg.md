@@ -156,9 +156,8 @@ folder. Archived threads are not shown.
 The column is read a hundred times a day, so it carries only what changes
 what you do next:
 
-- The header is what needs you, "1 needs you", and is not
-  there when nothing does: no agent or window counts, no clock. A filter
-  adds itself to it while it is on.
+- There is no header: the list starts on the first line, and the needs
+  you group is the count. A filter says so in the footer while it is on.
 - A card is the thread's workspace, its state and age, its name, its
   branch with the lines it moved against main, and a mark per window. A
   waiting thread says what it waits on.
