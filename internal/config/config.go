@@ -113,6 +113,7 @@ type Defaults struct {
 	OpenRemote string `toml:"open_remote"` // command that opens a directory on a box; {host} and {dir} are replaced (default: VS Code over ssh)
 	Postgres   string `toml:"postgres"`    // a postgres:// URL a workspace without Docker creates its databases on; empty means run a container
 	Pager      string `toml:"pager"`       // reads a thread's diff on stdin in its desk pane; empty means delta when installed, else less -R
+	Editor     string `toml:"editor"`      // opens a thread's file (e in the TUI) on the file's host, in its repository; {file} is replaced, else the file goes last (default: $VISUAL, else $EDITOR, else vi)
 }
 
 // Ports is where workspace and thread services listen. One counter per
@@ -141,7 +142,7 @@ var Actions = []string{
 	"desk.pull", "desk.release", "desk.clear",
 	"shell.new", "agent.resume", "workspace.new", "workspace.start", "workspace.stop", "workspace.rm", "thread.new", "thread.launch", "thread.resume", "thread.shell", "thread.settle", "thread.archive", "thread.rename", "thread.pr",
 	"service.tunnel",
-	"thread.review", "thread.diff", "thread.comment", "thread.hold",
+	"thread.review", "thread.diff", "thread.files", "thread.comment", "thread.hold",
 	"window.close", "window.rename", "window.move_up", "window.move_down",
 	"view.filter", "view.column", "view.panel", "view.drawer", "panel.enter", "panel.leave", "view.attention", "view.messages", "view.refresh",
 	"palette.open", "help.toggle", "app.quit", "host.toggle", "host.power", "open.dir",
@@ -155,7 +156,7 @@ func DefaultKeys() map[string][]string {
 		"nav.page_down": {"ctrl+d", "pgdown"}, "nav.page_up": {"ctrl+u", "pgup"},
 		"agent.enter": {"enter"}, "agent.focus": {}, "agent.last": {}, "agent.next_attention": {"n"},
 		"agent.interrupt": {}, "agent.ack": {}, "desk.pull": {}, "desk.release": {},
-		"thread.review": {"r"}, "thread.diff": {"d"}, "thread.comment": {}, "thread.hold": {}, "thread.settle": {"x"}, "thread.archive": {}, "thread.rename": {},
+		"thread.review": {"r"}, "thread.diff": {"d"}, "thread.files": {"e"}, "thread.comment": {}, "thread.hold": {}, "thread.settle": {"x"}, "thread.archive": {}, "thread.rename": {},
 		"shell.new": {}, "agent.resume": {}, "workspace.new": {}, "thread.new": {"t"}, "thread.launch": {},
 		"window.close": {}, "thread.shell": {"s"}, "window.rename": {}, "window.move_up": {}, "window.move_down": {},
 		"view.filter": {"/"}, "view.column": {}, "view.panel": {"|"}, "view.drawer": {"_"}, "panel.enter": {"l", "right"}, "panel.leave": {"h", "left"}, "view.attention": {}, "view.messages": {"!", "m"}, "view.refresh": {},

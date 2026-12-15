@@ -100,7 +100,9 @@ ssh attach), `n` pulls the next agent that needs a person, `x` settles the
 selected thread after a y (on a settled one, archives it), `s` opens the thread's shell (a second one is `shell.new` in the palette), and `eg desk pull|release AGENT`
 and `eg desk clear` do the same from a shell; `r` pulls the next thread in
 review with its diff in a pane beside it, and `eg desk diff THREAD` opens
-one. A pulled pane keeps its id and
+one; `e` lists the thread's files, the ones its agents touched last first,
+then the rest of its diff (`eg thread files THREAD` prints them), and opens
+the one picked in a fresh editor in a popup, in its worktree, until it quits. A pulled pane keeps its id and
 its hooks and shows under its workspace in `eg ls` and `egdir status`; its
 own window comes back on release, so address it by name, never by window
 index, while it is away. It starts its supervisor on demand; `egdir
