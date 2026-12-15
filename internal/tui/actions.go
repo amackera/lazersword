@@ -230,6 +230,9 @@ func (m *Model) actions() []Action {
 		{"thread.diff", "The thread's diff in a pane on the desk, since you last reviewed it, through the pager", func(m *Model) (bool, string) {
 			return m.diffable(m.reviewThread())
 		}, func(m *Model) tea.Cmd { return m.openDiff(m.reviewThread()) }},
+		{"thread.files", "Open a file of the thread: the ones its agents touched, the last on top, then the rest of its diff; it opens in your editor in a popup, in its worktree, and quitting it comes back here", func(m *Model) (bool, string) {
+			return m.filesable(m.reviewThread())
+		}, func(m *Model) tea.Cmd { return m.listFiles(m.reviewThread()) }},
 		{"thread.comment", "Comment on the thread's diff: [file:line] text goes to its agent, and marks the diff reviewed", func(m *Model) (bool, string) {
 			if m.reviewThread() == nil {
 				return false, "no thread selected"

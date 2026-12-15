@@ -188,6 +188,7 @@ type Model struct {
 	popup              func(client proto.ClientInfo, lines []string) error   // help over the whole window; nil draws it in eg's pane
 	windowWidth        func(client proto.ClientInfo) int                     // the client's width, the popup's bound; nil is eg's own
 	modal              func(client proto.ClientInfo, kind, dir string) error // the palette and long-line popup; nil draws in eg's pane
+	editor             func(client proto.ClientInfo, argv []string) error    // e's editor in a popup; nil runs it in eg's terminal
 	popupDir           string                                                // set while one opens or is open
 	pendingThread      string                                                // a thread just asked for; its row is selected when it appears
 	arriving           *arrival                                              // a thread just opened or resumed whose agent the desk waits for (follow.go)
@@ -304,6 +305,7 @@ func Run(cfg config.Config, envs []Host) error {
 	m.resizePane = resizeTmux(cfg.Tmux.SocketName)
 	m.popup = popupTmux(cfg.Tmux.SocketName)
 	m.modal = modalTmux(cfg.Tmux.SocketName)
+	m.editor = editorTmux(cfg.Tmux.SocketName)
 	m.windowWidth = windowWidthTmux(cfg.Tmux.SocketName)
 	m.saveHostOff = cfg.SetHostOff
 	for i, e := range envs {
@@ -1493,6 +1495,11 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case statMsg:
 		m.gotStat(msg)
+		return m, nil
+	case filesMsg:
+		return m, m.gotFiles(msg)
+	case editDone:
+		m.editClosed(msg)
 		return m, nil
 	case prMsg:
 		m.gotPRs(msg)

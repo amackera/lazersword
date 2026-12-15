@@ -548,6 +548,27 @@ type ThreadDiffResult struct {
 	Text string `json:"text"`
 }
 
+// ThreadFilesResult is what thread.files lists: the files of a thread a
+// person may want to open, the ones its agents touched last first, then the
+// rest of its diff against main by when they last changed. Paths are
+// relative to the thread's directory, so the first element is the
+// repository; Dir is that directory on the thread's host.
+type ThreadFilesResult struct {
+	Dir   string       `json:"dir"`
+	Files []ThreadFile `json:"files,omitempty"`
+}
+
+// ThreadFile is one file of a thread. Status is git's letter against main
+// (M, A, ...) or "" when the file is unchanged; Touch is what an agent last
+// did to it (edit, write, read) or "" when no agent's recent turns name it.
+type ThreadFile struct {
+	Repo   string    `json:"repo"`
+	Path   string    `json:"path"`
+	Status string    `json:"status,omitempty"`
+	Touch  string    `json:"touch,omitempty"`
+	At     time.Time `json:"at,omitempty"`
+}
+
 // DeskDiffParams opens a thread's diff in a pane on the caller's desk,
 // through [defaults] pager.
 type DeskDiffParams struct {

@@ -327,6 +327,7 @@ palette by its id, where `[keys]` in eg.toml can bind it.
 | `n`            | next thread that needs you, then next window outside a thread; inside tmux its pane comes onto the desk; threads in review are `r`'s |
 | `r`            | next thread in review: inside tmux its agent comes onto the desk and its diff opens beside it |
 | `d`            | the thread's diff in a pane on the desk, since you last reviewed it; `thread.comment` and `thread.hold` are in the palette |
+| `e`            | the thread's files, the ones its agents touched last on top, then the rest of its diff; the one picked opens in your editor (`[defaults] editor`, else `$VISUAL`/`$EDITOR`) in a popup, in its worktree, on its host; quit it and you are back |
 | `x`            | settle the thread, after a y that names it: its windows close and its services stop, its worktrees stay; on a settled thread, archive it: its worktrees go, its branch stays |
 | `1` `2` `3`, `y` `n` | answer an open permission ask (shown above the footer); `y` and `n` only while one is open |
 | `tab`, `z`     | fold or unfold this level: the host, workspace, or thread under the cursor (on a window, what holds it) |
