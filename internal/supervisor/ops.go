@@ -58,6 +58,13 @@ func (s *Service) Report(ctx context.Context, p proto.ReportParams) *proto.Error
 		if a != nil && p.At.After(a.HeartbeatAt) {
 			a.HeartbeatAt = p.At
 		}
+		if a != nil && a.Observation.Activity == model.ActivityWaiting && a.Observation.Tool != "" && p.At.After(a.Observation.At) {
+			// A tool finished after the agent asked to run one: the ask was
+			// answered, in the pane as like as not, and the agent works on.
+			// Nothing else says so until its turn ends.
+			a.Apply(model.Observation{Activity: model.ActivityWorking, Source: model.SourceHook, At: p.At, Event: p.Event})
+			s.save(ctx, a)
+		}
 		return nil
 	}
 	if a == nil {
@@ -352,6 +359,9 @@ func (s *Service) Move(ctx context.Context, p proto.MoveParams) (proto.AgentView
 
 // Send types a line into the agent.
 func (s *Service) Send(ctx context.Context, p proto.SendParams) *proto.Error {
+	if p.Answer != "" {
+		return s.answer(ctx, p.Agent, p.Answer)
+	}
 	if strings.TrimSpace(p.Text) == "" {
 		return &proto.Error{Code: proto.ErrBadRequest, Message: "nothing to send"}
 	}
@@ -368,6 +378,53 @@ func (s *Service) Send(ctx context.Context, p proto.SendParams) *proto.Error {
 	}
 	if err := server.SendText(ctx, pane, p.Text); err != nil {
 		return &proto.Error{Code: proto.ErrTmux, Message: err.Error()}
+	}
+	return nil
+}
+
+// answerKeys are the keys that answer a permission ask in Claude Code and
+// Codex alike: the first option allows, the second allows from now on, and
+// Escape declines. A digit picks its option at once, so no Enter follows;
+// one would land in the composer and submit whatever is there.
+var answerKeys = map[string]string{"allow": "1", "always": "2", "deny": "Escape"}
+
+// answer answers the agent's open permission ask, and the ask is over: an
+// allow leaves it working, a deny interrupted, until it reports again.
+func (s *Service) answer(ctx context.Context, ref, answer string) *proto.Error {
+	key, ok := answerKeys[answer]
+	if !ok {
+		return &proto.Error{Code: proto.ErrBadRequest, Message: fmt.Sprintf("an answer is allow, always, or deny, not %q", answer)}
+	}
+	s.mu.Lock()
+	a, perr := s.resolve(ref)
+	if perr != nil {
+		s.mu.Unlock()
+		return perr
+	}
+	server, pane, perr := s.liveTarget(a)
+	if perr == nil && (a.Observation.Activity != model.ActivityWaiting || a.Observation.Tool == "") {
+		perr = &proto.Error{Code: proto.ErrUnavailable, Message: a.Name + " is not asking to run anything"}
+	}
+	name, wsID := a.Name, a.WorkspaceID
+	s.mu.Unlock()
+	if perr != nil {
+		return perr
+	}
+	if err := server.SendKeys(ctx, pane, key); err != nil {
+		return &proto.Error{Code: proto.ErrTmux, Message: err.Error()}
+	}
+	now := s.now()
+	s.record(ctx, store.EventRecord{AgentID: a.ID, WorkspaceID: wsID, Window: name, Kind: "answer", Source: model.SourceEg, At: now, ReceivedAt: now, Message: answer})
+	activity := model.ActivityWorking
+	if answer == "deny" {
+		activity = model.ActivityInterrupted
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if cur, ok := s.agents[a.ID]; ok {
+		cur.AckAt = now
+		cur.Apply(model.Observation{Activity: activity, Source: model.SourceEg, At: now, Event: "answer"})
+		s.save(ctx, cur)
 	}
 	return nil
 }

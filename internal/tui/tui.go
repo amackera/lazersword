@@ -988,18 +988,27 @@ func deriveName(text string) string {
 	return strings.Join(words, "-")
 }
 
-// answerKey answers an open permission ask on the target: the digits as
-// Claude numbers its options, y and n for the first and last.
+// answerKey answers an open permission ask on the target: 1 allows, 2
+// allows always, 3 declines, and y and n are the first and the last. The
+// card goes at once, so the next key is the list's again.
 func (m *Model) answerKey(k string) (tea.Cmd, bool) {
 	a := m.target()
 	if a == nil || a.Ask == nil || a.Ask.Kind != "permission" {
 		return nil, false
 	}
-	ans := map[string]string{"1": "1", "2": "2", "3": "3", "y": "1", "n": "3"}[k]
-	if ans == "" {
+	answer := map[string]string{"1": "allow", "2": "always", "3": "deny", "y": "allow", "n": "deny"}[k]
+	if answer == "" {
 		return nil, false
 	}
-	return m.call(m.env(), "agent.send", proto.SendParams{AgentRef: proto.AgentRef{Agent: a.ID}, Text: ans}, nil, "answered "+a.Name), true
+	// Text is what a supervisor that predates Answer types instead.
+	text := map[string]string{"allow": "1", "always": "2", "deny": "3"}[answer]
+	a.Ask = nil
+	for i := range m.env().state.Threads {
+		if th := &m.env().state.Threads[i]; th.ID == a.ThreadID && a.ThreadID != "" {
+			th.Ask = nil
+		}
+	}
+	return m.call(m.env(), "agent.send", proto.SendParams{AgentRef: proto.AgentRef{Agent: a.ID}, Text: text, Answer: answer}, nil, "answered "+a.Name), true
 }
 
 // enter is Enter on a row: fold a heading, attach to a shell or to an agent
