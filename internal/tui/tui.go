@@ -143,12 +143,18 @@ type Model struct {
 	// the cursor while it is in there; each thread's distance from main.
 	panelPane, panelFile, panelLast string
 	panelOpening, panelOff, inPanel bool
-	panelSel                        int
-	stats                           map[string]statEntry
-	statPending                     map[string]bool
-	prs                             map[string]prEntry // each thread's pull requests, as GitHub said (prs.go)
-	prPending                       map[string]bool
-	openPanel                       func(pane, command string, width int) (string, error)
+	// panelEnter puts the cursor in the panel once its pane opens.
+	panelEnter bool
+	// stripPane is eg's pane while the folded panel's marks are on its
+	// window's top border; stripLast is what they say.
+	stripPane, stripLast string
+	borderStrip          func(pane, text string) error
+	panelSel             int
+	stats                map[string]statEntry
+	statPending          map[string]bool
+	prs                  map[string]prEntry // each thread's pull requests, as GitHub said (prs.go)
+	prPending            map[string]bool
+	openPanel            func(pane, command string, width int) (string, error)
 	// The drawer's live shell (drawershell.go): its pane, the shell it
 	// shows as "host/agent id", and the viewer it attaches to; drawerUp
 	// says the drawer is open.
@@ -295,6 +301,7 @@ func Run(cfg config.Config, envs []Host) error {
 	m.panelOff = !p.PanelOpen
 	m.drawerUp = p.DrawerOpen
 	m.openPanel = openPanelTmux(cfg.Tmux.SocketName)
+	m.borderStrip = borderStripTmux(cfg.Tmux.SocketName)
 	m.openShell = openShellTmux(cfg.Tmux.SocketName)
 	m.respawnPane = respawnTmux(cfg.Tmux.SocketName)
 	m.selectPane = selectPaneTmux(cfg.Tmux.SocketName)
@@ -317,6 +324,7 @@ func Run(cfg config.Config, envs []Host) error {
 	}
 	_, err := tea.NewProgram(m).Run()
 	m.closePanel()
+	m.hideStrip()
 	m.closeDrawer()
 	m.closeTunnels()
 	for _, r := range m.remoteDesk {
@@ -1498,7 +1506,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width, m.height = msg.Width, msg.Height
 		m.input.SetWidth(max(10, m.width-6))
 		var panel tea.Cmd
-		if pane, resize, width := m.panelPane, m.resizePane, m.panelW(); pane != "" && resize != nil {
+		if pane, resize, width := m.panelPane, m.resizePane, panelWidth; pane != "" && resize != nil {
 			panel = func() tea.Msg { _ = resize(pane, width); return nil }
 		}
 		return m, tea.Batch(m.keepDeskWidth(), panel, m.refitDrawer(), m.ensureSides())
