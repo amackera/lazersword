@@ -221,7 +221,7 @@ the TUI's own child.
 Less is more. The column is read a hundred times a day, so it carries
 only what changes what you do next:
 
-- The header is what needs you, "1 needs you · 1 to review", and
+- The header is what needs you, "1 needs you", and
   nothing when nothing does. No agent and window counts, no clock.
 - A host is one word, shown only when there are two hosts. No hostname,
   no count.

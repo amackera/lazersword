@@ -156,7 +156,7 @@ folder. Archived threads are not shown.
 The column is read a hundred times a day, so it carries only what changes
 what you do next:
 
-- The header is what needs you, "1 needs you · 1 to review", and is not
+- The header is what needs you, "1 needs you", and is not
   there when nothing does: no agent or window counts, no clock. A filter
   adds itself to it while it is on.
 - A card is the thread's workspace, its state and age, its name, its

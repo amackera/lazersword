@@ -1153,12 +1153,12 @@ func reviewState() proto.State {
 	return st
 }
 
-// Review is its own queue: counted apart in the header, skipped by n,
+// Review is its own queue: left out of the header's count, skipped by n,
 // cycled by r, and shown on the thread's row.
 func TestReviewQueueKeys(t *testing.T) {
 	m, f := testModel(reviewState())
 	v := ansi.Strip(m.View().Content)
-	if !strings.Contains(v, "1 needs you · 1 to review") {
+	if !strings.Contains(v, "1 needs you") || strings.Contains(v, "to review") {
 		t.Fatalf("header:\n%s", v)
 	}
 	if !strings.Contains(v, "» ") || !strings.Contains(v, "review") {
