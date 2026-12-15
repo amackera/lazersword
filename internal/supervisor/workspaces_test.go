@@ -614,8 +614,8 @@ func TestRepoName(t *testing.T) {
 		"https://github.com/nornscode/lazersword.git": "lazersword",
 		"https://github.com/nornscode/lazersword":     "lazersword",
 		"git@github.com:nornscode/lazersword.git":     "lazersword",
-		"/tmp/remotes/alpha.git":                 "alpha",
-		"/tmp/remotes/alpha.git/":                "alpha",
+		"/tmp/remotes/alpha.git":                      "alpha",
+		"/tmp/remotes/alpha.git/":                     "alpha",
 	}
 	for in, want := range cases {
 		if got := repoName(in); got != want {

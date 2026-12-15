@@ -2560,7 +2560,7 @@ func (m *Model) envRowsUnfolded(e *env) []row {
 
 // debugf appends to $LZR_DEBUG when set.
 func debugf(format string, args ...any) {
-	path := os.Getenv("LZR_DEBUG")
+	path := config.Getenv("DEBUG")
 	if path == "" {
 		return
 	}

@@ -12,7 +12,7 @@ lazersword is one Linux box that hosts coding agents, and `lzr`, the harness tha
 ## The CLI
 
 ```
-lazersword status                       windows: name, state, thread, dir, idle time, bell, last hook event
+lazersword status                  windows: name, state, thread, dir, idle time, bell, last hook event
                                    state: working, waiting (asked something), idle, done, failed (the turn died);
                                    shell when no agent runs
                                    thread: the one whose directory holds the window's cwd, or -
@@ -20,26 +20,26 @@ lazersword status                       windows: name, state, thread, dir, idle 
                                    a running service of a workspace (a component of its lazersword.json with run,
                                    listening under one of its panes) follows the windows as WORKSPACE/COMPONENT:
                                    state running or ready, its checkout, and the port in the last column
-lazersword threads                      threads: name, workspace, branch, open, settled, or archived, dir;
+lazersword threads                 threads: name, workspace, branch, open, settled, or archived, dir;
                                    the supervisor's records plus each workspace folder's threads/,
                                    ~/work folders included whether or not their session is open
-lazersword tail <window> [lines]        what a window shows now
-lazersword send <window> <text...>      type into a window and press Enter
+lazersword tail <window> [lines]   what a window shows now
+lazersword send <window> <text...> type into a window and press Enter
                                    <window> may be WORKSPACE:WINDOW (a managed workspace) or SESSION:WINDOW
 lazersword new <name> [git-url] [-- claude args]
                                    clone or init ~/projects/<name>, open its window running claude
-lazersword resume <name> [uuid]         open <name>'s window running claude --continue, or --resume <uuid>
-lazersword sessions <name>              Claude session uuids for a repository, newest first
+lazersword resume <name> [uuid]    open <name>'s window running claude --continue, or --resume <uuid>
+lazersword sessions <name>         Claude session uuids for a repository, newest first
 lazersword workspace capture --from PATH --to PATH [--include FILE]
                                    copy dirty source into a new local Git checkout
 lazersword workspace export --from PATH --to PATH [--include FILE] [--thread NAME]
                                    export a captured checkout and changes since capture;
                                    --thread adds the thread's branch and its patch against main
-lazersword workspace <command> ...      the managed-workspace runtime: list, create, start, stop,
+lazersword workspace <command> ... the managed-workspace runtime: list, create, start, stop,
                                    claude, windows, tail, send, logs, destroy (workspace --help)
-lazersword apply                        pull ~/.lazersword and re-run its installer (idempotent, never kills tmux)
-lazersword doctor                       check tmux, claude, gh, docker, hooks
-lazersword llms                         this page
+lazersword apply                   pull ~/.lazersword and re-run its installer (idempotent, never kills tmux)
+lazersword doctor                  check tmux, claude, gh, docker, hooks
+lazersword llms                    this page
 ```
 
 Everything the CLI does is plain tmux underneath; `tmux list-windows -t main`, `capture-pane`, and `send-keys` work the same. Use the CLI when it exists for the job, so the conventions hold.

@@ -1,5 +1,5 @@
 # source this from ~/.zshrc
-LAZERSWORD_HOST=${LAZERSWORD_HOST:-lazersword}   # ~/.ssh/config Host, written by bin/lazersword-create
+LAZERSWORD_HOST=${LAZERSWORD_HOST:-${EGDIR_HOST:-lazersword}}   # ~/.ssh/config Host, written by bin/lazersword-create
 
 # Attach to the box's tmux (creating it if needed). mosh survives sleep and roaming.
 lazersword() {

@@ -25,6 +25,20 @@ except Exception:
     s = {}
 hooks = s.setdefault("hooks", {})
 changed = False
+for ev in list(hooks):
+    # the hook's name before lazersword: drop it so an event does not report twice
+    entries = hooks[ev] if isinstance(hooks[ev], list) else []
+    kept = []
+    for e in entries:
+        inner = [h for h in e.get("hooks", []) if "egdir-notify" not in h.get("command", "")]
+        if len(inner) != len(e.get("hooks", [])):
+            changed = True
+            if not inner:
+                continue
+            e["hooks"] = inner
+        kept.append(e)
+    if isinstance(hooks[ev], list):
+        hooks[ev] = kept
 for ev in %s:
     entries = hooks.setdefault(ev, [])
     if not any("lazersword-notify" in h.get("command", "") for e in entries for h in e.get("hooks", [])):

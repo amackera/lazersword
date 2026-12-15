@@ -103,6 +103,10 @@ func main() {
 }
 
 func run(args []string) error {
+	legacyName()
+	for _, note := range migrateFromEgdir() {
+		fmt.Fprintln(os.Stderr, "lzr:", note)
+	}
 	cfg, err := config.Load()
 	if err != nil {
 		return err
@@ -313,9 +317,9 @@ func cmdStop(cfg config.Config) error {
 // entry; a user@host value reaches an unconfigured box. $LZR_ENV, the old
 // name, still works with a warning.
 func cliHost(cfg config.Config) (config.NamedHost, error) {
-	want := os.Getenv("LZR_HOST")
+	want := config.Getenv("HOST")
 	if want == "" {
-		if want = os.Getenv("LZR_ENV"); want != "" {
+		if want = config.Getenv("ENV"); want != "" {
 			fmt.Fprintln(os.Stderr, "lzr: $LZR_ENV is now $LZR_HOST")
 		}
 	}
@@ -426,7 +430,7 @@ func runDaemon(cfg config.Config) error {
 // LZR_TMUX=no skips both.
 func insideRightTmux(cfg config.Config) error {
 	name := cfg.Tmux.SocketName
-	if _, local := cfg.LocalHost(); name == "" || !local || os.Getenv("LZR_TMUX") == "no" {
+	if _, local := cfg.LocalHost(); name == "" || !local || config.Getenv("TMUX") == "no" {
 		return nil
 	}
 	if t := os.Getenv("TMUX"); t != "" {

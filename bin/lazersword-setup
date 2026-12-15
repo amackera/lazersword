@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; source .env; set +a
 LAZERSWORD_USER=${LAZERSWORD_USER:-$USER}
-target=${1:-${LAZERSWORD_HOST:-lazersword}}   # an ~/.ssh/config Host, written by lazersword-create, or user@host
+target=${1:-${LAZERSWORD_HOST:-${EGDIR_HOST:-lazersword}}}   # an ~/.ssh/config Host, written by lazersword-create, or user@host
 
 echo "waiting for ssh to $target..."
 until ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new "$target" true 2>/dev/null; do sleep 5; done

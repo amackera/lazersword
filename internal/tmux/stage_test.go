@@ -87,7 +87,7 @@ func TestDeskBorder(t *testing.T) {
 		stage:  "",
 		drawer: "#[align=right]" + DrawerHint,
 		agent:  "t/claude",
-		lzr:     "lzr#[default]",
+		lzr:    "lzr#[default]",
 	} {
 		got, err := s.Display(ctx, pane, DeskBorder)
 		if err != nil {

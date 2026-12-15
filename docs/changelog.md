@@ -3,6 +3,10 @@
 What a person using lzr would notice, one entry per week, newest first.
 The week of 2026-11-02 had no changes to lzr and has no entry.
 
+## Week of 2026-12-14
+
+- egdir is lazersword, and `eg` is `lzr`. Config is `~/.config/lazersword/lzr.toml` and state `~/.local/state/lazersword`; the first run moves the old ones and leaves links. `eg`, `egdir`, and `$EG_*` keep working for now.
+
 ## Week of 2026-11-16
 
 - The list is threads by state, and nothing else. There are fewer keys.

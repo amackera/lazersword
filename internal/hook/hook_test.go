@@ -101,3 +101,36 @@ func TestInstallRude(t *testing.T) {
 		t.Fatal("the user's init.ts was changed")
 	}
 }
+
+// A machine set up before the rename has the hook under its old name: it is
+// replaced, beside a hook of the user's in the same entry, and the old
+// binary's name points at the new one for agents still running.
+func TestInstallReplacesTheEgdirHook(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	settings := filepath.Join(home, ".claude", "settings.json")
+	_ = os.MkdirAll(filepath.Dir(settings), 0o755)
+	_ = os.WriteFile(settings, []byte(`{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"egdir-notify"},{"type":"command","command":"my-own-hook"}]}],"SessionEnd":[{"hooks":[{"type":"command","command":"egdir-notify"}]}]}}`), 0o600)
+	legacy := filepath.Join(home, ".local", "bin", "egdir-notify")
+	_ = os.MkdirAll(filepath.Dir(legacy), 0o755)
+	_ = os.WriteFile(legacy, []byte("#!/bin/sh\n"), 0o755)
+	if _, err := Install(); err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Hooks map[string][]any `json:"hooks"`
+	}
+	b, _ := os.ReadFile(settings)
+	_ = json.Unmarshal(b, &got)
+	for ev, entries := range got.Hooks {
+		if hasHook(entries, "egdir-notify") || !hasHook(entries, "lazersword-notify") {
+			t.Fatalf("%s: %v", ev, entries)
+		}
+	}
+	if !hasHook(got.Hooks["Stop"], "my-own-hook") {
+		t.Fatalf("the user's hook is gone: %v", got.Hooks["Stop"])
+	}
+	if target, err := os.Readlink(legacy); err != nil || filepath.Base(target) != "lazersword-notify" {
+		t.Fatalf("old name: %q %v", target, err)
+	}
+}

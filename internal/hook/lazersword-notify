@@ -49,6 +49,11 @@ import subprocess
 import sys
 import time
 
+
+def env(name, default=None):
+    """$LAZERSWORD_<name>, or $EGDIR_<name>, its name before lazersword (a window opened before the rename)."""
+    return os.environ.get("LAZERSWORD_" + name) or os.environ.get("EGDIR_" + name) or default
+
 STATES = {"SessionStart": "idle", "UserPromptSubmit": "working", "PermissionRequest": "waiting",
           "Stop": "idle", "StopFailure": "failed", "SessionEnd": "done"}
 HEARTBEAT = "PostToolUse"
@@ -74,8 +79,8 @@ def pane_format(fmt):
 
 
 def window_name():
-    if os.environ.get("LAZERSWORD_WINDOW"):
-        return os.environ["LAZERSWORD_WINDOW"]
+    if env("WINDOW"):
+        return env("WINDOW")
     return pane_format("#W")
 
 
@@ -83,8 +88,8 @@ def workspace_name():
     """The workspace the pane is in: $LAZERSWORD_WORKSPACE inside a managed one, else the tmux
     session, since a host workspace is a folder with a session of its name. A pane pulled
     onto lzr's desk is in lzr's session for now; its home (@eg_home) is its workspace."""
-    if os.environ.get("LAZERSWORD_WORKSPACE"):
-        return os.environ["LAZERSWORD_WORKSPACE"]
+    if env("WORKSPACE"):
+        return env("WORKSPACE")
     if not (os.environ.get("TMUX") or os.environ.get("TMUX_PANE")):
         return ""
     return pane_format("#{?#{@eg_home},#{@eg_home},#{session_name}}")
@@ -93,7 +98,7 @@ def workspace_name():
 def under_eg():
     """Whether lzr started this agent: it sets $LAZERSWORD_WINDOW, a managed workspace sets
     $LAZERSWORD_WORKSPACE, and on the box (~/.lazersword) every tmux window is lazersword's."""
-    if os.environ.get("LAZERSWORD_WINDOW") or os.environ.get("LAZERSWORD_WORKSPACE"):
+    if env("WINDOW") or env("WORKSPACE"):
         return True
     return bool(os.environ.get("TMUX")) and (Path.home() / ".lazersword").is_dir()
 
@@ -304,7 +309,7 @@ def record(events, window, event, hook, child):
             "event": event, "session_id": hook.get("session_id"), "cwd": hook.get("cwd"),
             "message": message, "title": hook.get("title"),
             "notification_type": hook.get("notification_type"), "state": state,
-            "tmux_socket": tmux_socket(), "thread": os.environ.get("LAZERSWORD_THREAD") or None,
+            "tmux_socket": tmux_socket(), "thread": env("THREAD") or None,
             "workspace": workspace_name() or None,
             "subagents": running(children), "subagents_failed": len(children) - running(children), "shells": shells,
             "children": children}
@@ -354,7 +359,7 @@ def main():
     if child and hook.get("agent_type") == "":
         return  # Claude Code's own helper (prompt suggestions): no SubagentStart, no transcript
     window = window_name()
-    events = Path(os.environ.get("LAZERSWORD_STATE", str(Path.home() / ".local/state/lazersword"))) / "events"
+    events = Path(env("STATE", str(Path.home() / ".local/state/lazersword"))) / "events"
     if event == HEARTBEAT:
         beat(events, window)  # a child's tool call too: its agent is alive
         if child or not window or last_state(events, window) != "waiting":

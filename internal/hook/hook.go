@@ -17,6 +17,10 @@ import (
 //go:embed lazersword-notify
 var Script []byte
 
+// LegacyScript is the hook's name before lazersword (egdir's), dropped from hook
+// settings when the hook is installed.
+const LegacyScript = "egdir-notify"
+
 // Rude is the rude extension that reports a rude session's state through
 // lazersword-notify, installed as ~/.rude/lazersword.ts.
 //
@@ -127,6 +131,15 @@ func InstallRude() ([]string, error) {
 	}
 	initPath := filepath.Join(dir, "init.ts")
 	old, err := os.ReadFile(initPath)
+	if err == nil && bytes.Contains(old, []byte("/.rude/egdir.ts")) {
+		// Loaded under the old name: load this one instead.
+		old = bytes.ReplaceAll(old, []byte("/.rude/egdir.ts"), []byte("/.rude/lazersword.ts"))
+		if err := os.WriteFile(initPath, old, 0o644); err != nil {
+			return changed, err
+		}
+		_ = os.Remove(filepath.Join(dir, "egdir.ts"))
+		changed = append(changed, initPath)
+	}
 	switch {
 	case err == nil && bytes.Contains(old, []byte("lazersword.ts")):
 	case errors.Is(err, os.ErrNotExist) || (err == nil && emptyInit(old)):
@@ -164,6 +177,14 @@ func installClaude() ([]string, error) {
 		}
 		changed = append(changed, bin)
 	}
+	// A Claude started before the rename still runs the hook by its old name
+	// until it restarts: keep that name pointing at this one.
+	legacy := filepath.Join(home, ".local", "bin", LegacyScript)
+	if fi, err := os.Lstat(legacy); err == nil && fi.Mode()&os.ModeSymlink == 0 {
+		if err := os.Remove(legacy); err == nil {
+			_ = os.Symlink(bin, legacy)
+		}
+	}
 	settingsPath := filepath.Join(home, ".claude", "settings.json")
 	merged, err := mergeHooks(settingsPath, Events)
 	if err != nil {
@@ -190,6 +211,17 @@ func mergeHooks(path string, events []string) (bool, error) {
 		hooks = map[string]any{}
 	}
 	merged := false
+	for ev, v := range hooks {
+		// The hook's name before lazersword: drop it so an event does not report twice.
+		if entries, dropped := dropHook(v, LegacyScript); dropped {
+			if len(entries) == 0 {
+				delete(hooks, ev)
+			} else {
+				hooks[ev] = entries
+			}
+			merged = true
+		}
+	}
 	for _, ev := range events {
 		entries, _ := hooks[ev].([]any)
 		if hasHook(entries, "lazersword-notify") {
@@ -211,6 +243,37 @@ func mergeHooks(path string, events []string) (bool, error) {
 		return false, err
 	}
 	return true, nil
+}
+
+// dropHook removes the handlers that run command from a hooks.json event's
+// entries, and the entries left with none, and says whether it removed any.
+func dropHook(v any, command string) ([]any, bool) {
+	entries, _ := v.([]any)
+	var kept []any
+	dropped := false
+	for _, e := range entries {
+		m, ok := e.(map[string]any)
+		inner, _ := m["hooks"].([]any)
+		if !ok || inner == nil {
+			kept = append(kept, e)
+			continue
+		}
+		var left []any
+		for _, h := range inner {
+			hm, _ := h.(map[string]any)
+			if c, _ := hm["command"].(string); c == command || filepath.Base(c) == command {
+				dropped = true
+				continue
+			}
+			left = append(left, h)
+		}
+		if len(left) == 0 {
+			continue
+		}
+		m["hooks"] = left
+		kept = append(kept, m)
+	}
+	return kept, dropped
 }
 
 func hasHook(entries []any, command string) bool {

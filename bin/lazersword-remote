@@ -16,6 +16,11 @@ import tarfile
 import tempfile
 import uuid
 
+
+def env(name, default=None):
+    """$LAZERSWORD_<name>, or $EGDIR_<name>, its name before lazersword (a window opened before the rename)."""
+    return os.environ.get("LAZERSWORD_" + name) or os.environ.get("EGDIR_" + name) or default
+
 REPO = Path(__file__).resolve().parents[1]
 REMOTE_ROOT = ".local/share/lazersword-prototype"
 RUNTIME = f"python3 ~/{REMOTE_ROOT}/box/runtime.py "
@@ -23,7 +28,7 @@ INSTALL_FILES = ["box/runtime.py", "box/workspace.py", "box/lazersword-notify", 
                  "tests/host_smoke.py"]
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-parser.add_argument("--host", default=os.environ.get("LAZERSWORD_HOST"), help="user@host (or LAZERSWORD_HOST)")
+parser.add_argument("--host", default=env("HOST"), help="user@host (or LAZERSWORD_HOST)")
 sub = parser.add_subparsers(dest="command", required=True)
 p = sub.add_parser("install", help="copy the runtime to the host and build recipe images")
 p.add_argument("--build", action="append", default=[], metavar="RECIPE")

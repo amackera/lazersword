@@ -1,5 +1,12 @@
 # lazersword
 
+```
+ ▄▄▄       ▄▄▄▄▄  ▄▄▄▄▄
+ ███       ▀▀███  ███▀█   ════════════════════════▶
+ ███▄▄▄▄  ▄██▀▀▀  ███▀▄   coding agents · your iron · one terminal
+ ▀▀▀▀▀▀▀  ▀▀▀▀▀▀  ▀▀▀ ▀
+```
+
 Coding agents on machines you own, from a terminal. lazersword is tmux and a Go harness called `lzr`. It runs on your laptop, and it can also drive agents on a Linux box that stays on when the laptop closes.
 
 A **host** is a machine. A **workspace** is a folder on it holding a stack of repositories, with a tmux session of its name. A **thread** is one piece of work: a branch across those repositories, its agents, and its windows. ([GLOSSARY.md](GLOSSARY.md))
@@ -33,6 +40,10 @@ session = "main"
 ```
 
 The laptop's `lzr` then shows both hosts in one list. [examples/lzr.toml](examples/lzr.toml) has every setting.
+
+## Upgrading from egdir
+
+lazersword was egdir, and `lzr` was `eg`. The first `lzr` run moves `~/.config/egdir` (with `eg.toml` as `lzr.toml`) and `~/.local/state/egdir` to their new names and leaves a link at each old path; `$EG_*` still works where `$LZR_*` is unset. On a box, `egdir apply` once more does the same, swaps `eg-daemon` for `lzr-daemon` without touching tmux, and keeps `eg`, `egdir`, and `egdir-notify` as links to the new names. Upgrade the box before the laptop. Rebuild on a laptop with the `go build` above, and `ln -s lzr ~/.local/bin/eg` if your fingers want it.
 
 Tests: `go vet ./... && go test ./...` and `python3 -m unittest discover -s tests -v`.
 

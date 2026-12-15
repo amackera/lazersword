@@ -548,7 +548,8 @@ func (s *Service) removeHookFiles(a *model.Agent, session string) {
 // pollContainerHookFiles reads the same files inside a managed workspace.
 func (s *Service) pollContainerHookFiles(ctx context.Context, w *model.Workspace) {
 	out, err := tmux.ExecRunner{}.Run(ctx, []string{"docker", "exec", "-u", "workspace", w.Container, "sh", "-c",
-		"cat /home/workspace/.local/state/lazersword/events/*.json /home/workspace/.local/state/lazersword/events/*.beat 2>/dev/null; true"})
+		// The egdir directory is where a hook from before the rename writes, until its agent restarts.
+		"cat /home/workspace/.local/state/egdir/events/*.json /home/workspace/.local/state/egdir/events/*.beat /home/workspace/.local/state/lazersword/events/*.json /home/workspace/.local/state/lazersword/events/*.beat 2>/dev/null; true"})
 	if err != nil {
 		return
 	}

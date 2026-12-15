@@ -1,6 +1,35 @@
 #!/usr/bin/env bash
 # Runs on the box as the user, from the ~/.lazersword checkout. Idempotent; never restarts tmux.
 set -euo pipefail
+
+# egdir became lazersword, and its CLI eg became lzr. A box set up under the old names moves
+# them once, leaving a link at each old path so agents started before still report.
+if [ -e ~/.config/systemd/user/eg-daemon.service ] || pgrep -f "$HOME/.local/bin/eg daemon" >/dev/null 2>&1; then
+  # eg's supervisor holds the database; stop it before its state moves. lzr-daemon replaces it below.
+  systemctl --user disable --now eg-daemon.service >/dev/null 2>&1 || true
+  rm -f ~/.config/systemd/user/eg-daemon.service
+  pkill -f "$HOME/.local/bin/eg daemon" 2>/dev/null || true
+fi
+migrate() { # OLD NEW: move a real directory and link OLD to it
+  if [ -d "$1" ] && [ ! -L "$1" ] && [ ! -e "$2" ]; then
+    mkdir -p "$(dirname "$2")" && mv "$1" "$2" && ln -s "$2" "$1" && echo "moved $1 to $2"
+  fi
+}
+migrate ~/.egdir ~/.lazersword
+migrate ~/.config/egdir ~/.config/lazersword
+migrate ~/.local/state/egdir ~/.local/state/lazersword
+for f in db db-wal db-shm log; do
+  if [ -e ~/.local/state/lazersword/eg.$f ] && [ ! -e ~/.local/state/lazersword/lzr.$f ]; then
+    mv ~/.local/state/lazersword/eg.$f ~/.local/state/lazersword/lzr.$f
+  fi
+done
+rm -f ~/.local/state/lazersword/eg.sock ~/.local/state/lazersword/eg.sock.lock
+if [ -f ~/.config/lazersword/eg.toml ] && [ ! -e ~/.config/lazersword/lzr.toml ]; then
+  sed -e 's#/eg\.\(sock\|db\|log\)#/lzr.\1#g' -e 's#/egdir/#/lazersword/#g' ~/.config/lazersword/eg.toml > ~/.config/lazersword/lzr.toml
+  mv ~/.config/lazersword/eg.toml ~/.config/lazersword/eg.toml.bak
+fi
+[ -f ~/.bashrc ] && sed -i 's#config/egdir/env#config/lazersword/env#g' ~/.bashrc
+
 ROOT=~/.lazersword
 source ~/.config/lazersword/env 2>/dev/null || true
 export PATH="$HOME/.local/bin:$PATH"
@@ -39,9 +68,14 @@ fi
 # The CLI, live from the checkout, with its man page and the agent guide
 ln -sfn "$ROOT/box/lazersword" ~/.local/bin/lazersword
 install -m 755 "$ROOT/box/lazersword-notify" ~/.local/bin/lazersword-notify
+# The old names, where this box had them, still work: agents started before the rename run
+# egdir-notify until they restart, and hands used to egdir keep typing it.
+[ -e ~/.local/bin/egdir-notify ] && ln -sfn lazersword-notify ~/.local/bin/egdir-notify
+[ -e ~/.local/bin/egdir ] && ln -sfn "$ROOT/box/lazersword" ~/.local/bin/egdir
 # lzr, the agent harness (supervisor, CLI, TUI). Built from this checkout when Go is here.
 if command -v go >/dev/null 2>&1; then
   (cd "$ROOT" && go build -o ~/.local/bin/lzr ./cmd/lzr) || echo "warning: lzr did not build" >&2
+  [ -e ~/.local/bin/eg ] && ln -sfn lzr ~/.local/bin/eg   # eg, its name before, where the box had it
   # Codex and rude, where they are used, report their state through hooks lzr installs
   # (Codex's pre-trusted, so a Codex launched with a brief does not stop to ask).
   if [ -d "${CODEX_HOME:-$HOME/.codex}" ] || [ -d ~/.rude ]; then
@@ -73,6 +107,11 @@ managed_block() { # file source start end
     { echo "$start"; cat "$source"; echo "$end"; } >> "$file"
   fi
 }
+
+# Blocks written under the old name become this one's, so they are replaced rather than repeated.
+for f in ~/.claude/CLAUDE.md ~/.codex/AGENTS.md ~/.tmux.conf; do
+  [ -f "$f" ] && sed -i -e 's/^<!-- egdir:\(start\|end\) -->$/<!-- lazersword:\1 -->/' -e 's/^# egdir:\(start\|end\)$/# lazersword:\1/' "$f"
+done
 
 # Every Claude session on the box reads ~/.claude/CLAUDE.md; keep the lazersword section current.
 managed_block ~/.claude/CLAUDE.md "$ROOT/AGENTS.md" '<!-- lazersword:start -->' '<!-- lazersword:end -->'
@@ -113,10 +152,16 @@ else
 fi
 
 # A tmux server that outlives every login. Enable, start if stopped, never restart.
+# Under the old name the unit was egdir-tmux.service: it is disabled, never stopped (that would
+# kill the server), and lazersword's starts the server from the next boot.
+if [ -e ~/.config/systemd/user/egdir-tmux.service ]; then
+  systemctl --user disable egdir-tmux.service >/dev/null 2>&1 || true
+  systemctl --user is-active egdir-tmux.service >/dev/null 2>&1 || rm -f ~/.config/systemd/user/egdir-tmux.service
+fi
 cp "$ROOT/box/lazersword-tmux.service" ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable lazersword-tmux.service >/dev/null
-systemctl --user is-active lazersword-tmux.service >/dev/null || systemctl --user start lazersword-tmux.service
+systemctl --user is-active lazersword-tmux.service >/dev/null || tmux has-session -t main 2>/dev/null || systemctl --user start lazersword-tmux.service
 
 gh auth status >/dev/null 2>&1 || echo "gh is not logged in: run 'gh auth login' here"
 echo "lazersword $(lazersword --version | cut -d' ' -f2) ready. Try: lazersword doctor; lazersword llms"

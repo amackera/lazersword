@@ -49,7 +49,7 @@ const (
 	// that died on an API error where StopFailure is not installed.
 	SourceTranscript Source = "transcript"
 	SourceTmux       Source = "tmux" // inferred from the pane (process gone, window gone)
-	SourceEg         Source = "lzr"   // something lzr did to the agent (interrupt, launch, reset)
+	SourceEg         Source = "lzr"  // something lzr did to the agent (interrupt, launch, reset)
 	SourceNone       Source = ""
 )
 

@@ -14,9 +14,14 @@ import shlex
 import subprocess
 import sys
 
+
+def env(name, default=None):
+    """$LAZERSWORD_<name>, or $EGDIR_<name>, its name before lazersword (a window opened before the rename)."""
+    return os.environ.get("LAZERSWORD_" + name) or os.environ.get("EGDIR_" + name) or default
+
 REPO = Path(__file__).resolve().parents[1]
 REMOTE = str(REPO / "bin/lazersword-remote")
-HOST = os.environ.get("LAZERSWORD_HOST")
+HOST = env("HOST")
 IN_TMUX = bool(os.environ.get("TMUX"))
 HELP = [
     "j/k move   Enter/a attach   p palette   w read window   m message window   t tunnel",

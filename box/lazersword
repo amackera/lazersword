@@ -7,6 +7,7 @@ ROOT=~/.lazersword
 STATE=~/.local/state/lazersword
 CLAUDE_CHECKED=2.1.340 # the Claude Code version lazersword-notify's payloads were checked against (hook.CheckedClaude)
 source ~/.config/lazersword/env 2>/dev/null || true
+[ "$(basename "$0")" = egdir ] && echo "egdir is now lazersword; egdir still works for now" >&2
 
 usage() {
   cat <<USAGE

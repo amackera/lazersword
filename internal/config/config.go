@@ -206,9 +206,17 @@ func Default() Config {
 	}
 }
 
+// Getenv is $LZR_<name>, or $EG_<name>, its name before lazersword.
+func Getenv(name string) string {
+	if v := os.Getenv("LZR_" + name); v != "" {
+		return v
+	}
+	return os.Getenv("EG_" + name)
+}
+
 // Path is where the config lives: $LZR_CONFIG or ~/.config/lazersword/lzr.toml.
 func Path() string {
-	if p := os.Getenv("LZR_CONFIG"); p != "" {
+	if p := Getenv("CONFIG"); p != "" {
 		return p
 	}
 	home, _ := os.UserHomeDir()

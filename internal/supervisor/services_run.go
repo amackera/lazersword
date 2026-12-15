@@ -63,8 +63,23 @@ const (
 var svcMu sync.Mutex
 
 // dbContainer is the name of a host workspace's Postgres container, and of
-// its volume.
-func dbContainer(workspace string) string { return "lazersword-ws-" + workspace + "-db" }
+// its volume. A workspace whose volume was made before the rename keeps its
+// old name, egdir-ws-<name>-db, since that volume holds its databases.
+func dbContainer(workspace string) string {
+	legacy := "egdir-ws-" + workspace + "-db"
+	v, ok := legacyDBs.Load(workspace)
+	if !ok {
+		v = exec.Command("docker", "volume", "inspect", legacy).Run() == nil
+		legacyDBs.Store(workspace, v)
+	}
+	if v.(bool) {
+		return legacy
+	}
+	return "lazersword-ws-" + workspace + "-db"
+}
+
+// legacyDBs caches, per workspace, whether its Postgres volume has the old name.
+var legacyDBs sync.Map
 
 // labelValue is what the workspace's Docker resources carry under
 // dev.lazersword.workspace: distinct from the runtime's record ids, which are

@@ -36,6 +36,7 @@ INCOMING = ROOT / "incoming"
 OUTGOING = ROOT / "outgoing"
 RECIPES = ROOT / "runtime/recipes"
 LABEL = "dev.lazersword.workspace"
+LEGACY_LABEL = "dev.egdir.workspace"  # LABEL before the rename, on resources made then
 MAIN = "main"  # the host workspace at ~/projects; every other tmux session is a host workspace too
 RECIPE = "lazersword.json"  # a host workspace's recipe, at the root of its folder, in the schema of runtime/recipes
 NAME = r"[a-z][a-z0-9-]{0,39}"
@@ -664,7 +665,7 @@ def owner(kind, ref):
     """The workspace id a Docker resource is labelled with, None if it does not exist."""
     command = ["docker", "inspect", "--type", kind] if kind == "container" else ["docker", kind, "inspect"]
     path = ".Config.Labels" if kind == "container" else ".Labels"
-    result = subprocess.run(command + ["--format", "{{index " + path + " \"" + LABEL + "\"}}", ref],
+    result = subprocess.run(command + ["--format", "{{or (index " + path + " \"" + LABEL + "\") (index " + path + " \"" + LEGACY_LABEL + "\")}}", ref],
                             capture_output=True, text=True)
     return result.stdout.strip() if result.returncode == 0 else None
 
@@ -809,7 +810,8 @@ def event_window(stem):
 def recorded_events(record):
     """The hook's event files inside the workspace, by window name."""
     result = subprocess.run(["docker", "exec", "-u", "workspace", record["container"], "sh", "-c",
-                             "grep -H '' " + HOME + "/.local/state/lazersword/events/*.json 2>/dev/null"],
+                             "grep -H '' " + HOME + "/.local/state/egdir/events/*.json "  # a hook from before the rename
+                             + HOME + "/.local/state/lazersword/events/*.json 2>/dev/null"],
                             capture_output=True, text=True)
     events = {}
     for line in result.stdout.splitlines():
