@@ -58,6 +58,20 @@ class NotifyTests(unittest.TestCase):
         self.assertEqual(beat["window"], "orion")
         self.assertNotIn("state", beat)
 
+    def test_a_tool_run_after_a_permission_ask_is_working(self):
+        # Codex sends nothing between an answered PermissionRequest and Stop but PostToolUse.
+        self.hook(hook_event_name="UserPromptSubmit")
+        self.assertEqual(self.hook(hook_event_name="PermissionRequest", tool_name="Bash")["state"], "waiting")
+        body = self.hook(hook_event_name="PostToolUse", tool_name="Bash")
+        self.assertEqual((body["event"], body["state"]), ("PostToolUse", "working"))
+        self.assertTrue((Path(self.temp.name) / ".local/state/egdir/events/orion.beat").exists())
+        # Once working again, it is only a heartbeat.
+        self.assertEqual(self.hook(hook_event_name="PostToolUse", tool_name="Bash"), body)
+        # A subagent's tool call says nothing of the agent's own ask.
+        self.hook(hook_event_name="PermissionRequest", tool_name="Bash")
+        self.assertEqual(self.hook(hook_event_name="PostToolUse", tool_name="Bash", agent_id="a1",
+                                   agent_type="Explore")["state"], "waiting")
+
     def test_a_threads_window_is_one_file_with_its_slash_encoded(self):
         # A thread's window is THREAD/claude: its event and its heartbeat are one file each in
         # the events directory, named with the slash as %2F, and the body keeps the real name.

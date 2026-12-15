@@ -121,6 +121,27 @@ func TestHeartbeatIsOnlyATime(t *testing.T) {
 	}
 }
 
+// A PostToolUse the hook gives a state, as it does after an answered
+// permission ask, is an event: the agent is working again.
+func TestPostToolUseWithAStateIsAnEvent(t *testing.T) {
+	_, svc, st, _ := threadFixture(t)
+	defer st.Close()
+	ctx := context.Background()
+	v, perr := svc.ThreadNew(ctx, proto.ThreadNewParams{Name: "fix", Projects: []string{"demo"}, Profile: "agent"})
+	if perr != nil {
+		t.Fatal(perr)
+	}
+	now := time.Now().Truncate(time.Second)
+	svc.now = func() time.Time { return now }
+	_ = svc.Report(ctx, proto.ReportParams{Window: "fix/agent", Thread: v.ID, Event: "PermissionRequest", Tool: "Bash", ToolInput: "go test", At: now.Add(-time.Minute)})
+	if perr := svc.Report(ctx, proto.ReportParams{Window: "fix/agent", Event: "PostToolUse", State: "working", At: now.Add(-10 * time.Second)}); perr != nil {
+		t.Fatal(perr)
+	}
+	if a, _ := svc.Agent("main/fix/agent"); a.Activity != model.ActivityWorking {
+		t.Fatalf("after the answered ask: %s", a.Activity)
+	}
+}
+
 // A turn that keeps calling tools never trips stuck, however long it runs;
 // when the calls stop, stuck times from the last one. The beats come the
 // way they do in life, through the hook's file.

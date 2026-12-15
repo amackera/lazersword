@@ -52,7 +52,7 @@ func (s *Service) Report(ctx context.Context, p proto.ReportParams) *proto.Error
 			break
 		}
 	}
-	if p.Event == model.HeartbeatEvent {
+	if p.Event == model.HeartbeatEvent && p.State == "" {
 		// Only the time: no event row, no state, no attention, nothing published or forwarded.
 		// A beat for a window not seen yet is still in its file on the next poll.
 		if a != nil && p.At.After(a.HeartbeatAt) {
