@@ -406,9 +406,9 @@ func TestOneThreadRendersItsGroup(t *testing.T) {
 	m := mixedModel()
 	m.selectID("a3")
 	lines := view(m)
-	// The header is what needs you and nothing else.
-	if strings.TrimSpace(lines[0]) != "◉ 1 needs you" {
-		t.Fatalf("header: %q", lines[0])
+	// There is no header: the list starts on the first line.
+	if l := strings.TrimSpace(lines[0]); !strings.HasPrefix(l, "Needs you") {
+		t.Fatalf("first line: %q", lines[0])
 	}
 	// A closed thread is not shown, and its windows are outside any thread.
 	m.envs[0].state.Threads[0].ArchivedAt = time.Now()
@@ -789,16 +789,13 @@ func TestRowsSayNothingWithoutEvidence(t *testing.T) {
 
 func TestEmptyThenGrowsThenEmptyAgain(t *testing.T) {
 	m, _ := testModel(proto.State{})
-	if m.showHeader() {
-		t.Fatal("no header before the first row")
-	}
 	m.Update(stateMsg{0, mixedState()})
-	if !m.showHeader() || len(m.rows) == 0 {
-		t.Fatal("the first row brings the header")
+	if len(m.rows) == 0 {
+		t.Fatal("no rows")
 	}
 	m.Update(stateMsg{0, proto.State{}})
-	if len(m.rows) != 0 || m.showHeader() {
-		t.Fatalf("the last row leaving takes the header: rows %d", len(m.rows))
+	if len(m.rows) != 0 {
+		t.Fatalf("the last row leaving: rows %d", len(m.rows))
 	}
 	m.flash = ""
 	if lines := view(m); strings.TrimSpace(strings.Join(lines[:len(lines)-1], "")) != "" {
@@ -1107,8 +1104,8 @@ func reviewState() proto.State {
 func TestReviewQueueKeys(t *testing.T) {
 	m, f := testModel(reviewState())
 	v := ansi.Strip(m.View().Content)
-	if !strings.Contains(v, "1 needs you") || strings.Contains(v, "to review") {
-		t.Fatalf("header:\n%s", v)
+	if strings.Contains(v, "need you") || strings.Contains(v, "to review") {
+		t.Fatalf("no count of what needs you or of review:\n%s", v)
 	}
 	if !strings.Contains(v, "» ") || !strings.Contains(v, "review") {
 		t.Fatalf("the thread's row says review:\n%s", v)
@@ -1396,14 +1393,14 @@ func TestNewShellAsksNothing(t *testing.T) {
 	}
 }
 
-// The header is what needs you and nothing when nothing does.
+// There is no header, so the list starts on the first line.
 func TestHeaderAndHostRowSayOnlyWhatMatters(t *testing.T) {
 	st := mixedState()
 	st.Agents[3].Activity, st.Agents[3].Attention = model.ActivityIdle, model.AttentionNone
 	m, _ := testModel(st)
 	lines := view(m)
 	if l := strings.TrimSpace(lines[0]); !strings.HasPrefix(l, "Working") {
-		t.Fatalf("with nothing needing you there is no header: %q", lines[0])
+		t.Fatalf("the list starts on the first line: %q", lines[0])
 	}
 }
 
@@ -1837,5 +1834,15 @@ func TestStageAfterGrowth(t *testing.T) {
 	run(m2.(*Model), cmd)
 	if len(widths) == 0 || widths[len(widths)-1] != m.deskWidth() {
 		t.Fatalf("eg at 121 beside a new stage: widths %v", widths)
+	}
+}
+
+// A filter that is on says so in the footer.
+func TestFooterSaysTheFilter(t *testing.T) {
+	m, _ := testModel(mixedState())
+	m.flash = ""
+	m.attentionOnly, m.filter = true, "orion"
+	if f := ansi.Strip(m.viewFooter()); !strings.Contains(f, "only what needs you") || !strings.Contains(f, "/orion") {
+		t.Fatalf("footer: %q", f)
 	}
 }
