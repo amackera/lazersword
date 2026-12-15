@@ -484,7 +484,7 @@ sent to an agent: only the step called first message is.
 
 `workspace.new` makes a workspace in two steps: its name, then its repositories, git
 URLs to clone and paths of checkouts to link in, space separated (Enter
-alone leaves it empty); its folder is `<[paths] work>/<name>`, and `eg
+alone starts it with one fresh repository of its name); its folder is `<[paths] work>/<name>`, and `eg
 workspace new --dir` picks another. `t` starts with a required prompt. Enter advances to the workspace
 (the selected card's first; one alone is not asked), then a single model
 picker showing each configured agent profile and its models, default first.
