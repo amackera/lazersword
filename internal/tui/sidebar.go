@@ -63,6 +63,24 @@ func (m *Model) toggleSettled() tea.Cmd {
 	return nil
 }
 
+// settledGap is where the settled group starts in the rows and how many
+// blank lines push it to the bottom of a list h lines tall, so it sits
+// below the space the other groups leave. With no settled group, or rows
+// that do not fit, there is no gap.
+func (m *Model) settledGap(h int) (at, gap int) {
+	at = -1
+	for i, r := range m.rows {
+		if r.group == groupSettled {
+			at = i
+			break
+		}
+	}
+	if at < 0 || m.scroll() > 0 || len(m.rows) >= h {
+		return -1, 0
+	}
+	return at, h - len(m.rows)
+}
+
 // stateRows is every host's open threads in the three groups.
 func (m *Model) stateRows(q string) []row {
 	type unit struct {

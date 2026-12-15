@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
@@ -280,5 +281,28 @@ func TestStopKeepsDiffWhileReread(t *testing.T) {
 	}
 	if d := m.cardDiff(e, &e.state.Threads[0]); !strings.Contains(d, "+12") {
 		t.Fatalf("card diff %q", d)
+	}
+}
+
+// The settled group sits at the bottom of the list, below the space the
+// other groups leave, and a click on its heading still opens it.
+func TestSettledAtBottom(t *testing.T) {
+	st := mixedState()
+	st.Threads = append(st.Threads,
+		proto.ThreadView{Thread: model.Thread{ID: "th2", WorkspaceID: "main", Name: "old", CreatedAt: time.Now().Add(-time.Hour), SettledAt: time.Now()}, Workspace: "main", Activity: model.ActivityDone})
+	m, _ := testModel(st)
+	m.opened = nil
+	m.rebuild()
+	h := m.bodyHeight()
+	lines := strings.Split(m.viewList(m.listWidth(), h), "\n")
+	if got := ansi.Strip(lines[h-1]); !strings.Contains(got, "Settled") {
+		t.Fatalf("the last line is %q, not the settled heading", got)
+	}
+	if got := ansi.Strip(lines[len(m.rows)]); strings.TrimSpace(got) != "" {
+		t.Fatalf("the line after the other groups is %q, not blank", got)
+	}
+	m.click(tea.Mouse{Button: tea.MouseLeft, Y: h - 1})
+	if !m.settledOpen() {
+		t.Fatal("a click on the settled heading did not open it")
 	}
 }

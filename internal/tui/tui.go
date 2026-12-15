@@ -2010,6 +2010,12 @@ func (m *Model) click(mo tea.Mouse) (tea.Model, tea.Cmd) {
 	}
 	m.inPanel = false
 	row := mo.Y + m.scroll()
+	if at, gap := m.settledGap(m.bodyHeight()); gap > 0 && row >= at {
+		if row < at+gap {
+			return m, nil // the blank space above the settled group
+		}
+		row -= gap
+	}
 	if row >= 0 && row < len(m.rows) && m.rows[row].group == groupSettled {
 		return m, m.toggleSettled()
 	}
