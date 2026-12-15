@@ -60,7 +60,7 @@ both. On the laptop set the box once:
 
 ```
 go build -o ~/.local/bin/eg ./cmd/eg
-mkdir -p ~/.config/egdir && printf '[hosts.box]\nssh = "amackera@10.0.0.143"\nsession = "main"\n' > ~/.config/egdir/eg.toml
+mkdir -p ~/.config/egdir && printf '[hosts.box]\nssh = "you@box.local"\nsession = "main"\n' > ~/.config/egdir/eg.toml
 eg
 ```
 
@@ -327,6 +327,7 @@ palette by its id, where `[keys]` in eg.toml can bind it.
 | `n`            | next thread that needs you, then next window outside a thread; inside tmux its pane comes onto the desk; threads in review are `r`'s |
 | `r`            | next thread in review: inside tmux its agent comes onto the desk and its diff opens beside it |
 | `d`            | the thread's diff in a pane on the desk, since you last reviewed it; `thread.comment` and `thread.hold` are in the palette |
+| `e`            | the thread's files, the ones its agents touched last on top, then the rest of its diff; the one picked opens in your editor (`[defaults] editor`, else `$VISUAL`/`$EDITOR`) in a popup, in its worktree, on its host; quit it and you are back |
 | `x`            | settle the thread, after a y that names it: its windows close and its services stop, its worktrees stay; on a settled thread, archive it: its worktrees go, its branch stays |
 | `1` `2` `3`, `y` `n` | answer an open permission ask (shown above the footer); `y` and `n` only while one is open |
 | `tab`, `z`     | fold or unfold this level: the host, workspace, or thread under the cursor (on a window, what holds it) |
@@ -395,7 +396,7 @@ and the stage takes what eg gives up; the choice is kept in `tui.json`
 beside the socket.
 
 Each pulled pane shows its name and state along its top border
-(`norns  waiting !`), written by the supervisor as the agent reports.
+(`api  waiting !`), written by the supervisor as the agent reports.
 `enter` on a shell or a question puts the keys in the pane; `prefix g`
 brings them back to eg's pane, unzooming first if `f` zoomed.
 
@@ -484,7 +485,7 @@ sent to an agent: only the step called first message is.
 
 `workspace.new` makes a workspace in two steps: its name, then its repositories, git
 URLs to clone and paths of checkouts to link in, space separated (Enter
-alone leaves it empty); its folder is `<[paths] work>/<name>`, and `eg
+alone starts it with one fresh repository of its name); its folder is `<[paths] work>/<name>`, and `eg
 workspace new --dir` picks another. `t` starts with a required prompt. Enter advances to the workspace
 (the selected card's first; one alone is not asked), then a single model
 picker showing each configured agent profile and its models, default first.
@@ -563,7 +564,7 @@ kept as history but never moves an agent backwards. `PostToolUse` is a
 heartbeat, not an event: the hook writes the time to `events/<window>.beat`,
 the supervisor reads it on the same poll, and it counts as a hook event for
 the stuck rule below and nowhere else. It leaves no event row, state,
-attention, line in `eg log`, or notification to Fulla.
+attention, or line in `eg log`.
 
 Subagents (Claude Code's `Agent` tool) are counted, not listed. The hook
 listens to `SubagentStart` and `SubagentStop`, and an event that carries an
@@ -620,12 +621,6 @@ its hash it asks once, as it would have. Launching Codex in a thread also
 appends `[projects."<worktree>"] trust_level = "trusted"` to `config.toml`
 unless the folder has a table already, for the same reason Claude Code's
 trust is written. `egdir apply` runs `eg hooks` where Codex or rude is used.
-
-A hook inside a container has no route to Fulla, so the supervisor forwards
-those workspaces' `waiting` reports to `EGDIR_NOTIFY_URL` itself, with the
-hook's own body shape and the window named `workspace:window`, once per
-event. The URL and secret come from `~/.config/egdir/env`. Main's windows
-are not forwarded twice; their hook already does it.
 
 Process health comes from tmux: `live` when pane 0 runs something other than
 a shell, `shell` when it sits at a shell prompt (a plain terminal window, or

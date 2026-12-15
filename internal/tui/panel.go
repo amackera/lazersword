@@ -7,10 +7,11 @@ package tui
 // it and writes the lines to a file; the pane runs eg panel, which shows
 // the file. eg owns the keys: l or → moves the cursor into the panel, j and
 // k move within it, and the desk follows it there as it does in the list;
-// h or ← comes back. It starts folded to a strip of what it holds, a mark
-// and a count for each part; | opens it and folds it again, remembered; l
-// opens a folded one. It is not opened when the window is too narrow for the list, the
-// stage, and the panel.
+// h or ← comes back. It starts folded: no pane, and what it holds, a mark
+// and a count for each part, on the window's top border over the stage; |
+// opens it and folds it again, remembered; l opens a folded one. When the
+// window is too narrow for the list, the stage, and the panel, the marks
+// stay on the border.
 
 import (
 	"context"
@@ -22,6 +23,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/nornscode/egdir/internal/model"
@@ -29,18 +31,7 @@ import (
 	"github.com/nornscode/egdir/internal/tmux"
 )
 
-const (
-	panelWidth = 36
-	panelStrip = 4 // folded
-)
-
-// panelW is the panel's width, open or folded.
-func (m *Model) panelW() int {
-	if m.panelOff {
-		return panelStrip
-	}
-	return panelWidth
-}
+const panelWidth = 36
 
 // panelEntry is one line of the panel. A line with an agent or an item is
 // one the cursor can rest on.
@@ -74,6 +65,9 @@ type panelOpened struct {
 
 // panelShown says whether the list is by state with the panel up.
 func (m *Model) panelShown() bool { return m.panelPane != "" }
+
+// panelUp says whether the panel shows, open or as marks on the border.
+func (m *Model) panelUp() bool { return m.panelShown() || m.stripPane != "" }
 
 // panelThread is the thread the panel shows: the selected card.
 func (m *Model) panelThread() (*env, *proto.ThreadView) {
@@ -235,14 +229,18 @@ func (m *Model) panelCount() int {
 }
 
 // enterPanel moves the cursor into the panel, onto its first window,
-// opening it when it is folded.
+// opening it when it is folded; the cursor goes in once its pane is up.
 func (m *Model) enterPanel() tea.Cmd {
-	if !m.panelShown() || m.panelCount() == 0 {
+	if !m.panelUp() || m.panelCount() == 0 {
 		return nil
 	}
 	var cmd tea.Cmd
 	if m.panelOff {
 		cmd = m.togglePanel()
+	}
+	if !m.panelShown() {
+		m.panelEnter = true
+		return cmd
 	}
 	m.inPanel, m.panelSel = true, 0
 	return cmd
@@ -267,27 +265,29 @@ func (m *Model) panelText(w int) string {
 	return strings.Join(lines, "\n") + "\n"
 }
 
-// stripText is the folded panel: a mark and a count for each part of the
-// selected thread, the diff's repositories, its agents, shells, and
-// services, under a › that says it opens.
+// stripText is the folded panel, in tmux's style markup for the window's
+// top border: a mark and a count for each part of the selected thread, the
+// diff's lines, its pull requests, its agents by state, shells, and
+// services, and a ‹ at the right edge that says the panel opens there.
 func (m *Model) stripText() string {
-	lines := []string{"", " " + keySt.Render("‹")}
+	var parts []string
 	e, th := m.panelThread()
 	if th != nil {
-		// How far the thread moved, in lines, once read: 0 says nothing yet.
+		// How far the thread moved, in lines, once read.
 		if st := m.stats[statKey(e, th)]; st.ok {
 			n := 0
 			for _, r := range st.repos {
 				n += r.Added + r.Removed
 			}
-			lines = append(lines, "", " "+addSt.Render("±"), " "+dim.Render(shortCount(n)))
+			parts = append(parts, tmuxSt(addSt, "±")+" "+tmuxSt(dim, shortCount(n)))
 		}
 		// Its pull requests, by how their checks stand.
 		if prs := m.prs[statKey(e, th)].prs; len(prs) > 0 {
-			lines = append(lines, "", " "+dim.Render("↗"), " "+prMark(prs))
+			mark, st := prState(prs)
+			parts = append(parts, tmuxSt(dim, "↗")+" "+tmuxSt(st, mark))
 		}
 		// Each agent by its state, so a folded panel still says what it does.
-		var agents []string
+		agents := ""
 		shells, services := 0, 0
 		for i := range e.state.Agents {
 			a := &e.state.Agents[i]
@@ -306,10 +306,10 @@ func (m *Model) stripText() string {
 			if !ok {
 				st = dim
 			}
-			agents = append(agents, " "+st.Render(mark))
+			agents += tmuxSt(st, mark)
 		}
-		if len(agents) > 0 {
-			lines = append(append(lines, "", " "+claudeSt.Render("✳")), agents...)
+		if agents != "" {
+			parts = append(parts, tmuxSt(claudeSt, "✳")+" "+agents)
 		}
 		for _, ws := range e.state.Workspaces {
 			for _, s := range ws.Services {
@@ -318,18 +318,34 @@ func (m *Model) stripText() string {
 				}
 			}
 		}
-		part := func(mark string, n int) {
-			if n > 0 {
-				lines = append(lines, "", " "+mark, " "+dim.Render(fmt.Sprint(n)))
-			}
+		if shells > 0 {
+			parts = append(parts, tmuxSt(dim, "❯")+" "+tmuxSt(dim, fmt.Sprint(shells)))
 		}
-		part(dim.Render("❯"), shells)
-		part(addSt.Render("⇄"), services)
+		if services > 0 {
+			parts = append(parts, tmuxSt(addSt, "⇄")+" "+tmuxSt(dim, fmt.Sprint(services)))
+		}
 	}
-	return strings.Join(lines, "\n") + "\n"
+	parts = append(parts, tmuxSt(keySt, "‹"))
+	return " " + strings.Join(parts, "  ") + " "
 }
 
-// shortCount fits a count in the strip's three columns: 1534 is 1k.
+// tmuxSt is s in st's colour and weight, as tmux's style markup.
+func tmuxSt(st lipgloss.Style, s string) string {
+	s = strings.ReplaceAll(s, "#", "##")
+	attrs := []string{}
+	if r, g, b, a := st.GetForeground().RGBA(); a > 0 {
+		attrs = append(attrs, fmt.Sprintf("fg=#%02x%02x%02x", r>>8, g>>8, b>>8))
+	}
+	if st.GetBold() {
+		attrs = append(attrs, "bold")
+	}
+	if len(attrs) == 0 {
+		return s
+	}
+	return "#[" + strings.Join(attrs, ",") + "]" + s + "#[default]"
+}
+
+// shortCount keeps a count short: 1534 is 1k.
 func shortCount(n int) string {
 	switch {
 	case n < 1000:
@@ -340,18 +356,19 @@ func shortCount(n int) string {
 	return "99k"
 }
 
-// writePanel gives the pane what the panel shows now, when that changed.
+// writePanel gives the pane, or the border, what the panel shows now,
+// when that changed.
 func (m *Model) writePanel() {
+	if m.stripPane != "" && m.borderStrip != nil {
+		if s := m.stripText(); s != m.stripLast {
+			m.stripLast = s
+			_ = m.borderStrip(m.stripPane, s)
+		}
+	}
 	if m.panelPane == "" || m.panelFile == "" {
 		return
 	}
-	s := ""
-	switch {
-	case m.panelOff:
-		s = m.stripText()
-	default:
-		s = m.panelText(panelWidth - 1)
-	}
+	s := m.panelText(panelWidth - 1)
 	if s == m.panelLast {
 		return
 	}
@@ -362,14 +379,16 @@ func (m *Model) writePanel() {
 	}
 }
 
-// ensurePanel opens the panel, open or folded, when the list is by state,
-// eg is on a desk with its stage, and the window has the room.
+// ensurePanel shows the panel when eg is on a desk with its stage: its pane
+// when it is open and the window has the room, its marks on the border
+// otherwise.
 func (m *Model) ensurePanel() tea.Cmd {
 	d := m.deskEnv()
-	if m.panelPane != "" || m.panelOpening || d == nil || d.client.Pane == "" || m.stage == "" || m.openPanel == nil {
+	if m.panelPane != "" || m.panelOpening || d == nil || d.client.Pane == "" || m.stage == "" {
 		return nil
 	}
-	if m.windowWidth != nil && m.windowWidth(d.client) < m.deskWidth()+40+m.panelW() {
+	if m.panelOff || m.openPanel == nil || (m.windowWidth != nil && m.windowWidth(d.client) < m.deskWidth()+40+panelWidth) {
+		m.showStrip(d.client.Pane)
 		return nil
 	}
 	m.panelOpening = true
@@ -378,7 +397,7 @@ func (m *Model) ensurePanel() tea.Cmd {
 	}
 	m.panelLast = ""
 	_ = os.WriteFile(m.panelFile, nil, 0o644)
-	open, pane, file, width := m.openPanel, d.client.Pane, m.panelFile, m.panelW()
+	open, pane, file, width := m.openPanel, d.client.Pane, m.panelFile, panelWidth
 	return func() tea.Msg {
 		self, err := os.Executable()
 		if err != nil {
@@ -396,8 +415,32 @@ func (m *Model) panelOpened(msg panelOpened) tea.Cmd {
 		return nil
 	}
 	m.panelPane = msg.pane
+	m.hideStrip()
+	if m.panelEnter {
+		m.inPanel, m.panelSel, m.panelEnter = true, 0, false
+	}
 	m.writePanel()
 	return m.keepDeskWidth()
+}
+
+// showStrip puts the folded panel's marks on the top border of the window
+// that holds pane, over the pane at its top right: the stage, or one pulled
+// beside it.
+func (m *Model) showStrip(pane string) {
+	if m.stripPane == pane || m.borderStrip == nil {
+		return
+	}
+	m.hideStrip()
+	m.stripPane, m.stripLast = pane, ""
+	m.writePanel()
+}
+
+// hideStrip gives the window its own border back.
+func (m *Model) hideStrip() {
+	if m.stripPane != "" && m.borderStrip != nil {
+		_ = m.borderStrip(m.stripPane, "")
+	}
+	m.stripPane, m.stripLast = "", ""
 }
 
 // closePanel takes the pane away; removing the file ends eg panel.
@@ -411,24 +454,21 @@ func (m *Model) closePanel() {
 	m.panelPane, m.panelLast, m.inPanel = "", "", false
 }
 
-// togglePanel folds or opens the panel, and remembers which.
+// togglePanel folds or opens the panel, and remembers which. Folded, its
+// pane closes and its marks go on the border.
 func (m *Model) togglePanel() tea.Cmd {
 	m.panelOff = !m.panelOff
 	if m.panelOff {
-		m.inPanel = false
+		m.inPanel, m.panelEnter = false, false
 	}
 	p := readPrefs(m.prefsPath)
 	p.PanelOpen = !m.panelOff
 	writePrefs(m.prefsPath, p)
-	if m.panelPane == "" {
-		return m.ensurePanel()
+	if m.panelOff && m.panelPane != "" {
+		m.closePanel()
+		return tea.Batch(m.ensurePanel(), m.keepDeskWidth())
 	}
-	m.writePanel()
-	pane, resize, width := m.panelPane, m.resizePane, m.panelW()
-	if resize == nil {
-		return nil
-	}
-	return func() tea.Msg { _ = resize(pane, width); return nil }
+	return m.ensurePanel()
 }
 
 // layoutChanged lays the desk out again: eg's width, the panel, the drawer.
@@ -440,7 +480,7 @@ func (m *Model) layoutChanged() tea.Cmd { return tea.Batch(m.keepDeskWidth(), m.
 // (applyEvent), and it shows until the next one lands.
 func (m *Model) maybeStat() tea.Cmd {
 	var cmds []tea.Cmd
-	if m.panelShown() {
+	if m.panelUp() {
 		if e, th := m.panelThread(); th != nil && !th.Planned {
 			if st, ok := m.stats[statKey(e, th)]; !ok || time.Since(st.at) >= 5*time.Second {
 				cmds = append(cmds, m.readStat(e, th))
@@ -521,6 +561,17 @@ func sameObservation(agents []proto.AgentView, id string, ob model.Observation) 
 		}
 	}
 	return false
+}
+
+// borderStripTmux shows text on the top border of pane's window, over the
+// pane at its top right, or gives the window its own border back when text
+// is empty.
+func borderStripTmux(socket string) func(pane, text string) error {
+	return func(pane, text string) error {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		return tmux.Server{SocketName: socket}.BorderStrip(ctx, pane, text)
+	}
 }
 
 // openPanelTmux and killPaneTmux are the panel's tmux on eg's server.

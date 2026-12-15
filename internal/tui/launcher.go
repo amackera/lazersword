@@ -12,6 +12,7 @@ import (
 	"github.com/nornscode/egdir/internal/model"
 	"os"
 	"strings"
+	"unicode"
 
 	"charm.land/bubbles/v2/textarea"
 	"charm.land/bubbles/v2/textinput"
@@ -224,8 +225,8 @@ func (m *Model) newWorkspaceLauncher() tea.Cmd {
 	return m.openLauncher(&launcher{
 		title: "new workspace on " + host,
 		steps: []launchStep{
-			{Key: stepName, Prompt: "its name:", Hint: "one word, e.g. norns"},
-			{Key: stepRepos, Prompt: "its repositories:", Hint: "git URLs or checkouts, space separated; enter alone makes it empty", Optional: true},
+			{Key: stepName, Prompt: "its name:", Hint: "one word, e.g. api"},
+			{Key: stepRepos, Prompt: "its repositories:", Hint: "git URLs or checkouts, separated by spaces or commas; enter alone starts one fresh repository", Optional: true},
 		},
 		done: func(m *Model, a map[string]string) tea.Cmd {
 			name := strings.TrimSpace(a[stepName])
@@ -235,12 +236,18 @@ func (m *Model) newWorkspaceLauncher() tea.Cmd {
 				}
 			}
 			p := proto.WorkspaceNewParams{Name: name}
-			for _, arg := range strings.Fields(a[stepRepos]) {
+			for _, arg := range splitRepos(a[stepRepos]) {
 				p.Repos = append(p.Repos, expandHome(e, arg))
 			}
 			return m.call(e, "workspace.new", p, nil, "workspace "+p.Name+" open")
 		},
 	})
+}
+
+// splitRepos splits the repositories answer on spaces and commas, so
+// "a.git,b.git" is two repositories, not one URL git rejects.
+func splitRepos(s string) []string {
+	return strings.FieldsFunc(s, func(r rune) bool { return r == ',' || unicode.IsSpace(r) })
 }
 
 // pickWorkspace is t: a prompt, then which workspace it goes in, the selected

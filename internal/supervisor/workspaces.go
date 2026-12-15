@@ -20,8 +20,8 @@ import (
 )
 
 // hostWorkspaceID is the id of the host workspace behind a tmux session:
-// "main" for the configured session, which is what egdir, the hooks, and
-// Fulla address; otherwise the name under a prefix, so the id reads as the
+// "main" for the configured session, which is what egdir and the hooks
+// address; otherwise the name under a prefix, so the id reads as the
 // session and cannot collide with a managed workspace's.
 func hostWorkspaceID(mainSession, name string) string {
 	if name == mainSession {
@@ -88,6 +88,11 @@ func (s *Service) NewWorkspace(ctx context.Context, p proto.WorkspaceNewParams) 
 			return model.Workspace{}, &proto.Error{Code: proto.ErrInternal, Message: err.Error()}
 		}
 	}
+	// A workspace with nothing in it gets one repository, so a thread has
+	// something to take a worktree of.
+	if err := ensureRepository(ctx, dir, p.Name); err != nil {
+		return model.Workspace{}, &proto.Error{Code: proto.ErrInternal, Message: err.Error()}
+	}
 	// The recipe skeleton: each repository as a component with no run. A
 	// folder that already has an egdir.json keeps it as it is.
 	if err := writeSkeleton(ctx, p.Name, dir); err != nil {
@@ -135,6 +140,31 @@ func addRepository(ctx context.Context, folder, repo string) error {
 	defer cancel()
 	_, err := runner.Run(ctx, []string{"git", "clone", "--", repo, child})
 	return err
+}
+
+// ensureRepository gives a folder with no repository in it a fresh one,
+// <folder>/<name>, with an empty first commit so worktrees can branch from
+// it. A folder that already holds a repository is left as it is.
+func ensureRepository(ctx context.Context, folder, name string) error {
+	if repos, err := repositoriesIn(folder); err != nil || len(repos) > 0 {
+		return err
+	}
+	repo := filepath.Join(folder, name)
+	if err := os.MkdirAll(repo, 0o755); err != nil {
+		return err
+	}
+	if _, err := runner.Run(ctx, []string{"git", "-C", repo, "init", "-q"}); err != nil {
+		return err
+	}
+	commit := []string{"git", "-C", repo, "commit", "-q", "--allow-empty", "-m", "Start " + name}
+	if _, err := runner.Run(ctx, commit); err != nil {
+		// No git identity on the host: commit as eg rather than fail.
+		anon := append([]string{"git", "-c", "user.name=eg", "-c", "user.email=eg@localhost"}, commit[1:]...)
+		if _, err := runner.Run(ctx, anon); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // isBareName is a repository named without a path or a URL: no separator

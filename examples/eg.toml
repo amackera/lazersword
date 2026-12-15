@@ -30,6 +30,10 @@ profile = "claude"
 # `o` opens the selected window's, thread's, or workspace's directory outside the terminal.
 # open       = "open {dir}"                                   # this machine; default: the OS opener (open, xdg-open)
 # open_remote = "code --remote ssh-remote+{host} {dir}"       # a box; default: VS Code over ssh when `code` is installed
+# `e` lists the selected thread's files, the ones its agents touched last first,
+# and opens the one picked in a popup over the desk, in its repository, on the
+# thread's host (over ssh for a box). Quit the editor and you are back in eg.
+# editor = "nvim -n {file}"                                    # default: $VISUAL, else $EDITOR, else vi
 # host = "box"                                                 # the host CLI commands talk to; default: this machine
 # A recipe's databases need a Postgres. With Docker the workspace runs its own
 # container; without it, name a server here and the workspace creates its
@@ -51,7 +55,7 @@ base = 4000
 # else [defaults] host, else this machine.
 # [hosts.local]
 # [hosts.box]
-# ssh = "amackera@10.0.0.143"   # or an ssh config Host
+# ssh = "you@box.local"   # or an ssh config Host
 # session = "main"
 # [hosts.cloud]
 # ssh = "egdir"

@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -142,39 +143,53 @@ func TestWaitingCard(t *testing.T) {
 	}
 }
 
-// | folds the panel to a strip of marks and counts, resizing its pane, and
-// l opens it again with the cursor inside.
+// stripPlain is the border strip without tmux's style markup.
+func stripPlain(s string) string {
+	return strings.ReplaceAll(regexp.MustCompile(`#\[[^]]*\]`).ReplaceAllString(s, ""), "##", "#")
+}
+
+// The panel starts folded: no pane, its marks on the window's top border.
+// l opens it with the cursor inside, its pane taking the border's place,
+// and | folds it again, closing the pane and putting the marks back.
 func TestPanelFolds(t *testing.T) {
-	m := mixedModel()
+	m, _ := deskModel()
 	m.prefsPath = t.TempDir() + "/prefs.json"
-	m.panelPane = "%99"
-	var widths []int
-	m.resizePane = func(pane string, w int) error {
-		if pane == "%99" {
-			widths = append(widths, w)
+	m.stage = "%50"
+	m.panelOff, m.panelPane = true, ""
+	var opened, killed []string
+	m.openPanel = func(pane, command string, width int) (string, error) {
+		opened = append(opened, pane)
+		return "%99", nil
+	}
+	m.killPane = func(pane string) error { killed = append(killed, pane); return nil }
+	var strips []string
+	m.borderStrip = func(pane, text string) error {
+		if pane != "%1" {
+			t.Fatalf("strip on %s, not eg's window", pane)
 		}
+		strips = append(strips, text)
 		return nil
 	}
-	for i, r := range m.rows {
-		if r.thread != nil {
-			m.cursor = i
-		}
-	}
-	run(m, m.togglePanel())
-	if !m.panelOff || len(widths) == 0 || widths[len(widths)-1] != panelStrip {
-		t.Fatalf("not folded: off %v widths %v", m.panelOff, widths)
-	}
+	selectRow(t, m, "thread:box/th1")
 	m.stats = map[string]statEntry{"box/th1": {at: time.Now(), repos: []proto.RepoStat{{Name: "egdir", Added: 1534, Removed: 134}}, ok: true}}
-	strip := ansi.Strip(m.stripText())
+	run(m, m.ensureSides())
+	if len(opened) != 0 || m.panelPane != "" || len(strips) == 0 {
+		t.Fatalf("folded panel is not on the border: opened %v strips %q", opened, strips)
+	}
+	strip := stripPlain(strips[len(strips)-1])
 	// the diff in lines, short; the agent by its state; the shells counted
-	for _, want := range []string{"‹", "±\n 1k", "✳\n ●", "❯\n 1"} {
+	for _, want := range []string{"± 1k", "✳ ●", "❯ 1", "‹ "} {
 		if !strings.Contains(strip, want) {
-			t.Fatalf("strip has no %q:\n%s", want, strip)
+			t.Fatalf("strip has no %q: %q", want, strip)
 		}
 	}
 	press(m, "l")
-	if m.panelOff || !m.inPanel || widths[len(widths)-1] != panelWidth {
-		t.Fatalf("l did not open it: off %v in %v widths %v", m.panelOff, m.inPanel, widths)
+	if m.panelOff || !m.inPanel || len(opened) != 1 || m.panelPane != "%99" || strips[len(strips)-1] != "" {
+		t.Fatalf("l did not open it: off %v in %v opened %v strips %q", m.panelOff, m.inPanel, opened, strips)
+	}
+	press(m, "|")
+	if !m.panelOff || m.panelPane != "" || len(killed) == 0 || killed[len(killed)-1] != "%99" || strips[len(strips)-1] == "" {
+		t.Fatalf("| did not fold it: off %v pane %q killed %v strips %q", m.panelOff, m.panelPane, killed, strips)
 	}
 }
 
@@ -236,7 +251,7 @@ func TestPanelPullRequests(t *testing.T) {
 	if m.panelCount() != n {
 		t.Fatal("pull request lines took the cursor")
 	}
-	if strip := ansi.Strip(m.stripText()); !strings.Contains(strip, "↗\n ✗") {
+	if strip := stripPlain(m.stripText()); !strings.Contains(strip, "↗ ✗") {
 		t.Fatalf("strip has no failing ↗:\n%s", strip)
 	}
 }

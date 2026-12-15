@@ -817,7 +817,12 @@ func (s *Service) components(w *model.Workspace, projects, named []string) ([]co
 			if w.ID == "main" {
 				return nil, &proto.Error{Code: proto.ErrBadRequest, Message: fmt.Sprintf("a thread on %s needs a repository: -r NAME, a checkout under %s", w.Name, w.Location)}
 			}
-			all, err := repositoriesIn(w.Location)
+			// A workspace made empty before it got a repository of its own.
+			err := ensureRepository(context.Background(), w.Location, w.Name)
+			var all []string
+			if err == nil {
+				all, err = repositoriesIn(w.Location)
+			}
 			if err != nil {
 				return nil, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("cannot read the folder of %s: %v", w.Name, err)}
 			}
@@ -1030,10 +1035,11 @@ func (s *Service) reconcileThreads(ctx context.Context, w *model.Workspace) {
 			}
 		}
 	}()
+	// Keyed by directory, which a rename leaves where it is.
 	byName := map[string]*model.Thread{}
 	for _, t := range s.threads {
 		if t.WorkspaceID == w.ID {
-			byName[t.Name] = t
+			byName[threadDirName(t)] = t
 		}
 	}
 	now := s.now()
@@ -1066,13 +1072,23 @@ func (s *Service) reconcileThreads(ctx context.Context, w *model.Workspace) {
 		}
 	}
 	for _, t := range byName {
-		if _, present := dirs[t.Name]; t.Open() && !t.Planned && !present {
+		if _, present := dirs[threadDirName(t)]; t.Open() && !t.Planned && !present {
 			t.ArchivedAt = now
 			s.log.Printf("thread %s archived: %s is gone", t.Name, t.Dir)
 			s.putThread(ctx, t)
 			closed = append(closed, t.ID)
 		}
 	}
+}
+
+// threadDirName is the name of the thread's directory under the threads
+// root: its own name until a rename, which moves neither the directory nor
+// the branch.
+func threadDirName(t *model.Thread) string {
+	if t.Dir != "" {
+		return pathpkg.Base(t.Dir)
+	}
+	return t.Name
 }
 
 func sameStrings(a, b []string) bool {

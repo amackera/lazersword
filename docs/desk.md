@@ -78,7 +78,7 @@ splits over eg's buffers; slice A is the frame.
   under its workspace. `eg`'s own pane carries `@eg_desk`.
 - **Release gives the window back.** `desk.release` runs `break-pane`
   into the home session with the remembered name, at the end of the
-  session's windows, and unsets the options. `egdir status`, Fulla, and
+  session's windows, and unsets the options. `egdir status` and
   plain tmux see the layout they always saw.
 - **A session is never left empty.** Pulling the only pane of a
   session's only window would end the session and stop the workspace.
@@ -130,7 +130,7 @@ splits over eg's buffers; slice A is the frame.
 - The desk window gets `pane-border-status top` and a format that shows
   `@eg_name` and `@eg_state`. The supervisor sets `@eg_state` on a desk
   pane whenever that agent's activity or attention changes. Every pane
-  reads `norns  waiting` along its top edge with no drawing by `eg`.
+  reads `api  waiting` along its top edge with no drawing by `eg`.
 
 ### Two queues
 
@@ -277,9 +277,8 @@ Decided 2026-11-10, after a day on the desk at 48 columns:
   block above the prompt, wrapped to the pane, as many lines as it
   needs, held until the next key. `:messages` lists the last twenty
   with their times.
-- `?` stays a popup. The footer's `? help  q quit` gains the two or three
-  keys that matter for the selected row, chosen by the rule help uses,
-  so the common ones are visible without opening anything.
+- `?` stays a popup. The footer names no keys; it holds only the count
+  of unread errors and warnings, and is blank otherwise.
 
 ### The desk follows the selection
 
@@ -658,11 +657,15 @@ list by place is gone, and `[tmux] sidebar` is read and ignored.
   it: pulls and releases swap the stage, so it never moves.
 - eg keeps the one cursor: `l` or `→` moves it into the panel, `j` and
   `k` within it, `h` or `←` back. The desk follows it there as in the
-  list. The panel starts folded to a 4-column strip, a mark and a count
-  for its diff, its pull requests (↗ over ✗, ●, ✓, or their count),
-  agents, shells, and services; `|` opens it and folds it again, remembered;
-  `l` opens a folded one. It does not open when
-  the window cannot hold the list, a stage of 40, and the panel.
+  list. The panel starts folded: no pane, and a mark and a count for its
+  diff, its pull requests (↗ and ✗, ●, ✓, or their count), agents by
+  state, shells, and services on the window's top border, at the right
+  end over the stage, with a ‹ where it opens. tmux draws text only on a
+  horizontal border, so the window's `pane-border-status` is `top` while
+  it shows, which costs the top row of panes a line; opening the panel or
+  quitting unsets it. `|` opens it and folds it again, remembered; `l`
+  opens a folded one. It does not open when the window cannot hold the
+  list, a stage of 40, and the panel, and the marks stay on the border.
 - The drawer is the selected thread's shell, live, and nothing else.
   Folded there is no pane. `_` opens it, remembered: a pane of 10 rows
   under the lowest pane of the stage's column, eg's (`@eg_panel`), running

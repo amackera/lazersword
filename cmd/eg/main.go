@@ -38,12 +38,14 @@
 //	eg thread log THREAD [N]
 //	eg thread settle THREAD its work is done: its windows and services stop, its worktrees stay
 //	eg thread archive THREAD put it away: its worktrees go too; the branch stays
+//	eg thread rename THREAD NAME  a new name and window prefix; branch and worktrees stay
 //	eg thread pr THREAD     push its branch and open a draft pull request per repository it changed
 //	eg thread serve THREAD [COMPONENT...]
 //	                        run the thread's own copy of services, on its own port and cloned databases
 //	eg tunnel WORKSPACE/COMPONENT | THREAD
 //	                        carry a service's port on its host to this machine with ssh -L
 //	eg thread diff THREAD [--full]
+//	eg thread files THREAD [-l]
 //	eg thread comment THREAD [FILE:LINE] TEXT...
 //	eg thread hold THREAD [NOTE...]
 //	eg desk diff THREAD     the thread's diff in a pane on the desk
@@ -1651,6 +1653,8 @@ func cmdThread(ctx context.Context, c *client.Client, args []string) error {
 		return cmdThreadSettle(ctx, c, rest)
 	case "archive":
 		return cmdThreadArchive(ctx, c, rest)
+	case "rename":
+		return cmdThreadRename(ctx, c, rest)
 	case "pr":
 		return cmdThreadPR(ctx, c, rest)
 	case "serve":
@@ -1667,12 +1671,38 @@ func cmdThread(ctx context.Context, c *client.Client, args []string) error {
 		return nil
 	case "diff":
 		return cmdThreadDiff(ctx, c, rest)
+	case "files":
+		return cmdThreadFiles(ctx, c, rest)
 	case "comment":
 		return cmdThreadComment(ctx, c, rest)
 	case "hold":
 		return cmdThreadHold(ctx, c, rest)
 	}
 	return fmt.Errorf("unknown thread command %q; eg thread", sub)
+}
+
+// cmdThreadFiles prints the thread's files worth opening, one absolute
+// path a line, the ones its agents touched last first; -l adds what was
+// done to each.
+func cmdThreadFiles(ctx context.Context, c *client.Client, args []string) error {
+	long := slices.Contains(args, "-l")
+	args = slices.DeleteFunc(slices.Clone(args), func(a string) bool { return a == "-l" })
+	if len(args) != 1 {
+		return fmt.Errorf("usage: eg thread files THREAD [-l]")
+	}
+	var res proto.ThreadFilesResult
+	if err := c.Call(ctx, "thread.files", proto.ThreadRef{Thread: args[0]}, &res); err != nil {
+		return err
+	}
+	for _, f := range res.Files {
+		p := filepath.Join(res.Dir, f.Path)
+		if long {
+			fmt.Fprintf(stdout, "%-5s %-2s %s\n", f.Touch, f.Status, p)
+			continue
+		}
+		fmt.Fprintln(stdout, p)
+	}
+	return nil
 }
 
 // cmdThreadDiff prints a thread's diff: since the review mark, or against
@@ -1831,6 +1861,18 @@ func cmdThreadArchive(ctx context.Context, c *client.Client, args []string) erro
 		return err
 	}
 	fmt.Printf("%s/%s archived; branch %s kept\n", threadWorkspace(t), t.Name, orDash(t.Branch))
+	return nil
+}
+
+func cmdThreadRename(ctx context.Context, c *client.Client, args []string) error {
+	if len(args) != 2 {
+		return fmt.Errorf("usage: eg thread rename THREAD NAME")
+	}
+	var t proto.ThreadView
+	if err := c.Call(ctx, "thread.rename", proto.ThreadRenameParams{ThreadRef: proto.ThreadRef{Thread: args[0]}, Name: args[1]}, &t); err != nil {
+		return err
+	}
+	fmt.Printf("%s renamed to %s/%s; branch %s and %s stay\n", args[0], threadWorkspace(t), t.Name, orDash(t.Branch), orDash(t.Dir))
 	return nil
 }
 
@@ -2223,6 +2265,9 @@ const threadUsage = `eg thread: one piece of work inside a workspace, on its own
                             branch, and cloned databases stay to review and push; resume wakes it
   eg thread archive THREAD  put it away, settled or not: its windows, services, cloned databases,
                             and worktrees go, the branch and transcript stay, and the lists leave it out
+  eg thread rename THREAD NAME
+                            call it NAME: the lists, refs, and its windows (NAME/claude) take the
+                            name; its branch, worktree directory, and databases keep the old one
   eg thread pr THREAD       in each repository its branch changed, push the branch and open a draft
                             pull request with gh against the default branch, titled THREAD, the
                             agent's last message as the body; the URLs stay on the thread
@@ -2234,6 +2279,9 @@ const threadUsage = `eg thread: one piece of work inside a workspace, on its own
                             the worktree, in a window THREAD-COMPONENT, on a port from the counter,
                             with each database its env names cloned from <db>_template as
                             <db>_THREAD. close stops them and drops the clones
+  eg thread files THREAD [-l]
+                            the files its agents touched, then the rest of its diff, newest first,
+                            one absolute path a line (-l: what was done to each); e opens one in the TUI
   eg thread diff THREAD [--full]
                             its diff since you last reviewed it (--full: against main), every
                             repository's paths under its name, uncommitted changes included

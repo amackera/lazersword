@@ -306,16 +306,28 @@ func TestWorkspaceNewWritesTheSkeleton(t *testing.T) {
 		t.Fatalf("the existing recipe was rewritten:\n%s", got)
 	}
 
-	// No repositories, no recipe: there is nothing valid to write.
+	// No repositories: the workspace gets one of its name, with a commit.
 	if _, perr := svc.NewWorkspace(ctx, proto.WorkspaceNewParams{Name: "empty"}); perr != nil {
 		t.Fatal(perr)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "work", "empty", RecipeFile)); !os.IsNotExist(err) {
-		t.Fatalf("an empty workspace got a recipe: %v", err)
+	if repos, _ := repositoriesIn(filepath.Join(dir, "work", "empty")); len(repos) != 1 || repos[0] != "empty" {
+		t.Fatalf("an empty workspace's repositories: %v", repos)
 	}
+	gitIn(t, filepath.Join(dir, "work", "empty", "empty"), "rev-parse", "HEAD")
 	empty := workspaceNamed(t, svc, "empty")
-	if empty.RecipeError != "" || empty.Components != nil {
+	if empty.RecipeError != "" || len(empty.Components) != 1 {
 		t.Fatalf("empty: %+v", empty)
+	}
+	// One made empty before that gets its repository when a thread opens.
+	if err := os.RemoveAll(filepath.Join(dir, "work", "empty", "empty")); err != nil {
+		t.Fatal(err)
+	}
+	tv, perr := svc.ThreadNew(ctx, proto.ThreadNewParams{Workspace: "empty", Name: "first", Profile: "sleeper"})
+	if perr != nil {
+		t.Fatal(perr)
+	}
+	if strings.Join(tv.Components, ",") != "empty" {
+		t.Fatalf("thread in an emptied workspace: %+v", tv)
 	}
 }
 

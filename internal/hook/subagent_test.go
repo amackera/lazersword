@@ -4,11 +4,8 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"sync/atomic"
 	"testing"
 )
 
@@ -286,32 +283,6 @@ func TestMissingFieldsFallBack(t *testing.T) {
 	run(`{"hook_event_name":"Stop","background_tasks":[{"id":"a1","type":"subagent","status":"running"}]}`)
 	if body := run(`{"hook_event_name":"Notification","notification_type":"idle_prompt"}`); body["state"] != "working" {
 		t.Fatalf("idle_prompt with a child running: %v", body)
-	}
-}
-
-// A Stop that leaves the agent working is not a finished turn, so Fulla is
-// not told; the Stop that ends it is forwarded as before.
-func TestAHeldStopIsNotForwarded(t *testing.T) {
-	var posts atomic.Int32
-	var last atomic.Value
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var buf bytes.Buffer
-		_, _ = buf.ReadFrom(r.Body)
-		last.Store(buf.String())
-		posts.Add(1)
-	}))
-	defer srv.Close()
-	home := t.TempDir()
-	env := []string{"EGDIR_NOTIFY_URL=" + srv.URL}
-	runHook(t, home, env, `{"hook_event_name":"UserPromptSubmit"}`)
-	runHook(t, home, env, `{"hook_event_name":"Stop","background_tasks":[{"id":"a1","type":"subagent","status":"running"}]}`)
-	runHook(t, home, env, `{"hook_event_name":"SubagentStop","agent_id":"a1","agent_type":"general-purpose"}`)
-	if n := posts.Load(); n != 0 {
-		t.Fatalf("a held Stop was forwarded: %d posts, %v", n, last.Load())
-	}
-	runHook(t, home, env, `{"hook_event_name":"Stop","background_tasks":[]}`)
-	if n := posts.Load(); n != 1 {
-		t.Fatalf("the last Stop: %d posts", n)
 	}
 }
 

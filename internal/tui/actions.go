@@ -219,6 +219,7 @@ func (m *Model) actions() []Action {
 			return m.call(m.env(), "workspace.snapshot", proto.WorkspaceSnapshotParams{WorkspaceRef: proto.WorkspaceRef{Workspace: ws.ID}}, nil, ws.Name+"'s templates are its live data now")
 		}},
 		{"thread.settle", "Settle the thread (asks first): its windows close and its services stop, its worktrees stay; on a settled thread, archive it", needsThread, (*Model).settleThread},
+		{"thread.rename", "Rename the thread: its name and its windows' prefix; its branch and worktrees keep theirs", needsThread, func(m *Model) tea.Cmd { return m.openPrompt(promptRenameThread) }},
 		{"thread.archive", "Archive the thread (asks first): its windows close, its worktrees go, its branch stays, and it leaves the list", needsThread, (*Model).archiveThread},
 		{"thread.review", "Next thread in review: its agent comes onto the desk with its diff beside it", func(m *Model) (bool, string) {
 			if len(m.reviewHits()) == 0 {
@@ -229,6 +230,9 @@ func (m *Model) actions() []Action {
 		{"thread.diff", "The thread's diff in a pane on the desk, since you last reviewed it, through the pager", func(m *Model) (bool, string) {
 			return m.diffable(m.reviewThread())
 		}, func(m *Model) tea.Cmd { return m.openDiff(m.reviewThread()) }},
+		{"thread.files", "Open a file of the thread: the ones its agents touched, the last on top, then the rest of its diff; it opens in your editor in a popup, in its worktree, and quitting it comes back here", func(m *Model) (bool, string) {
+			return m.filesable(m.reviewThread())
+		}, func(m *Model) tea.Cmd { return m.listFiles(m.reviewThread()) }},
 		{"thread.comment", "Comment on the thread's diff: [file:line] text goes to its agent, and marks the diff reviewed", func(m *Model) (bool, string) {
 			if m.reviewThread() == nil {
 				return false, "no thread selected"
@@ -390,7 +394,7 @@ func (m *Model) actions() []Action {
 			switch {
 			case m.inPanel:
 				return false, "already in the panel"
-			case !m.panelShown():
+			case !m.panelUp():
 				return false, "no panel"
 			case m.panelCount() == 0:
 				return false, "nothing in the panel to select"

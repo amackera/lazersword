@@ -59,6 +59,7 @@ const (
 	promptComment // a review comment for the thread's agent
 	promptHold    // a note to hold the thread in review with
 	promptLaunch  // a text step of the launcher, in eg's pane (launcher.go)
+	promptRenameThread
 )
 
 // Host is one place agents live, with its own supervisor: this machine or a
@@ -143,12 +144,18 @@ type Model struct {
 	// the cursor while it is in there; each thread's distance from main.
 	panelPane, panelFile, panelLast string
 	panelOpening, panelOff, inPanel bool
-	panelSel                        int
-	stats                           map[string]statEntry
-	statPending                     map[string]bool
-	prs                             map[string]prEntry // each thread's pull requests, as GitHub said (prs.go)
-	prPending                       map[string]bool
-	openPanel                       func(pane, command string, width int) (string, error)
+	// panelEnter puts the cursor in the panel once its pane opens.
+	panelEnter bool
+	// stripPane is eg's pane while the folded panel's marks are on its
+	// window's top border; stripLast is what they say.
+	stripPane, stripLast string
+	borderStrip          func(pane, text string) error
+	panelSel             int
+	stats                map[string]statEntry
+	statPending          map[string]bool
+	prs                  map[string]prEntry // each thread's pull requests, as GitHub said (prs.go)
+	prPending            map[string]bool
+	openPanel            func(pane, command string, width int) (string, error)
 	// The drawer's live shell (drawershell.go): its pane, the shell it
 	// shows as "host/agent id", and the viewer it attaches to; drawerUp
 	// says the drawer is open.
@@ -187,6 +194,7 @@ type Model struct {
 	popup              func(client proto.ClientInfo, lines []string) error   // help over the whole window; nil draws it in eg's pane
 	windowWidth        func(client proto.ClientInfo) int                     // the client's width, the popup's bound; nil is eg's own
 	modal              func(client proto.ClientInfo, kind, dir string) error // the palette and long-line popup; nil draws in eg's pane
+	editor             func(client proto.ClientInfo, argv []string) error    // e's editor in a popup; nil runs it in eg's terminal
 	popupDir           string                                                // set while one opens or is open
 	pendingThread      string                                                // a thread just asked for; its row is selected when it appears
 	arriving           *arrival                                              // a thread just opened or resumed whose agent the desk waits for (follow.go)
@@ -295,6 +303,7 @@ func Run(cfg config.Config, envs []Host) error {
 	m.panelOff = !p.PanelOpen
 	m.drawerUp = p.DrawerOpen
 	m.openPanel = openPanelTmux(cfg.Tmux.SocketName)
+	m.borderStrip = borderStripTmux(cfg.Tmux.SocketName)
 	m.openShell = openShellTmux(cfg.Tmux.SocketName)
 	m.respawnPane = respawnTmux(cfg.Tmux.SocketName)
 	m.selectPane = selectPaneTmux(cfg.Tmux.SocketName)
@@ -303,6 +312,7 @@ func Run(cfg config.Config, envs []Host) error {
 	m.resizePane = resizeTmux(cfg.Tmux.SocketName)
 	m.popup = popupTmux(cfg.Tmux.SocketName)
 	m.modal = modalTmux(cfg.Tmux.SocketName)
+	m.editor = editorTmux(cfg.Tmux.SocketName)
 	m.windowWidth = windowWidthTmux(cfg.Tmux.SocketName)
 	m.saveHostOff = cfg.SetHostOff
 	for i, e := range envs {
@@ -317,6 +327,7 @@ func Run(cfg config.Config, envs []Host) error {
 	}
 	_, err := tea.NewProgram(m).Run()
 	m.closePanel()
+	m.hideStrip()
 	m.closeDrawer()
 	m.closeTunnels()
 	for _, r := range m.remoteDesk {
@@ -1493,6 +1504,11 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case statMsg:
 		m.gotStat(msg)
 		return m, nil
+	case filesMsg:
+		return m, m.gotFiles(msg)
+	case editDone:
+		m.editClosed(msg)
+		return m, nil
 	case prMsg:
 		m.gotPRs(msg)
 		return m, nil
@@ -1506,7 +1522,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width, m.height = msg.Width, msg.Height
 		m.input.SetWidth(max(10, m.width-6))
 		var panel tea.Cmd
-		if pane, resize, width := m.panelPane, m.resizePane, m.panelW(); pane != "" && resize != nil {
+		if pane, resize, width := m.panelPane, m.resizePane, panelWidth; pane != "" && resize != nil {
 			panel = func() tea.Msg { _ = resize(pane, width); return nil }
 		}
 		return m, tea.Batch(m.keepDeskWidth(), panel, m.refitDrawer(), m.ensureSides())
@@ -1917,6 +1933,9 @@ func (m *Model) promptHere(kind promptKind) tea.Cmd {
 	case promptRename:
 		m.input.Prompt = "rename " + m.selected().Name + " to: "
 		m.input.Placeholder = "a tmux window name"
+	case promptRenameThread:
+		m.input.Prompt = "rename thread " + m.selectedThread().Name + " to: "
+		m.input.Placeholder = "a new name; its branch and worktrees keep theirs"
 	case promptComment:
 		m.input.Prompt = "comment on " + m.reviewThread().Name + ": "
 		m.input.Placeholder = "[file:line] what to change    e.g. demo/store.go:42 keep the old name"
@@ -1981,6 +2000,12 @@ func (m *Model) submitPrompt(text string) tea.Cmd {
 			return m.hold(e, th, text)
 		}
 		return nil
+	case promptRenameThread:
+		th := m.selectedThread()
+		if th == nil {
+			return nil
+		}
+		return m.call(e, "thread.rename", proto.ThreadRenameParams{ThreadRef: proto.ThreadRef{Thread: th.ID}, Name: f[0]}, nil, th.Name+" renamed to "+f[0])
 	}
 	return nil
 }
