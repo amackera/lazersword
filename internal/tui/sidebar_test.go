@@ -298,8 +298,8 @@ func TestSettledAtBottom(t *testing.T) {
 	m.rebuild()
 	h := m.bodyHeight()
 	lines := strings.Split(m.viewList(m.listWidth(), h), "\n")
-	if got := ansi.Strip(lines[h-1]); !strings.Contains(got, "Settled") {
-		t.Fatalf("the last line is %q, not the settled heading", got)
+	if got := ansi.Strip(lines[h-1]); !strings.Contains(got, "1 settled ›") {
+		t.Fatalf("the last line is %q, not the settled line", got)
 	}
 	if got := ansi.Strip(lines[len(m.rows)]); strings.TrimSpace(got) != "" {
 		t.Fatalf("the line after the other groups is %q, not blank", got)
