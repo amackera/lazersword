@@ -15,9 +15,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/nornscode/lazersword/internal/model"
-	"github.com/nornscode/lazersword/internal/proto"
-	"github.com/nornscode/lazersword/internal/store"
+	"github.com/amackera/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/store"
 )
 
 // stuckEvent is the event a stuck agent's observation names.

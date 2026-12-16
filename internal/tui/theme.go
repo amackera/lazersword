@@ -12,8 +12,8 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/lipgloss/v2"
 
-	"github.com/nornscode/lazersword/internal/model"
-	"github.com/nornscode/lazersword/internal/tmux"
+	"github.com/amackera/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/tmux"
 )
 
 var (

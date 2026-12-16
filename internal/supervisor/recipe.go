@@ -21,7 +21,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/nornscode/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/model"
 )
 
 // RecipeFile is the recipe's name at the root of a workspace folder.

@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/lazersword/internal/config"
-	"github.com/nornscode/lazersword/internal/model"
-	"github.com/nornscode/lazersword/internal/proto"
-	"github.com/nornscode/lazersword/internal/store"
-	"github.com/nornscode/lazersword/internal/tmux"
+	"github.com/amackera/lazersword/internal/config"
+	"github.com/amackera/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/store"
+	"github.com/amackera/lazersword/internal/tmux"
 )
 
 // Thread tests run against the private tmux server and a real git repository

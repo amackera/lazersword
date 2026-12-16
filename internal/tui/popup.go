@@ -14,8 +14,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/nornscode/lazersword/internal/proto"
-	tmuxpkg "github.com/nornscode/lazersword/internal/tmux"
+	"github.com/amackera/lazersword/internal/proto"
+	tmuxpkg "github.com/amackera/lazersword/internal/tmux"
 )
 
 // popupWidth is the help popup's width for a window this wide.

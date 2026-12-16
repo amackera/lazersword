@@ -19,7 +19,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/proto"
 )
 
 // Roles an Entry can carry.

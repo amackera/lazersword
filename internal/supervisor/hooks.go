@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nornscode/lazersword/internal/hook"
+	"github.com/amackera/lazersword/internal/hook"
 )
 
 // A workspace container's Claude reports state only if lzr's hook is inside

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/proto"
 )
 
 // fakeGH puts a gh on PATH that logs each call (cwd and args, one per line)

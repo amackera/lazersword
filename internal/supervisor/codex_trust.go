@@ -18,7 +18,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"github.com/nornscode/lazersword/internal/hook"
+	"github.com/amackera/lazersword/internal/hook"
 )
 
 // codexHome is where Codex keeps its config: $CODEX_HOME, else ~/.codex.

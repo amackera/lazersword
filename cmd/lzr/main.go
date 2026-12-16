@@ -71,17 +71,17 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/nornscode/lazersword/internal/client"
-	"github.com/nornscode/lazersword/internal/config"
-	"github.com/nornscode/lazersword/internal/hook"
-	"github.com/nornscode/lazersword/internal/model"
-	"github.com/nornscode/lazersword/internal/proto"
-	"github.com/nornscode/lazersword/internal/remote"
-	"github.com/nornscode/lazersword/internal/store"
-	"github.com/nornscode/lazersword/internal/supervisor"
-	"github.com/nornscode/lazersword/internal/tmux"
-	"github.com/nornscode/lazersword/internal/transcript"
-	"github.com/nornscode/lazersword/internal/tui"
+	"github.com/amackera/lazersword/internal/client"
+	"github.com/amackera/lazersword/internal/config"
+	"github.com/amackera/lazersword/internal/hook"
+	"github.com/amackera/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/remote"
+	"github.com/amackera/lazersword/internal/store"
+	"github.com/amackera/lazersword/internal/supervisor"
+	"github.com/amackera/lazersword/internal/tmux"
+	"github.com/amackera/lazersword/internal/transcript"
+	"github.com/amackera/lazersword/internal/tui"
 )
 
 func main() {

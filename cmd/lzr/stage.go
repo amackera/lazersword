@@ -10,7 +10,7 @@ import (
 
 	"github.com/charmbracelet/x/term"
 
-	"github.com/nornscode/lazersword/internal/tmux"
+	"github.com/amackera/lazersword/internal/tmux"
 )
 
 // runStage is `lzr stage`, the blank placeholder beside lzr on its desk

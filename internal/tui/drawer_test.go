@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/proto"
 )
 
 // The drawer is the selected thread's shell and nothing else: folded there

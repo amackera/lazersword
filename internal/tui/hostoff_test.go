@@ -7,8 +7,8 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/nornscode/lazersword/internal/client"
-	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/client"
+	"github.com/amackera/lazersword/internal/proto"
 )
 
 // An off host is not dialed and raises no warning; turning it on dials it,

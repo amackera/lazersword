@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nornscode/lazersword/internal/model"
-	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/proto"
 )
 
 // serviceState is fakeState with a stack: main runs its app on 4000, the
@@ -75,10 +75,10 @@ func TestTunnelOnTheHostItselfIsJustThePort(t *testing.T) {
 func TestThreadsShowTheirPullRequests(t *testing.T) {
 	pinNow(t)
 	st := fakeState()
-	st.Threads[0].PRs = []model.PR{{Component: "lazersword", URL: "https://github.com/nornscode/lazersword/pull/9"}, {Component: "orion", URL: "https://github.com/nornscode/orion/pull/4"}}
+	st.Threads[0].PRs = []model.PR{{Component: "lazersword", URL: "https://github.com/amackera/lazersword/pull/9"}, {Component: "orion", URL: "https://github.com/nornscode/orion/pull/4"}}
 	var buf bytes.Buffer
 	printThread(&buf, st, st.Threads[0])
-	for _, want := range []string{"  pulls      ↗ lazersword  https://github.com/nornscode/lazersword/pull/9\n", "             ↗ orion  https://github.com/nornscode/orion/pull/4\n"} {
+	for _, want := range []string{"  pulls      ↗ lazersword  https://github.com/amackera/lazersword/pull/9\n", "             ↗ orion  https://github.com/nornscode/orion/pull/4\n"} {
 		if !strings.Contains(buf.String(), want) {
 			t.Errorf("show lacks %q:\n%s", want, buf.String())
 		}

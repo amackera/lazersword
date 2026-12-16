@@ -18,11 +18,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nornscode/lazersword/internal/model"
-	"github.com/nornscode/lazersword/internal/proto"
-	"github.com/nornscode/lazersword/internal/store"
-	"github.com/nornscode/lazersword/internal/tmux"
-	"github.com/nornscode/lazersword/internal/transcript"
+	"github.com/amackera/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/store"
+	"github.com/amackera/lazersword/internal/tmux"
+	"github.com/amackera/lazersword/internal/transcript"
 )
 
 // ringEntries is how much of a conversation stays in memory per agent.

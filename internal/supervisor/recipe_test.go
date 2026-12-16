@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/proto"
 )
 
 // Recipe validation follows box/runtime.py validate_recipe: the same bad
