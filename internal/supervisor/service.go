@@ -35,6 +35,7 @@ type Service struct {
 	log   *log.Logger
 
 	mu          sync.Mutex
+	moveMu      sync.RWMutex // a reconcile pass reads, a workspace rename writes
 	workspaces  map[string]*model.Workspace
 	agents      map[string]*model.Agent
 	threads     map[string]*model.Thread

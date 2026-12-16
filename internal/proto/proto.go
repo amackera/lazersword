@@ -415,6 +415,13 @@ type WorkspaceRef struct {
 	Workspace string `json:"workspace"` // id or name
 }
 
+// WorkspaceRenameParams gives a stopped host workspace a new name; its
+// folder and the repository named after it follow when they carry the old one.
+type WorkspaceRenameParams struct {
+	WorkspaceRef
+	Name string `json:"name"`
+}
+
 // WorkspaceRemoved answers workspace.rm: the workspace as it was, and the
 // docker volume its databases were kept in, when it had a Postgres
 // container, so the CLI can name the `docker volume rm` that drops them.
