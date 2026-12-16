@@ -169,6 +169,7 @@ type Model struct {
 	openShell                                    func(egPane, command string, height int) (string, error)
 	killPane                                     func(pane string) error
 	opened                                       map[string]bool // fold rows (shells, listeners) Enter has opened, by key
+	settledFolded                                int             // settled threads folded out of the list, counted on the footer
 	places                                       map[string]int  // "host/agent id" -> its place among windows, given the first time lzr sees it
 	kinds                                        map[string]bool // "host/agent id" -> a shell, decided the first time it could be
 	folded                                       map[string]bool // "env/ws" or "env/th:id" -> folded
@@ -2031,11 +2032,14 @@ func extrasEqual(a, b map[string]proto.Extras) bool {
 	return string(x) == string(y)
 }
 
-// click selects the row it lands on; a click on the settled heading shows
-// or hides its threads.
+// click selects the row it lands on; a click on the settled count, on the
+// footer or the heading at the bottom of the list, shows or hides its threads.
 func (m *Model) click(mo tea.Mouse) (tea.Model, tea.Cmd) {
 	if m.mode != modeNav || mo.Button != tea.MouseLeft {
 		return m, nil
+	}
+	if mo.Y == m.height-1 && m.onSettledCount(mo.X) {
+		return m, m.toggleSettled()
 	}
 	if !m.inBody(mo.Y) {
 		return m, nil

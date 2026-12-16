@@ -42,8 +42,9 @@ const (
 )
 
 // settledOpen says whether the settled group's threads are shown. It
-// starts folded behind a line with its count; the other groups have no
-// line of their own. That line is never selected, so the cursor only ever
+// starts folded, its count on the footer line; open, it keeps a line of its
+// own at the bottom of the list, which folds it again. The other groups have
+// no line of their own. That line is never selected, so the cursor only ever
 // rests on threads.
 func (m *Model) settledOpen() bool { return m.opened["group:"+groupSettled] }
 
@@ -129,9 +130,15 @@ func (m *Model) stateRows(q string) []row {
 		}
 	}
 	var rows []row
+	m.settledFolded = 0
 	for _, g := range []string{groupNeeds, groupWorking, groupIdle, groupSettled} {
 		us := groups[g]
 		if len(us) == 0 {
+			continue
+		}
+		if g == groupSettled && !m.settledOpen() && q == "" {
+			// Folded, settled is only its count, on the footer line.
+			m.settledFolded = len(us)
 			continue
 		}
 		sort.SliceStable(us, func(i, j int) bool { return us[i].at.Before(us[j].at) })
@@ -141,11 +148,8 @@ func (m *Model) stateRows(q string) []row {
 			rows = append(rows, row{spacer: true})
 		}
 		if g == groupSettled {
-			// Settled keeps one line, its count, to fold and unfold behind.
+			// Open, settled keeps one line, its count, to fold behind.
 			rows = append(rows, row{group: g, count: len(us)})
-			if !m.settledOpen() && q == "" {
-				continue
-			}
 		}
 		for _, u := range us {
 			rows = append(rows, u.rows...)
