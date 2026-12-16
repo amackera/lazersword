@@ -247,7 +247,10 @@ func (s *Service) reconcileWorkspace(ctx context.Context, w *model.Workspace, se
 		if a.Lifecycle != model.LifecycleLive && lifecycle == model.LifecycleLive && !created {
 			s.record(ctx, store.EventRecord{AgentID: a.ID, WorkspaceID: w.ID, Window: a.Name, Kind: "pane.started", Source: model.SourceTmux,
 				At: now, ReceivedAt: now, Message: p.Command})
-			if a.Lifecycle != model.LifecycleUnknown {
+			// The same process back, as when a desk pull or release moved its
+			// pane while discovery looked, still says what it last said.
+			same := a.Lifecycle == model.LifecycleGone && a.PaneID == p.PaneID && a.ServerID == p.ServerPID && p.PID != 0 && s.panePIDs[a.ID] == p.PID
+			if a.Lifecycle != model.LifecycleUnknown && !same {
 				// A fresh process: whatever it last said no longer describes it.
 				a.Apply(model.Observation{Activity: model.ActivityUnknown, Source: model.SourceTmux, At: now, Event: "pane.started"})
 			}
