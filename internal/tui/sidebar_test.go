@@ -332,7 +332,11 @@ func TestStripFoldsThreadsToMarks(t *testing.T) {
 		t.Fatalf("threads in the strip: %v", threads)
 	}
 	w := m.columnWidth()
-	text := ansi.Strip(m.viewList(w, m.bodyHeight()))
+	m.width = w
+	text := ansi.Strip(m.viewMain(m.bodyHeight()))
+	if strings.Contains(text, "…") {
+		t.Fatalf("the strip cuts its lines:\n%s", text)
+	}
 	for _, want := range []string{"» rev", "● fix"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the strip lacks %q:\n%s", want, text)
