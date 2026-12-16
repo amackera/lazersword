@@ -103,6 +103,11 @@ func (m *Model) stateRows(q string) []row {
 				case r.thread != nil:
 					th := r.thread
 					r.many = many
+					if m.column {
+						// Folded, a thread is one line: its mark and its name's start.
+						put(threadGroup(th), th.CreatedAt, r)
+						continue
+					}
 					rows := []row{r, {env: e, card: th, part: partName}, {env: e, card: th, part: partMeta}}
 					if threadGroup(th) == groupNeeds && cardNote(th) != "" {
 						rows = append(rows, row{env: e, card: th, part: partNote})
@@ -112,9 +117,9 @@ func (m *Model) stateRows(q string) []row {
 				case r.indent:
 					// a thread's window or service: the panel's
 				case r.agent != nil && r.agent.Attention != model.AttentionNone:
-					put(groupNeeds, r.agent.CreatedAt, r, row{spacer: true})
+					put(groupNeeds, r.agent.CreatedAt, m.lone(r)...)
 				case r.agent != nil && r.agent.Activity == model.ActivityWorking:
-					put(groupWorking, r.agent.CreatedAt, r, row{spacer: true})
+					put(groupWorking, r.agent.CreatedAt, m.lone(r)...)
 				}
 			}
 		}
@@ -145,6 +150,15 @@ func (m *Model) stateRows(q string) []row {
 	return rows
 }
 
+// lone is a window outside any thread as rows: itself, and a blank line
+// after it unless the list is folded to its strip.
+func (m *Model) lone(r row) []row {
+	if m.column {
+		return []row{r}
+	}
+	return []row{r, {spacer: true}}
+}
+
 func threadGroup(th *proto.ThreadView) string {
 	switch {
 	case th.Settled():
@@ -167,6 +181,38 @@ func (m *Model) renderGroup(r row, w int) string {
 		label += " ›"
 	}
 	return " " + dim.Render(ansi.Truncate(label, max(0, w-1), "…"))
+}
+
+// miniWidth is lzr's pane folded to its strip, for a narrow screen: the
+// gutter, the rail, a thread's mark, and the first three cells of its name.
+const miniWidth = 7
+
+// renderMini is a thread folded to one line of the strip: its rail, its
+// state's mark in its colour, and the start of its name.
+func (m *Model) renderMini(r row, w int) string {
+	th := r.thread
+	state, st := cardState(th)
+	mark, _, _ := strings.Cut(state, " ")
+	if r.dim {
+		st = dim
+	}
+	name := ansi.Truncate(th.Name, max(0, w-3), "")
+	line := st.Render(mark) + " " + name
+	line += strings.Repeat(" ", max(0, w-1-ansi.StringWidth(line)))
+	rail := m.cardRail(r.env, th)
+	if m.cardSelected(th) {
+		return rail + onLift(line)
+	}
+	return rail + line
+}
+
+// renderMiniGroup is the settled line folded: its count, with › when folded.
+func (m *Model) renderMiniGroup(r row, w int) string {
+	label := fmt.Sprintf("%d", r.count)
+	if !m.settledOpen() {
+		label += "›"
+	}
+	return " " + dim.Render(ansi.Truncate(label, max(0, w-1), ""))
 }
 
 // The lines of a card after its first.
