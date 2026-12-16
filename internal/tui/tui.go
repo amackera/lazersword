@@ -194,6 +194,7 @@ type Model struct {
 	popupDir                                     string                                                // set while one opens or is open
 	pendingThread                                string                                                // a thread just asked for; its row is selected when it appears
 	arriving                                     *arrival                                              // a thread just opened or resumed whose agent the desk waits for (follow.go)
+	lastThreadModel, lastThreadEffort            string                                                // the model (profile/model) and thinking level the last new thread chose, the form's next defaults
 	launch                                       *launcher                                             // the act of making the launcher is asking for (launcher.go)
 
 	input      textinput.Model // the footer line for the filter, the palette, and named prompts

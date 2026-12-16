@@ -51,7 +51,11 @@ the fix. A profile may name its models, `models = ["claude-opus-5-5",
 "claude-fable-5-2", "claude-sonnet-5-5", "claude-haiku-5-5"]`, the first its default: the launcher offers them after
 the profile, and the agent starts with `--model`. A profile without models,
 as every config before them, asks for none and passes none; the shipped
-`claude` profile names these two.
+`claude` profile names these two. A profile may also name its thinking levels,
+`efforts = ["low", "medium", "high", "xhigh", "max"]` with `effort_args =
+["--effort", "{effort}"]`, and how to start in plan mode, `plan_args =
+["--permission-mode", "plan"]`; the new-thread form offers each only for a
+profile that has it, and the shipped `claude` profile has both.
 
 ## From a laptop
 
@@ -336,7 +340,7 @@ palette by its id, where `[keys]` in lzr.toml can bind it.
 | `x`            | settle the thread, after a y that names it: its windows close and its services stop, its worktrees stay; on a settled thread, archive it: its worktrees go, its branch stays |
 | `1` `2` `3`, `y` `n` | answer an open permission ask (shown above the footer); `y` and `n` only while one is open |
 | `tab`, `z`     | show or hide the settled threads |
-| `t`            | a new thread, in the launcher: prompt first, then workspace (the selected thread's first; one alone is not asked), then model; the name comes from the prompt: worktrees and the agent |
+| `t`            | a new thread, in one form: the prompt, and under it the workspace (the selected thread's), on main its projects, the model, the thinking level and plan mode, each filled in (the model and thinking level chosen last, the selected thread's profile); tab and ←/→ change them, alt+w alt+m alt+e alt+p from anywhere, enter starts it; the name comes from the prompt. Without a popup, the same one step at a time |
 | `s`            | the thread's shell, `<thread>/shell` in its first worktree, onto the desk with the keys in it; opened first when it has none, with the ports and database URLs of the services the thread owns (`thread.shell`, `lzr thread shell THREAD`); into the drawer's live shell when that shows it |
 | `/`            | filter by workspace, thread, agent, state, directory      |
 | `\|` `_`       | open or fold the panel (folded at first); fold or open the drawer, the thread's live shell under the stage |

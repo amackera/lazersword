@@ -80,6 +80,7 @@ func (st launchStep) answersItself(answers map[string]string) (string, bool) {
 type launcher struct {
 	title   string
 	steps   []launchStep
+	fields  []formField // with a popup, one form instead of the steps (threadform.go)
 	done    func(m *Model, answers map[string]string) tea.Cmd
 	idx     int
 	answers map[string]string
@@ -88,6 +89,9 @@ type launcher struct {
 // openLauncher shows l's steps in the centre popup, else in lzr's pane.
 func (m *Model) openLauncher(l *launcher) tea.Cmd {
 	m.launch = l
+	if m.canPopup() && l.fields != nil {
+		return m.startModal(popupReq{Kind: popupThread, Prompt: l.title, Fields: l.fields}, nil)
+	}
 	if m.canPopup() {
 		return m.startModal(popupReq{Kind: popupLauncher, Prompt: l.title, Steps: l.steps}, nil)
 	}
@@ -250,16 +254,16 @@ func splitRepos(s string) []string {
 	return strings.FieldsFunc(s, func(r rune) bool { return r == ',' || unicode.IsSpace(r) })
 }
 
-// pickWorkspace is t: a prompt, then which workspace it goes in, the selected
-// thread's first so Enter keeps it, then every running one on every host;
-// the model and repository steps follow in the launcher for that workspace.
+// pickWorkspace is t: the new-thread form, its prompt first and every
+// choice under it filled in for the thread selected, or the one whose agent
+// was last focused: its workspace, its agent's profile, the model and
+// thinking level chosen last. Without a popup the same steps run in lzr's
+// pane: the prompt, the workspace (the selected one first), then
+// newThreadIn's.
 func (m *Model) pickWorkspace() tea.Cmd {
-	cur, curID := m.promptWorkspace()
+	cur, curID := m.threadFormPlace()
 	var first, rest []popupItem
-	where := map[string]struct {
-		e  *env
-		id string
-	}{}
+	where := map[string]wsPlace{}
 	for _, e := range m.envs {
 		for _, w := range e.state.Workspaces {
 			if w.Kind == "managed" {
@@ -274,10 +278,7 @@ func (m *Model) pickWorkspace() tea.Cmd {
 			if stopped(w) {
 				it.Off, it.Why = true, "stopped"
 			}
-			where[id] = struct {
-				e  *env
-				id string
-			}{e, w.ID}
+			where[id] = wsPlace{e, w.ID}
 			if e == cur && w.ID == curID {
 				first = append(first, it)
 			} else {
@@ -292,16 +293,111 @@ func (m *Model) pickWorkspace() tea.Cmd {
 		}
 	}
 	return m.openLauncher(&launcher{
-		title: "new thread",
-		steps: []launchStep{threadMessageStep(), {Key: "workspace", Prompt: "in workspace:", Choices: items}},
+		title:  "new thread",
+		steps:  []launchStep{threadMessageStep(), {Key: stepWorkspace, Prompt: "in workspace:", Choices: items}},
+		fields: m.threadFormFields(items, where),
 		done: func(m *Model, a map[string]string) tea.Cmd {
-			w, ok := where[a["workspace"]]
+			w, ok := where[a[stepWorkspace]]
 			if !ok {
 				return nil
+			}
+			if _, form := a[stepModel]; form {
+				return m.startThread(w.e, w.id, a)
 			}
 			return m.newThreadIn(w.e, w.id, a[stepMessage])
 		},
 	})
+}
+
+// wsPlace is the host and workspace id a workspace choice names.
+type wsPlace struct {
+	e  *env
+	id string
+}
+
+// threadFormPlace is the workspace a new thread defaults to: the selected
+// row's, else the one whose agent was last focused.
+func (m *Model) threadFormPlace() (*env, string) {
+	e, id := m.promptWorkspace()
+	if id != "" || m.lastFocused == "" {
+		return e, id
+	}
+	for _, e := range m.envs {
+		for _, a := range e.state.Agents {
+			if a.ID == m.lastFocused {
+				return e, a.WorkspaceID
+			}
+		}
+	}
+	return e, id
+}
+
+// threadFormFields are the form's choices: the workspace, on main its
+// projects, the model, the thinking level the model's profile takes, and
+// plan mode where it has one.
+func (m *Model) threadFormFields(workspaces []popupItem, where map[string]wsPlace) []formField {
+	ws := formField{Key: stepWorkspace, Label: "workspace", Choices: workspaces}
+	for _, it := range workspaces {
+		if !it.Off {
+			ws.Value = it.ID // the selected one is first; a stopped one is not the default
+			break
+		}
+	}
+	projects := formField{Key: stepProjects, Label: "projects", Text: true, By: stepWorkspace, ByText: map[string]string{}, ByHint: map[string]string{}}
+	for id, w := range where {
+		if w.id != "main" {
+			continue
+		}
+		if mw := m.workspace(w.e, w.id); mw != nil {
+			projects.ByText[id] = m.guessProject(w.e, w.id)
+			projects.ByHint[id] = m.projectsHint(w.e, mw)
+		}
+	}
+	mod := m.threadModelStep()
+	model := formField{Key: stepModel, Label: "model", Choices: mod.Choices, Value: m.defaultThreadModel()}
+	effort := formField{Key: stepEffort, Label: "thinking", By: stepModel, ByChoice: map[string][]popupItem{}, Value: m.lastThreadEffort}
+	plan := formField{Key: stepPlan, Label: "plan mode", By: stepModel, ByChoice: map[string][]popupItem{}}
+	for _, c := range mod.Choices {
+		profile, _, _ := strings.Cut(c.ID, "/")
+		pr := m.cfg.Profiles[profile]
+		if len(pr.Efforts) > 0 && len(pr.EffortArgs) > 0 {
+			effort.ByChoice[c.ID] = []popupItem{{ID: "", Title: "the agent's default"}}
+			for _, e := range pr.Efforts {
+				effort.ByChoice[c.ID] = append(effort.ByChoice[c.ID], popupItem{ID: e, Title: e})
+			}
+		}
+		if len(pr.PlanArgs) > 0 {
+			plan.ByChoice[c.ID] = []popupItem{{ID: "", Title: "off"}, {ID: "on", Title: "on: it plans before it edits"}}
+		}
+	}
+	return []formField{ws, projects, model, effort, plan}
+}
+
+// defaultThreadModel is the model the form opens on: the one chosen last,
+// unless the selected thread's agent runs another profile, then that
+// profile's first model.
+func (m *Model) defaultThreadModel() string {
+	profile := ""
+	if th := m.reviewThread(); th != nil {
+		if e := m.env(); e != nil {
+			for _, a := range e.state.Agents {
+				if a.ThreadID == th.ID && a.Profile != "" {
+					if _, ok := m.cfg.Profiles[a.Profile]; ok {
+						profile = a.Profile
+						break
+					}
+				}
+			}
+		}
+	}
+	last, _, _ := strings.Cut(m.lastThreadModel, "/")
+	if m.lastThreadModel != "" && (profile == "" || profile == last) {
+		return m.lastThreadModel
+	}
+	if profile == "" {
+		profile = m.cfg.Defaults.Profile
+	}
+	return profile + "/" + m.cfg.Profiles[profile].DefaultModel()
 }
 
 // threadMessageStep starts a thread with the work to do, rather than a name.
@@ -331,7 +427,8 @@ func (m *Model) threadModelStep() launchStep {
 	return st
 }
 
-// newThreadIn finishes a prompt-first thread with its repository and model.
+// newThreadIn finishes a prompt-first thread in lzr's pane with its
+// repository and model; the thinking level is the one chosen last.
 func (m *Model) newThreadIn(e *env, wsID, message string) tea.Cmd {
 	ws := m.workspace(e, wsID)
 	if ws == nil {
@@ -347,14 +444,33 @@ func (m *Model) newThreadIn(e *env, wsID, message string) tea.Cmd {
 		title: "new thread in " + ws.Name,
 		steps: steps,
 		done: func(m *Model, a map[string]string) tea.Cmd {
-			profile, modelName, _ := strings.Cut(a[stepModel], "/")
-			p := proto.ThreadNewParams{Workspace: wsID, Name: m.threadName(e, message), Projects: strings.Fields(a[stepProjects]),
-				Profile: m.profileOrDefault(profile), Model: modelName, Message: message}
-			m.pendingThread = p.Name
-			m.arriving = &arrival{thread: p.Name}
-			return m.call(e, "thread.new", p, nil, "opened "+p.Name+" with "+p.Profile)
+			a[stepMessage] = message
+			if p, _, _ := strings.Cut(a[stepModel], "/"); len(m.cfg.Profiles[m.profileOrDefault(p)].EffortArgs) > 0 {
+				a[stepEffort] = m.lastThreadEffort
+			}
+			return m.startThread(e, wsID, a)
 		},
 	})
+}
+
+// startThread opens the thread the form or the steps answered for, and
+// keeps the model and thinking level for the next one.
+func (m *Model) startThread(e *env, wsID string, a map[string]string) tea.Cmd {
+	profile, modelName, _ := strings.Cut(a[stepModel], "/")
+	message := a[stepMessage]
+	p := proto.ThreadNewParams{Workspace: wsID, Name: m.threadName(e, message), Projects: strings.Fields(a[stepProjects]),
+		Profile: m.profileOrDefault(profile), Model: modelName, Effort: a[stepEffort], Plan: a[stepPlan] == "on", Message: message}
+	m.lastThreadModel = p.Profile + "/" + p.Model
+	if _, asked := a[stepEffort]; asked {
+		m.lastThreadEffort = p.Effort
+	}
+	m.pendingThread = p.Name
+	m.arriving = &arrival{thread: p.Name}
+	how := p.Profile
+	if p.Plan {
+		how += ", planning first"
+	}
+	return m.call(e, "thread.new", p, nil, "opened "+p.Name+" with "+how)
 }
 
 // newAgentLauncher is thread.launch: a profile, a model, a first message.
@@ -399,14 +515,20 @@ func (p *modal) startLauncher(ahead string) {
 	p.filter = textinput.New()
 	p.filter.SetStyles(inputStyles())
 	p.filter.SetVirtualCursor(false)
-	p.area = textarea.New()
-	p.area.Prompt = ""
-	p.area.ShowLineNumbers = false
-	p.area.SetStyles(areaStyles())
-	p.area.CharLimit = 0
-	p.area.KeyMap.InsertNewline.SetEnabled(false)
-	p.area.SetVirtualCursor(false)
+	p.area = newPromptArea()
 	p.enterStep(1, ahead)
+}
+
+// newPromptArea is the text area a launcher's message is typed in.
+func newPromptArea() textarea.Model {
+	a := textarea.New()
+	a.Prompt = ""
+	a.ShowLineNumbers = false
+	a.SetStyles(areaStyles())
+	a.CharLimit = 0
+	a.KeyMap.InsertNewline.SetEnabled(false)
+	a.SetVirtualCursor(false)
+	return a
 }
 
 // enterStep moves to the step the launcher is on, passing over the ones

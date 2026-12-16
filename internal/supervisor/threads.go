@@ -227,7 +227,7 @@ func (s *Service) openThread(ctx context.Context, p proto.ThreadNewParams, start
 		s.mu.Lock()
 		name := s.freeAgentName(t, p.Profile)
 		s.mu.Unlock()
-		_, perr = s.Launch(ctx, proto.LaunchParams{Workspace: w.ID, Name: name, Profile: p.Profile, Model: p.Model, Dir: first,
+		_, perr = s.Launch(ctx, proto.LaunchParams{Workspace: w.ID, Name: name, Profile: p.Profile, Model: p.Model, Effort: p.Effort, Plan: p.Plan, Dir: first,
 			Extra: extra, Env: map[string]string{"LAZERSWORD_THREAD": id}})
 	}
 	s.mu.Lock()

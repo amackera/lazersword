@@ -266,7 +266,7 @@ func (m *Model) actions() []Action {
 			return m.call(m.env(), "agent.launch", map[string]any{"workspace": a.WorkspaceID, "name": a.Name, "resume": true, "profile": a.Profile}, nil, a.Name+" resumed")
 		}},
 		{"workspace.new", "New workspace, in the launcher: a name, then its repositories, git URLs or checkouts", always, func(m *Model) tea.Cmd { return m.newWorkspaceLauncher() }},
-		{"thread.new", "New thread, in the launcher: which workspace (the selected thread's first), then its name: its branch, a worktree of every repository, and a shell; no agent", always, (*Model).pickWorkspace},
+		{"thread.new", "New thread, in one form: its prompt, then its workspace, model, thinking level and plan mode, filled in from the selected thread", always, (*Model).pickWorkspace},
 		{"thread.launch", "New agent in this thread, in the launcher: its profile, its model, and an optional first message", func(m *Model) (bool, string) {
 			th := m.selectedThread()
 			switch {
