@@ -106,6 +106,10 @@ func (m *Model) viewList(w, h int) string {
 			}
 		}
 		switch {
+		case m.column && r.group != "":
+			lines = append(lines, m.renderMiniGroup(r, cw))
+		case m.column && r.thread != nil:
+			lines = append(lines, m.renderMini(r, cw))
 		case r.group != "":
 			lines = append(lines, m.renderGroup(r, cw))
 		case r.card != nil:

@@ -309,3 +309,38 @@ func TestSettledAtBottom(t *testing.T) {
 		t.Fatal("a click on the settled heading did not open it")
 	}
 }
+
+// Folded to its strip, a thread is one line: its state's mark and the start
+// of its name, a few cells wide, for a narrow screen.
+func TestStripFoldsThreadsToMarks(t *testing.T) {
+	st := mixedState()
+	st.Threads = append(st.Threads,
+		proto.ThreadView{Thread: model.Thread{ID: "th2", WorkspaceID: "main", Name: "review-me", CreatedAt: time.Now()}, Workspace: "main", Activity: model.ActivityIdle, Review: true})
+	m, _ := testModel(st)
+	m.column = true
+	m.rebuild()
+	var threads []string
+	for _, r := range m.rows {
+		if r.card != nil {
+			t.Fatalf("a card's line in the strip: %+v", r)
+		}
+		if r.thread != nil {
+			threads = append(threads, r.thread.Name)
+		}
+	}
+	if len(threads) != 2 {
+		t.Fatalf("threads in the strip: %v", threads)
+	}
+	w := m.columnWidth()
+	text := ansi.Strip(m.viewList(w, m.bodyHeight()))
+	for _, want := range []string{"» rev", "● fix"} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("the strip lacks %q:\n%s", want, text)
+		}
+	}
+	for _, l := range strings.Split(text, "\n") {
+		if ansi.StringWidth(l) > w {
+			t.Fatalf("line %q is wider than %d", l, w)
+		}
+	}
+}

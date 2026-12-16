@@ -340,6 +340,7 @@ palette by its id, where `[keys]` in lzr.toml can bind it.
 | `s`            | the thread's shell, `<thread>/shell` in its first worktree, onto the desk with the keys in it; opened first when it has none, with the ports and database URLs of the services the thread owns (`thread.shell`, `lzr thread shell THREAD`); into the drawer's live shell when that shows it |
 | `/`            | filter by workspace, thread, agent, state, directory      |
 | `\|` `_`       | open or fold the panel (folded at first); fold or open the drawer, the thread's live shell under the stage |
+| `w`            | fold lzr's pane to a strip seven cells wide, for a narrow screen: a thread is one line, its state's mark (`◆` waiting, `●` working, `»` review, `○` idle) and the first letters of its name; `w` again brings it back; remembered |
 | `l` `h`        | into the panel and back                                   |
 | `:` `ctrl+p`, `?` | the palette; help                                     |
 | `q`            | quit; agents keep running. From a terminal lzr opened its tmux in, quitting also leaves that tmux, so you are back where you started; a client attached by hand stays |
@@ -351,7 +352,7 @@ stays through selection changes and Enter, and give it back),
 `agent.resume`, `thread.launch` (a new agent in the thread, in the
 launcher), `workspace.new` (in the launcher: its name, then its
 repositories), `window.close`, `window.rename`, `window.move_up` and
-`window.move_down`, `view.column` (fold lzr's pane to a column),
+`window.move_down`,
 `service.tunnel` (on a service or listener row on a box, tunnel its port
 here, and again closes it), `open.dir`, `view.refresh`, and every
 `workspace.*`, `thread.resume`, `thread.serve`, `thread.pr`, and

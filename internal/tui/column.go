@@ -1,9 +1,10 @@
 package tui
 
-// The overview folded to a column (docs/desk.md, slice F): on the desk,
-// lzr's pane narrows to the width its names need and comes back, one key,
-// and the choice outlives the TUI. tmux does the resizing; lzr only says
-// how wide its own pane is.
+// The overview folded to a strip (docs/desk.md, slice F): on the desk,
+// lzr's pane narrows to a few cells, a thread a line with its state's mark
+// and its name's start, for a narrow screen; one key brings it back, and
+// the choice outlives the TUI. tmux does the resizing; lzr only says how
+// wide its own pane is.
 
 import (
 	"encoding/json"
@@ -13,7 +14,6 @@ import (
 	"path/filepath"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/charmbracelet/x/ansi"
 )
 
 // prefs is what the TUI remembers between runs.
@@ -58,27 +58,8 @@ func resizeTmux(socket string) func(pane string, width int) error {
 	}
 }
 
-// columnWidth is as wide as the list's names need: the widest row with its
-// marks and age, and the gutter and the air before the border, held
-// between 24 columns and the desk's width.
-func (m *Model) columnWidth() int {
-	w := 0
-	for _, r := range m.rows {
-		name := ""
-		switch {
-		case r.thread != nil:
-			name = r.thread.Name
-		case r.agent != nil:
-			name = r.agent.Name
-			if r.indent {
-				name = "  " + name
-			}
-		}
-		w = max(w, ansi.StringWidth(name))
-	}
-	// " ! ● " before the name, " age" after it, the gutter, and two of air.
-	return min(max(24, 5+w+4+1+2), max(24, m.cfg.Tmux.DeskWidth))
-}
+// columnWidth is the strip's width.
+func (m *Model) columnWidth() int { return miniWidth }
 
 // toggleColumn folds lzr's pane to its column, or back to the width it had.
 func (m *Model) toggleColumn() tea.Cmd {
@@ -91,10 +72,11 @@ func (m *Model) toggleColumn() tea.Cmd {
 	}
 	m.column = !m.column
 	writePrefs(m.prefsPath, prefs{Column: m.column, Wide: m.wide})
+	m.rebuild() // folded, a thread is one line
 	if !m.onDesk() && m.stage == "" {
 		state := "back to its width"
 		if m.column {
-			state = "a column"
+			state = "a strip"
 		}
 		m.setFlash("lzr is " + state + " once a pane is beside it")
 		return nil
