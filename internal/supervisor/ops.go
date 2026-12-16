@@ -67,6 +67,12 @@ func (s *Service) Report(ctx context.Context, p proto.ReportParams) *proto.Error
 			a.Apply(model.Observation{Activity: model.ActivityWorking, Source: model.SourceHook, At: p.At, Event: p.Event})
 			s.save(ctx, a)
 		}
+		if a != nil && a.Observation.Activity == model.ActivityUnknown && a.Observation.Source == model.SourceTmux && p.At.After(a.Observation.At) {
+			// lzr lost track of the turn (its pane looked new) and only
+			// guessed; a tool that just ran says the turn is going.
+			a.Apply(model.Observation{Activity: model.ActivityWorking, Source: model.SourceHook, At: p.At, Event: p.Event})
+			s.save(ctx, a)
+		}
 		return nil
 	}
 	if a == nil {
