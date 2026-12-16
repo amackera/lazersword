@@ -1,8 +1,8 @@
-// egdir: report this rude session's state to eg, the way Claude Code's hooks do.
+// lazersword: report this rude session's state to lzr, the way Claude Code's hooks do.
 //
-// Installed by `eg hooks` as ~/.rude/egdir.ts and loaded from ~/.rude/init.ts. Each
-// event goes to egdir-notify as a Claude-shaped hook payload on stdin, so a rude window
-// is idle, working, or done in `eg ls` and `egdir status` like a Claude one:
+// Installed by `lzr hooks` as ~/.rude/lazersword.ts and loaded from ~/.rude/init.ts. Each
+// event goes to lazersword-notify as a Claude-shaped hook payload on stdin, so a rude window
+// is idle, working, or done in `lzr ls` and `lazersword status` like a Claude one:
 //
 //   start of an interactive session   SessionStart       idle
 //   a prompt goes to the model        UserPromptSubmit   working
@@ -11,11 +11,11 @@
 //   rude exits                        SessionEnd         done
 //
 // rude never asks before a tool runs, so it is never waiting. Outside tmux (and without
-// $EGDIR_WINDOW) there is no window to report for and this does nothing.
+// $LAZERSWORD_WINDOW) there is no window to report for and this does nothing.
 
 import { basename } from "node:path";
 
-const active = () => Boolean(process.env.TMUX || process.env.EGDIR_WINDOW);
+const active = () => Boolean(process.env.TMUX || process.env.LAZERSWORD_WINDOW);
 
 export default (rude: any) => {
   if (!active()) return;
@@ -33,30 +33,30 @@ export default (rude: any) => {
     const body = payload(event);
     chain = chain.then(async () => {
       try {
-        const p = Bun.spawn(["egdir-notify"], { stdin: new Blob([body]), stdout: "ignore", stderr: "ignore" });
+        const p = Bun.spawn(["lazersword-notify"], { stdin: new Blob([body]), stdout: "ignore", stderr: "ignore" });
         await p.exited;
-      } catch {} // no egdir-notify here: nothing to report to
+      } catch {} // no lazersword-notify here: nothing to report to
     });
   };
 
-  rude.advise("main", "egdir", async (next: any, argv: string[]) => {
+  rude.advise("main", "lazersword", async (next: any, argv: string[]) => {
     if (!["doc", "apropos"].includes(argv[0])) {
       notify("SessionStart");
       process.on("exit", () => {
         try {
-          Bun.spawnSync(["egdir-notify"], { stdin: Buffer.from(payload("SessionEnd")), stdout: "ignore", stderr: "ignore" });
+          Bun.spawnSync(["lazersword-notify"], { stdin: Buffer.from(payload("SessionEnd")), stdout: "ignore", stderr: "ignore" });
         } catch {}
       });
     }
     return next(argv);
   });
 
-  rude.advise("prompt", "egdir", async (next: any, ...args: any[]) => {
+  rude.advise("prompt", "lazersword", async (next: any, ...args: any[]) => {
     notify("UserPromptSubmit");
     try { return await next(...args); } finally { notify("Stop"); }
   });
 
-  rude.advise("run-tool", "egdir", async (next: any, ...args: any[]) => {
+  rude.advise("run-tool", "lazersword", async (next: any, ...args: any[]) => {
     try { return await next(...args); } finally { notify("PostToolUse"); }
   });
 };

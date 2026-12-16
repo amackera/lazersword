@@ -14,7 +14,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // build identifies the binary this process started from: its path and the
@@ -46,7 +46,7 @@ type Daemon struct {
 }
 
 // ErrAlreadyRunning means another daemon holds the lock.
-var ErrAlreadyRunning = errors.New("another eg daemon is running")
+var ErrAlreadyRunning = errors.New("another lzr daemon is running")
 
 func NewDaemon(svc *Service, socket string) *Daemon {
 	return &Daemon{svc: svc, socket: socket, lockPath: socket + ".lock"}
@@ -268,7 +268,7 @@ func (d *Daemon) dispatch(ctx context.Context, req proto.Request) (any, *proto.E
 	switch req.Method {
 	case "daemon.stop":
 		if os.Getenv("INVOCATION_ID") != "" {
-			return nil, &proto.Error{Code: proto.ErrBadRequest, Message: "this supervisor is a systemd service; systemctl --user stop eg-daemon"}
+			return nil, &proto.Error{Code: proto.ErrBadRequest, Message: "this supervisor is a systemd service; systemctl --user stop lzr-daemon"}
 		}
 		s.StopFor("a client asked (daemon.stop)")
 		return map[string]bool{"ok": true}, nil
@@ -476,7 +476,7 @@ func (d *Daemon) dispatch(ctx context.Context, req proto.Request) (any, *proto.E
 			return nil, perr
 		}
 		return s.ThreadSettle(ctx, p)
-	case "thread.archive", "thread.close": // thread.close: an eg from before settling
+	case "thread.archive", "thread.close": // thread.close: an lzr from before settling
 		p, perr := decode[proto.ThreadArchiveParams](req.Params)
 		if perr != nil {
 			return nil, perr

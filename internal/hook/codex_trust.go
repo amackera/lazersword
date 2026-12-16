@@ -2,7 +2,7 @@ package hook
 
 // Codex runs a hook from hooks.json only once a person has trusted it: at
 // startup it lists the untrusted ones and waits, which would hold a Codex
-// that eg launched with a brief. The answer is kept in config.toml as
+// that lzr launched with a brief. The answer is kept in config.toml as
 //
 //	[hooks.state."<hooks.json path>:<event>:<group>:<handler>"]
 //	trusted_hash = "sha256:<hex>"
@@ -11,7 +11,7 @@ package hook
 // normalized identity: {"event_name", "matcher" when set, "hooks": [the one
 // handler with "type", "command", "timeout", "async"]}. That is Codex's
 // hook_hash (codex-rs/hooks/src/engine/discovery.rs, checked against
-// Codex 0.174). eg writes it for its own entries only, the ones it just
+// Codex 0.174). lzr writes it for its own entries only, the ones it just
 // put there, and appends the tables as text so the user's file keeps its
 // comments and order. Should Codex change the recipe, the hash stops
 // matching and Codex asks, as it would have anyway.
@@ -62,7 +62,7 @@ func codexHookHash(eventKey string, matcher *string, command string, timeout *ui
 }
 
 // trustCodexHooks records trust in config.toml beside hooksPath for each
-// egdir-notify handler in hooksPath that has no state yet. A handler with
+// lazersword-notify handler in hooksPath that has no state yet. A handler with
 // fields beyond the ones hashed is left for Codex to ask about, and so is
 // one whose state the user already set. It says whether it wrote.
 func trustCodexHooks(hooksPath string) (bool, error) {
@@ -90,7 +90,7 @@ func trustCodexHooks(hooksPath string) (bool, error) {
 		} `toml:"hooks"`
 	}
 	if _, err := toml.Decode(string(config), &cfg); err != nil {
-		return false, fmt.Errorf("%s does not parse as TOML; Codex will ask to trust egdir-notify: %v", configPath, err)
+		return false, fmt.Errorf("%s does not parse as TOML; Codex will ask to trust lazersword-notify: %v", configPath, err)
 	}
 	var add strings.Builder
 	for _, ev := range CodexEvents {
@@ -98,7 +98,7 @@ func trustCodexHooks(hooksPath string) (bool, error) {
 		for g, group := range file.Hooks[ev] {
 			for h, handler := range group.Hooks {
 				command, _ := handler["command"].(string)
-				if handler["type"] != "command" || filepath.Base(command) != "egdir-notify" {
+				if handler["type"] != "command" || filepath.Base(command) != "lazersword-notify" {
 					continue
 				}
 				var timeout *uint64

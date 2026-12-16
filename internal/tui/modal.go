@@ -1,8 +1,8 @@
 package tui
 
-// The popups a person types into: the palette, the launcher, and yes or no. eg writes what the popup needs to a private directory and
-// tmux runs `eg popup DIR` over the whole window; what was chosen comes back
-// as a file there. Keys typed in the moment before the popup is up reach eg,
+// The popups a person types into: the palette, the launcher, and yes or no. lzr writes what the popup needs to a private directory and
+// tmux runs `lzr popup DIR` over the whole window; what was chosen comes back
+// as a file there. Keys typed in the moment before the popup is up reach lzr,
 // which appends them to the directory's ahead file for the popup to start with.
 
 import (
@@ -85,7 +85,7 @@ func readPopupResult(dir string) (popupResult, bool) {
 	return res, true
 }
 
-// RunPopup is `eg popup DIR`, what tmux runs inside the popup.
+// RunPopup is `lzr popup DIR`, what tmux runs inside the popup.
 func RunPopup(dir string) error {
 	p, err := loadModal(dir)
 	if err != nil {
@@ -143,7 +143,7 @@ func (p *modal) Init() tea.Cmd {
 	return nil
 }
 
-// finish leaves the result where eg looks for it and closes the popup.
+// finish leaves the result where lzr looks for it and closes the popup.
 func (p *modal) finish(res popupResult) (tea.Model, tea.Cmd) {
 	if data, err := json.Marshal(res); err == nil {
 		_ = os.WriteFile(filepath.Join(p.dir, "result.json"), data, 0o600)

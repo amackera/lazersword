@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // A tool that finishes after the agent asked to run one says the ask was
@@ -36,7 +36,7 @@ func TestHeartbeatAfterAnAskEndsIt(t *testing.T) {
 	}
 }
 
-// eg answers a permission ask by name, and the ask is over at once.
+// lzr answers a permission ask by name, and the ask is over at once.
 func TestAnswerEndsTheAsk(t *testing.T) {
 	_, svc, st, _ := threadFixture(t)
 	defer st.Close()

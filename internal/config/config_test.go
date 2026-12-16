@@ -10,7 +10,7 @@ import (
 
 func write(t *testing.T, body string) string {
 	t.Helper()
-	p := filepath.Join(t.TempDir(), "eg.toml")
+	p := filepath.Join(t.TempDir(), "lzr.toml")
 	if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -206,7 +206,7 @@ func TestStuckAfter(t *testing.T) {
 	if d := Default().Supervisor.StuckAfter.Duration; d != 20*time.Minute {
 		t.Fatalf("default stuck_after %v", d)
 	}
-	p := filepath.Join(t.TempDir(), "eg.toml")
+	p := filepath.Join(t.TempDir(), "lzr.toml")
 	if err := os.WriteFile(p, []byte("[supervisor]\nstuck_after = \"45m\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -248,7 +248,7 @@ command = ["codex"]
 
 // The example config is a config.
 func TestExampleConfigLoads(t *testing.T) {
-	cfg, err := LoadFile(filepath.Join("..", "..", "examples", "eg.toml"))
+	cfg, err := LoadFile(filepath.Join("..", "..", "examples", "lzr.toml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -271,7 +271,7 @@ func TestDefaultKeysAreFew(t *testing.T) {
 	}
 }
 
-// A config that binds an action eg no longer has still loads, and says so.
+// A config that binds an action lzr no longer has still loads, and says so.
 func TestRetiredKeysWarn(t *testing.T) {
 	cfg, err := LoadFile(write(t, "[keys]\n\"prompt.focus\" = [\"i\"]\n"))
 	if err != nil {

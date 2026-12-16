@@ -6,8 +6,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // ThreadRename gives a thread a new name: what the lists show, what refs

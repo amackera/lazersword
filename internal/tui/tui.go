@@ -1,6 +1,6 @@
-// Package tui is eg's pane on the desk: the threads and windows that exist,
+// Package tui is lzr's pane on the desk: the threads and windows that exist,
 // and a footer. An agent is looked at in its own pane, pulled in beside this
-// one; eg draws no second view of it.
+// one; lzr draws no second view of it.
 // It keeps presentation state only; the supervisor owns the facts and
 // streams changes to it. Nothing is drawn that a person or an agent did not
 // cause: an empty box is the footer and nothing else.
@@ -23,11 +23,11 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nornscode/egdir/internal/client"
-	"github.com/nornscode/egdir/internal/config"
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/remote"
+	"github.com/nornscode/lazersword/internal/client"
+	"github.com/nornscode/lazersword/internal/config"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/remote"
 )
 
 type mode int
@@ -58,7 +58,7 @@ const (
 	promptRmWorkspace
 	promptComment // a review comment for the thread's agent
 	promptHold    // a note to hold the thread in review with
-	promptLaunch  // a text step of the launcher, in eg's pane (launcher.go)
+	promptLaunch  // a text step of the launcher, in lzr's pane (launcher.go)
 	promptRenameThread
 )
 
@@ -72,7 +72,7 @@ type Host struct {
 	Box    *remote.Target // nil for this machine
 	Err    string         // that it is unreachable or connecting, if it is
 	Redial func() (*client.Client, error)
-	Off    bool // turned off (eg host off): not dialed, shown, or warned about
+	Off    bool // turned off (lzr host off): not dialed, shown, or warned about
 }
 
 // unreachable marks a host as such. It is a warning, pinned atop the
@@ -146,7 +146,7 @@ type Model struct {
 	panelOpening, panelOff, inPanel bool
 	// panelEnter puts the cursor in the panel once its pane opens.
 	panelEnter bool
-	// stripPane is eg's pane while the folded panel's marks are on its
+	// stripPane is lzr's pane while the folded panel's marks are on its
 	// window's top border; stripLast is what they say.
 	stripPane, stripLast string
 	borderStrip          func(pane, text string) error
@@ -168,7 +168,7 @@ type Model struct {
 	openShell                                    func(egPane, command string, height int) (string, error)
 	killPane                                     func(pane string) error
 	opened                                       map[string]bool // fold rows (shells, listeners) Enter has opened, by key
-	places                                       map[string]int  // "host/agent id" -> its place among windows, given the first time eg sees it
+	places                                       map[string]int  // "host/agent id" -> its place among windows, given the first time lzr sees it
 	kinds                                        map[string]bool // "host/agent id" -> a shell, decided the first time it could be
 	folded                                       map[string]bool // "env/ws" or "env/th:id" -> folded
 	filter                                       string
@@ -180,17 +180,17 @@ type Model struct {
 	mode                                         mode
 	focus                                        focus
 	pendingKey                                   string
-	column                                       bool                              // eg's pane is folded to a column on the desk
+	column                                       bool                              // lzr's pane is folded to a column on the desk
 	wide                                         int                               // its width before it folded
 	stageAsked                                   bool                              // the stage has been asked for (stage.go)
-	stage                                        string                            // the stage's pane beside eg, "" in a shared window or before the answer
+	stage                                        string                            // the stage's pane beside lzr, "" in a shared window or before the answer
 	prefsPath                                    string                            // where column and wide are remembered; "" remembers nothing
 	saveHostOff                                  func(name string, off bool) error // remembers a host off or on; nil remembers nothing
 	resizePane                                   func(pane string, width int) error
-	popup                                        func(client proto.ClientInfo, lines []string) error   // help over the whole window; nil draws it in eg's pane
-	windowWidth                                  func(client proto.ClientInfo) int                     // the client's width, the popup's bound; nil is eg's own
-	modal                                        func(client proto.ClientInfo, kind, dir string) error // the palette and long-line popup; nil draws in eg's pane
-	editor                                       func(client proto.ClientInfo, argv []string) error    // e's editor in a popup; nil runs it in eg's terminal
+	popup                                        func(client proto.ClientInfo, lines []string) error   // help over the whole window; nil draws it in lzr's pane
+	windowWidth                                  func(client proto.ClientInfo) int                     // the client's width, the popup's bound; nil is lzr's own
+	modal                                        func(client proto.ClientInfo, kind, dir string) error // the palette and long-line popup; nil draws in lzr's pane
+	editor                                       func(client proto.ClientInfo, argv []string) error    // e's editor in a popup; nil runs it in lzr's terminal
 	popupDir                                     string                                                // set while one opens or is open
 	pendingThread                                string                                                // a thread just asked for; its row is selected when it appears
 	arriving                                     *arrival                                              // a thread just opened or resumed whose agent the desk waits for (follow.go)
@@ -209,17 +209,17 @@ type Model struct {
 	coming     map[string]*comingPull      // agent id -> a box's attach on its way to the desk
 
 	settleDelay  time.Duration // how long the cursor rests before the desk follows
-	bootFollowed bool          // the row eg started on has been brought onto the stage (bootFollow)
+	bootFollowed bool          // the row lzr started on has been brought onto the stage (bootFollow)
 	settleSeq    int           // the rest timer that still counts
 	noSettle     bool          // this input already decided the desk
 	lost         bool          // the row under the cursor went away; where it landed is a rest (refollow)
 
-	tunnels map[string]*tunnelState                                 // "host/ws/port" -> the ssh -L t opened, while eg runs
+	tunnels map[string]*tunnelState                                 // "host/ws/port" -> the ssh -L t opened, while lzr runs
 	forward func(box *remote.Target, port int) (*liveTunnel, error) // how t opens one; tests swap it
 }
 
 // attachCmd is a handoff's command run in this terminal, recorded by pid
-// while it runs so `eg back` can end it with no supervisor to ask.
+// while it runs so `lzr back` can end it with no supervisor to ask.
 type attachCmd struct {
 	*exec.Cmd
 	key string
@@ -238,8 +238,8 @@ func (c *attachCmd) Run() error {
 	return c.Wait()
 }
 
-// attachKey names this terminal's attach record: the tmux client eg runs
-// in, as eg back is told it by '#{client_tty}'.
+// attachKey names this terminal's attach record: the tmux client lzr runs
+// in, as lzr back is told it by '#{client_tty}'.
 func (m *Model) attachKey() string {
 	if e := m.localEnv(); e != nil && e.Box == nil {
 		return remote.AttachKey(e.client.TTY)
@@ -410,7 +410,7 @@ func tmuxClient(cfg config.Config) proto.ClientInfo {
 	if len(f) != 2 {
 		return proto.ClientInfo{}
 	}
-	// Our pane is the desk's: `eg back` finds it, and the sweep knows the desk is manned.
+	// Our pane is the desk's: `lzr back` finds it, and the sweep knows the desk is manned.
 	_ = exec.Command("tmux", append(args, "set-option", "-p", "-t", pane, "@eg_desk", "1")...).Run()
 	return proto.ClientInfo{TTY: f[0], Overview: f[1], Pane: pane}
 }
@@ -483,7 +483,7 @@ func (m *Model) listenEnv(e *env) tea.Cmd {
 	}
 }
 
-// listWidth is the list: eg's pane, its cards running to the border.
+// listWidth is the list: lzr's pane, its cards running to the border.
 func (m *Model) listWidth() int { return max(10, m.width) }
 
 // Selection.
@@ -1028,7 +1028,7 @@ func (m *Model) attachOrExplain() tea.Cmd {
 	return m.focusAgent()
 }
 
-// deskable says whether an agent can be pulled onto this desk: eg runs
+// deskable says whether an agent can be pulled onto this desk: lzr runs
 // inside tmux on this machine with its supervisor, and the agent has a
 // pane, here in a host workspace or on a box, where it comes as the ssh
 // attach f runs. The reason is for the palette when it cannot.
@@ -1039,14 +1039,14 @@ func (m *Model) deskable(a *proto.AgentView) (bool, string) {
 	}
 	d := m.deskEnv()
 	if d == nil {
-		return false, "the desk is eg's own tmux window; run eg inside tmux"
+		return false, "the desk is lzr's own tmux window; run lzr inside tmux"
 	}
 	if a.Lifecycle == model.LifecycleGone || a.Lifecycle == model.LifecycleUnknown {
 		return false, a.Name + " has no pane"
 	}
 	if e.Box != nil {
 		if m.dial(d) == nil {
-			return false, "the desk needs eg's supervisor on this machine; it is unreachable"
+			return false, "the desk needs lzr's supervisor on this machine; it is unreachable"
 		}
 		return true, ""
 	}
@@ -1059,7 +1059,7 @@ func (m *Model) deskable(a *proto.AgentView) (bool, string) {
 	return true, ""
 }
 
-// deskEnv is this machine's host when eg runs inside tmux here: the one
+// deskEnv is this machine's host when lzr runs inside tmux here: the one
 // whose supervisor keeps the desk.
 func (m *Model) deskEnv() *env {
 	for _, e := range m.envs {
@@ -1353,7 +1353,7 @@ func (m *Model) newShell() tea.Cmd {
 		return func() tea.Msg { return errMsg{fmt.Errorf("%s is unreachable", e.Name)} }
 	}
 	return func() tea.Msg {
-		// A name the list does not show can still be in use (eg's own window, say):
+		// A name the list does not show can still be in use (lzr's own window, say):
 		// the supervisor refuses it, and the next number is tried.
 		for n := 1; n <= 20; n++ {
 			name := "shell"
@@ -1513,7 +1513,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, m.listenEnv(e)
 		case "transcript":
-			return m, m.listenEnv(e) // eg log reads conversations; the TUI does not
+			return m, m.listenEnv(e) // lzr log reads conversations; the TUI does not
 		}
 		before := m.onDesk()
 		m.applyEvent(e, ev)
@@ -1817,7 +1817,7 @@ func (m *Model) openFilter() tea.Cmd {
 }
 
 // openPalette shows every action, narrowed by query when one is given:
-// over the whole window in a popup, else in eg's pane.
+// over the whole window in a popup, else in lzr's pane.
 func (m *Model) openPalette(query string) tea.Cmd {
 	if m.canPopup() {
 		return m.startModal(popupReq{Kind: popupPalette, Prompt: "> ", Query: query, Items: m.popupItems(m.actions())}, nil)
@@ -1834,7 +1834,7 @@ func (m *Model) openChoice(prompt string, choices []Action) tea.Cmd {
 	return m.paletteHere("", prompt, choices)
 }
 
-// paletteHere is the palette in eg's pane: choices when there are any.
+// paletteHere is the palette in lzr's pane: choices when there are any.
 func (m *Model) paletteHere(query, prompt string, choices []Action) tea.Cmd {
 	m.mode, m.choices = modePalette, choices
 	m.input.Prompt = prompt
@@ -1856,7 +1856,7 @@ func (m *Model) confirmFor(kind promptKind) (ask, what, verb string, ok bool) {
 	case promptStopWorkspace:
 		return "stop workspace " + m.selectedWorkspace().Name + "?", "its session closes; the folder and its threads stay.", "stop", true
 	case promptRmWorkspace:
-		return "forget workspace " + m.selectedWorkspace().Name + "?", "its session closes and eg drops it; the folder stays.", "forget", true
+		return "forget workspace " + m.selectedWorkspace().Name + "?", "its session closes and lzr drops it; the folder stays.", "forget", true
 	case promptKill:
 		return "close " + m.selected().Workspace + "/" + m.selected().Name + "?", "what runs in it ends.", "close", true
 	case promptSettleThread:
@@ -2232,7 +2232,7 @@ func (m *Model) envRows(e *env, q string) []row {
 
 // workspaceRows lists what is under one workspace: its open threads, each
 // with its windows beneath it, then the windows outside any thread. Gone
-// windows are not listed (eg ls -a and eg forget still know them). It
+// windows are not listed (lzr ls -a and lzr forget still know them). It
 // returns the rolled-up activity of what it listed and whether any of it
 // needs a person.
 func (m *Model) workspaceRows(e *env, w model.Workspace, q string) ([]row, model.Activity, bool) {
@@ -2277,7 +2277,7 @@ func (m *Model) workspaceRows(e *env, w model.Workspace, q string) ([]row, model
 	m.place(e)
 	// Rows keep the order their windows were made in: the record's age to
 	// the second, as a supervisor started again reads it back, then the
-	// place eg gave the window when it first saw it. tmux's index and
+	// place lzr gave the window when it first saw it. tmux's index and
 	// window id change with every pull and release, so they never decide.
 	order := func(agents []*proto.AgentView) {
 		sort.SliceStable(agents, func(i, j int) bool {
@@ -2457,11 +2457,11 @@ func (m *Model) diffable(th *proto.ThreadView) (bool, string) {
 	case th == nil:
 		return false, "no thread selected"
 	case e == nil || e.Box != nil:
-		return false, "the desk is this machine's; eg thread diff " + th.Name + " prints it"
+		return false, "the desk is this machine's; lzr thread diff " + th.Name + " prints it"
 	case e.client.Overview == "":
-		return false, "the diff opens on the desk, eg's own tmux window; run eg inside tmux, or eg thread diff " + th.Name
+		return false, "the diff opens on the desk, lzr's own tmux window; run lzr inside tmux, or lzr thread diff " + th.Name
 	case m.workspaceKind(e, th.WorkspaceID) == "managed":
-		return false, th.Name + " lives inside a container; eg thread diff " + th.Name + " prints it"
+		return false, th.Name + " lives inside a container; lzr thread diff " + th.Name + " prints it"
 	}
 	return true, ""
 }
@@ -2558,9 +2558,9 @@ func (m *Model) envRowsUnfolded(e *env) []row {
 	return m.envRows(e, "")
 }
 
-// debugf appends to $EG_DEBUG when set.
+// debugf appends to $LZR_DEBUG when set.
 func debugf(format string, args ...any) {
-	path := os.Getenv("EG_DEBUG")
+	path := config.Getenv("DEBUG")
 	if path == "" {
 		return
 	}
@@ -2574,7 +2574,7 @@ func debugf(format string, args ...any) {
 
 // windowSeq is the window's place in creation order: tmux window ids count
 // up as windows are made. An agent with no window sorts by its tmux index.
-// place gives every window of a host eg has not seen before its place,
+// place gives every window of a host lzr has not seen before its place,
 // after every window it has: those that arrive together by the record's
 // age, then tmux's order as it is now. A place never changes after.
 func (m *Model) place(e *env) {

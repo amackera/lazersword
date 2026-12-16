@@ -33,12 +33,12 @@ assert request(b) == before_b
 for record in (a, b):
     assert not r.output("docker", "port", record["db"]), "database unexpectedly published"
     assert r.output("docker", "exec", record["container"], "id", "-u") == "1000"
-r.docker(a, "sh", "-c", "printf persistent > /workspace/.egdir-smoke-marker")
+r.docker(a, "sh", "-c", "printf persistent > /workspace/.lazersword-smoke-marker")
 b_session = r.output("docker", "exec", b["container"], "tmux", "display-message", "-p", "#{pid}")
 subprocess.run(["python3", str(r.ROOT / "box/runtime.py"), "stop", "demo-a"], check=True)
 subprocess.run(["python3", str(r.ROOT / "box/runtime.py"), "start", "demo-a"], check=True)
 assert request(a)["visits"] == before_a["visits"] + 1
-assert r.output("docker", "exec", a["container"], "cat", "/workspace/.egdir-smoke-marker") == "persistent"
+assert r.output("docker", "exec", a["container"], "cat", "/workspace/.lazersword-smoke-marker") == "persistent"
 assert request(b) == before_b
 assert r.output("docker", "exec", b["container"], "tmux", "display-message", "-p", "#{pid}") == b_session
 assert r.output("docker", "inspect", "--format", "{{.Id}} {{.State.StartedAt}}", "orionctl-dev-orion") == existing

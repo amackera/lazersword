@@ -54,12 +54,12 @@ class CaptureTests(unittest.TestCase):
         exported = self.base / "export"
         result = w.capture(target, exported, ["agent new"], export=True)
         self.assertEqual(result["baseline"], info["baseline"])
-        delta = (exported / ".git/egdir-changes.patch").read_bytes()
+        delta = (exported / ".git/lazersword-changes.patch").read_bytes()
         self.assertIn(b"-unstaged", delta)
         self.assertNotIn(b"-original", delta)
         self.assertIn(b"GIT binary patch", delta)
         w.git(exported, "checkout", "--detach", info["baseline"])
-        w.git(exported, "apply", "--index", ".git/egdir-changes.patch")
+        w.git(exported, "apply", "--index", ".git/lazersword-changes.patch")
         self.assertEqual(w.git(exported, "write-tree").strip(),
                          w.git(exported, "rev-parse", result["snapshot"] + "^{tree}").strip())
         self.assertEqual(index, (self.src / ".git/index").read_bytes())
@@ -83,17 +83,17 @@ class CaptureTests(unittest.TestCase):
         result = w.capture(self.src, exported, export=True, thread="fix-login")
         self.assertEqual(result["thread"]["base"], "main")
         self.assertEqual(result["thread"]["head"], w.git(self.src, "rev-parse", "fix-login").strip().decode())
-        patch_bytes = (exported / ".git/egdir-thread.patch").read_bytes()
+        patch_bytes = (exported / ".git/lazersword-thread.patch").read_bytes()
         self.assertIn(b"+on the thread", patch_bytes)
         self.assertIn(b"thread-only", patch_bytes)
         self.assertNotIn(b"changed on main", patch_bytes)
-        self.assertFalse((exported / ".git/egdir-changes.patch").exists())
+        self.assertFalse((exported / ".git/lazersword-changes.patch").exists())
         self.assertEqual(w.git(exported, "rev-parse", "fix-login").strip().decode(), result["thread"]["head"])
         self.assertEqual(w.git(exported, "remote"), b"")
         self.assertEqual((exported / "edited").read_text(), "dirty\n")
         with self.assertRaisesRegex(ValueError, "no branch nope"):
             w.capture(self.src, self.base / "other", export=True, thread="nope")
-        with self.assertRaisesRegex(ValueError, "not an Egdir snapshot"):
+        with self.assertRaisesRegex(ValueError, "not an Lazersword snapshot"):
             w.capture(self.src, self.base / "other", export=True)
         self.assertFalse((self.base / "other").exists())
 
@@ -130,7 +130,7 @@ class CaptureTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "source changed"):
                 w.capture(self.src, self.base / "target")
         self.assertFalse((self.base / "target").exists())
-        self.assertEqual(list(self.base.glob(".egdir-capture-*")), [])
+        self.assertEqual(list(self.base.glob(".lazersword-capture-*")), [])
 
     def test_existing_and_nested_destination(self):
         for target in (self.src, self.src / "nested"):

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // An agent working with no hook event for stuck_after is failed with the

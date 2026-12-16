@@ -25,28 +25,29 @@ import urllib.error
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-STATE = Path(os.environ.get("EGDIR_STATE", str(Path.home() / ".local/state/egdir/workspaces")))
-# Thread records sit beside the workspace records; the eg supervisor writes them.
-THREADS = Path(os.environ.get("EGDIR_THREADS", str(STATE.parent / "threads")))
+STATE = Path(os.environ.get("LAZERSWORD_STATE", str(Path.home() / ".local/state/lazersword/workspaces")))
+# Thread records sit beside the workspace records; the lzr supervisor writes them.
+THREADS = Path(os.environ.get("LAZERSWORD_THREADS", str(STATE.parent / "threads")))
 # The box's secrets: what ${NAME} in a component's env is filled from, the
-# same file eg workspace up reads on a host. Values go only into the env
+# same file lzr workspace up reads on a host. Values go only into the env
 # files inside the container, never into a record or the compose file.
-SECRETS = Path(os.environ.get("EGDIR_SECRETS", str(Path.home() / ".config/egdir/env")))
+SECRETS = Path(os.environ.get("LAZERSWORD_SECRETS", str(Path.home() / ".config/lazersword/env")))
 INCOMING = ROOT / "incoming"
 OUTGOING = ROOT / "outgoing"
 RECIPES = ROOT / "runtime/recipes"
-LABEL = "dev.egdir.workspace"
+LABEL = "dev.lazersword.workspace"
+LEGACY_LABEL = "dev.egdir.workspace"  # LABEL before the rename, on resources made then
 MAIN = "main"  # the host workspace at ~/projects; every other tmux session is a host workspace too
-RECIPE = "egdir.json"  # a host workspace's recipe, at the root of its folder, in the schema of runtime/recipes
+RECIPE = "lazersword.json"  # a host workspace's recipe, at the root of its folder, in the schema of runtime/recipes
 NAME = r"[a-z][a-z0-9-]{0,39}"
 DBNAME = r"[a-z][a-z0-9_]{0,62}"
 HOME = "/home/workspace"
-ENV_DIR = HOME + "/.egdir/env"
+ENV_DIR = HOME + "/.lazersword/env"
 
 # Workspaces created before recipes existed. Their containers already carry
 # DATABASE_URL, and their one component runs in a tmux window called "app".
 LEGACY = {
-    "smoke": {"version": 1, "name": "smoke", "image": "egdir-workspace:dev", "databases": ["workspace"],
+    "smoke": {"version": 1, "name": "smoke", "image": "lazersword-workspace:dev", "databases": ["workspace"],
               "components": {"app": {"path": ".", "run": "python app.py", "port": 4000, "ready": "/", "env": {}}}},
 }
 
@@ -108,7 +109,7 @@ def records():
             yield json.loads(path.read_text())
 
 
-# Threads: the eg supervisor writes one record per thread, a worktree per
+# Threads: the lzr supervisor writes one record per thread, a worktree per
 # component under the thread's directory. See docs/threads.md. Membership
 # is the directory: a window belongs to the thread whose dir holds its cwd.
 
@@ -156,11 +157,11 @@ def thread_of(path, workspace_id, records):
 
 # Host workspaces: every tmux session on the box is one, named after its folder
 # (#{session_path}), with its repositories side by side and threads/ beside them.
-# `main` is the one at ~/projects. eg's own grouped sessions (eg-*) share main's
+# `main` is the one at ~/projects. lzr's own grouped sessions (eg-*) share main's
 # windows and are not workspaces.
 
 def host_sessions():
-    """Every tmux session on the box as name -> folder, eg's own excepted; {} when tmux is not running."""
+    """Every tmux session on the box as name -> folder, lzr's own excepted; {} when tmux is not running."""
     result = subprocess.run(["tmux", "list-sessions", "-F", "#{session_name}|#{session_path}"], capture_output=True, text=True)
     found = {}
     for line in result.stdout.splitlines() if result.returncode == 0 else []:
@@ -171,10 +172,10 @@ def host_sessions():
 
 
 def work_folders():
-    """Workspace folders under ~/work ($EGDIR_WORK) as name -> folder: the workspaces eg made or
+    """Workspace folders under ~/work ($LAZERSWORD_WORK) as name -> folder: the workspaces lzr made or
     adopted on this box, whether or not their session is open. A running one is in host_sessions()
     too, and that entry wins, so a stopped workspace's threads still list under its name."""
-    root = Path(os.environ.get("EGDIR_WORK") or Path.home() / "work")
+    root = Path(os.environ.get("LAZERSWORD_WORK") or Path.home() / "work")
     try:
         return {p.name: p.as_posix() for p in sorted(root.iterdir()) if p.is_dir() and not p.name.startswith(".")}
     except OSError:
@@ -217,7 +218,7 @@ def session_threads(sname, sessions, found):
 
 
 def thread_rows(found=None, workspaces=None, sessions=None):
-    """One row per thread for `egdir threads`: name, workspace, branch, open, settled, or archived, dir.
+    """One row per thread for `lazersword threads`: name, workspace, branch, open, settled, or archived, dir.
     A managed workspace shows by name, a host workspace by its session; any other id as itself.
     Threads are the supervisor's records plus the threads/ directories of each session's folder."""
     names = {w.get("id"): w["name"] for w in (records() if workspaces is None else workspaces)}
@@ -337,7 +338,7 @@ def workdir(record, cname):
 # Environment
 
 def common_env(record, password):
-    env = {"EGDIR_WORKSPACE": record["name"], "DB_HOST": "db", "DB_PORT": "5432",
+    env = {"LAZERSWORD_WORKSPACE": record["name"], "DB_HOST": "db", "DB_PORT": "5432",
            "DB_USER": "workspace", "DB_PASSWORD": password}
     for database in manifest(record)["databases"]:
         env["DB_URL_" + database] = f"postgresql://workspace:{password}@db:5432/{database}"
@@ -559,12 +560,12 @@ def reserve(args, source_dir):
     for cname, component in spec["components"].items():
         src = source_dir / cname if source_dir else None
         if src and src.is_dir():
-            if not (src / ".git/egdir.json").is_file():
-                raise ValueError(f"component {cname}: uploaded source is not an Egdir snapshot")
+            if not (src / ".git/lazersword.json").is_file():
+                raise ValueError(f"component {cname}: uploaded source is not an Lazersword snapshot")
             missing = [r for r in component["requires"] if not (src / r).exists()]
             if missing:
                 raise ValueError(f"component {cname}: source lacks {', '.join(missing)}")
-            sources[cname] = json.loads((src / ".git/egdir.json").read_text())
+            sources[cname] = json.loads((src / ".git/lazersword.json").read_text())
         elif component.get("seed"):
             seed = (ROOT / component["seed"]).resolve()
             if not seed.is_relative_to(ROOT) or not seed.is_dir():
@@ -575,7 +576,7 @@ def reserve(args, source_dir):
     path = record_path(args.name)
     if path.exists():
         raise ValueError(f"workspace {args.name} already exists (state {json.loads(path.read_text()).get('state')}); destroy it first")
-    prefix = "egdir-ws-" + args.name + "-" + secrets.token_hex(4)
+    prefix = "lazersword-ws-" + args.name + "-" + secrets.token_hex(4)
     record = {"version": 2, "name": args.name, "id": prefix, "container": prefix, "db": prefix + "-db",
               "network": prefix, "volumes": [prefix + "-code", prefix + "-home", prefix + "-db"],
               "recipe": spec["name"], "manifest": spec, "image": spec["image"], "state": "creating",
@@ -614,7 +615,7 @@ def provision(record, spec, source_dir, sources, seeds):
         run("docker", "exec", "-u", "0", record["container"], "chown", "-R", "workspace:workspace", directory)
         if cname in seeds and not quiet("docker", "exec", record["container"], "test", "-e", directory + "/.git"):
             exec_component(record, cname, "git init -q && git add -A && "
-                           "git -c user.name=Egdir -c user.email=egdir@localhost commit -qm 'Seed workspace component'")
+                           "git -c user.name=Lazersword -c user.email=lazersword@localhost commit -qm 'Seed workspace component'")
     for cname, component in spec["components"].items():
         if component.get("setup"):
             print(f"[{record['name']}] setup {cname}", file=sys.stderr, flush=True)
@@ -664,7 +665,7 @@ def owner(kind, ref):
     """The workspace id a Docker resource is labelled with, None if it does not exist."""
     command = ["docker", "inspect", "--type", kind] if kind == "container" else ["docker", kind, "inspect"]
     path = ".Config.Labels" if kind == "container" else ".Labels"
-    result = subprocess.run(command + ["--format", "{{index " + path + " \"" + LABEL + "\"}}", ref],
+    result = subprocess.run(command + ["--format", "{{or (index " + path + " \"" + LABEL + "\") (index " + path + " \"" + LEGACY_LABEL + "\")}}", ref],
                             capture_output=True, text=True)
     return result.stdout.strip() if result.returncode == 0 else None
 
@@ -766,7 +767,7 @@ def export(record, cname, destination, includes, thread=None):
     if destination.exists():
         raise ValueError("destination must not exist")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix=".egdir-export-", dir=destination.parent) as tmp:
+    with tempfile.TemporaryDirectory(prefix=".lazersword-export-", dir=destination.parent) as tmp:
         copy = Path(tmp) / "copy"
         run("docker", "cp", f"{record['container']}:{workdir(record, cname)}/.", str(copy))
         command = [sys.executable, "-I", str(ROOT / "box/workspace.py"), "export", "--from", str(copy), "--to", str(destination)]
@@ -796,7 +797,7 @@ def window_state(command, recorded):
 
 
 def event_file(wname):
-    """A window's name as egdir-notify names its files: '%' is %25 and '/' is %2F, so a
+    """A window's name as lazersword-notify names its files: '%' is %25 and '/' is %2F, so a
     thread's window, THREAD/claude, is one file in the events directory."""
     return wname.replace("%", "%25").replace("/", "%2F")
 
@@ -809,7 +810,8 @@ def event_window(stem):
 def recorded_events(record):
     """The hook's event files inside the workspace, by window name."""
     result = subprocess.run(["docker", "exec", "-u", "workspace", record["container"], "sh", "-c",
-                             "grep -H '' " + HOME + "/.local/state/egdir/events/*.json 2>/dev/null"],
+                             "grep -H '' " + HOME + "/.local/state/egdir/events/*.json "  # a hook from before the rename
+                             + HOME + "/.local/state/lazersword/events/*.json 2>/dev/null"],
                             capture_output=True, text=True)
     events = {}
     for line in result.stdout.splitlines():
@@ -840,15 +842,15 @@ def window_rows(record):
     return rows
 
 
-# Services of a host workspace: the components of its egdir.json that have a run command.
+# Services of a host workspace: the components of its lazersword.json that have a run command.
 # A service is running when a process in one of the session's panes listens on a port: in
-# the window named after the component (where `eg workspace up` runs it), else any pane of
+# the window named after the component (where `lzr workspace up` runs it), else any pane of
 # the session on the component's declared port. Observed from tmux, ss, and ps; nothing
-# here starts or stops anything, and a workspace with no egdir.json has no service rows.
+# here starts or stops anything, and a workspace with no lazersword.json has no service rows.
 
 def host_services(folder):
-    """The components of folder/egdir.json with a run command, in file order: name -> path, port, ready.
-    Read leniently: a file eg would reject, or none, gives no services, and never breaks status."""
+    """The components of folder/lazersword.json with a run command, in file order: name -> path, port, ready.
+    Read leniently: a file lzr would reject, or none, gives no services, and never breaks status."""
     try:
         components = json.loads((Path(folder) / RECIPE).read_text()).get("components")
     except (OSError, ValueError, AttributeError):
@@ -973,7 +975,7 @@ def service_rows(sname, folder):
 
 
 def status_line(label, row, fallback):
-    """One tab-separated line for `egdir status`: label, state, thread or -, path, idle age, bell, last event."""
+    """One tab-separated line for `lazersword status`: label, state, thread or -, path, idle age, bell, last event."""
     idle = int(time.time()) - row["activity"] if row.get("activity") is not None else None
     age = "-" if idle is None else f"{idle}s" if idle < 60 else f"{idle // 60}m" if idle < 3600 else f"{idle // 3600}h"
     last = f"{row['event']} {(row['message'] or '')[:60]}".strip() if row["event"] else fallback
@@ -981,7 +983,7 @@ def status_line(label, row, fallback):
 
 
 def status_rows():
-    """Every window on the box for `egdir status`, one tab-separated line each: main's windows by
+    """Every window on the box for `lazersword status`, one tab-separated line each: main's windows by
     name, every other host session's as session:window, each followed by the session's running
     services as session/component, then each running managed workspace's as workspace:window.
     Columns: label, state, thread or -, path, idle age, bell, last event; a service row's state
@@ -1085,15 +1087,15 @@ def send(record, wname, text):
 
 
 def merge_hooks(existing, hooks):
-    """The hook settings egdir ships, added to a settings document without touching anything else."""
+    """The hook settings lazersword ships, added to a settings document without touching anything else."""
     merged = dict(existing)
     merged["hooks"] = {**existing.get("hooks", {}), **hooks}
     return merged
 
 
 def install_hooks(record):
-    """egdir-notify and its hook settings inside the workspace, so its windows report a state."""
-    run("docker", "cp", str(ROOT / "box/egdir-notify"), record["container"] + ":" + HOME + "/.local/bin/egdir-notify")
+    """lazersword-notify and its hook settings inside the workspace, so its windows report a state."""
+    run("docker", "cp", str(ROOT / "box/lazersword-notify"), record["container"] + ":" + HOME + "/.local/bin/lazersword-notify")
     hooks = json.loads((ROOT / "box/claude/settings.json").read_text())["hooks"]
     result = subprocess.run(["docker", "exec", "-u", "workspace", record["container"], "cat", HOME + "/.claude/settings.json"],
                             capture_output=True, text=True)
@@ -1105,7 +1107,7 @@ def install_hooks(record):
     run("docker", "exec", "-i", "-u", "workspace", record["container"], "sh", "-c", "cat > " + HOME + "/.claude/settings.json",
         input=merged)
     if not quiet("docker", "exec", record["container"], "sh", "-c", "command -v python3"):
-        print("the image has no python3, so egdir-notify cannot run: window state stays '-' until the image is rebuilt",
+        print("the image has no python3, so lazersword-notify cannot run: window state stays '-' until the image is rebuilt",
               file=sys.stderr)
 
 
@@ -1137,7 +1139,7 @@ def main():
     sub.add_parser("build", help="build a recipe's image").add_argument("recipe", nargs="?", default="smoke")
     sub.add_parser("list", help="all workspaces").add_argument("--json", action="store_true")
     sub.add_parser("recipes", help="recipes installed on this host")
-    sub.add_parser("status", help="window rows of running workspaces, tab separated, for egdir status")
+    sub.add_parser("status", help="window rows of running workspaces, tab separated, for lazersword status")
     sub.add_parser("threads", help="thread records: name, workspace, branch, open, settled, or archived, dir")
     thread_of_parser = sub.add_parser("thread-of", help="the thread whose directory holds a path, or -")
     thread_of_parser.add_argument("path")
@@ -1151,7 +1153,7 @@ def main():
         else:
             p.add_argument("name", type=name)
         if command in ("tail", "send"):
-            p.add_argument("window", help="tmux window inside the workspace (egdir runtime windows NAME)")
+            p.add_argument("window", help="tmux window inside the workspace (lazersword runtime windows NAME)")
         if command == "attach":
             p.add_argument("window", nargs="?", help="land on this window")
         if command == "tail":
@@ -1172,7 +1174,7 @@ def main():
             p.add_argument("--component")
             p.add_argument("--to", required=True)
             p.add_argument("--include", action="append", default=[])
-            p.add_argument("--thread", help="also export this thread's branch as .git/egdir-thread.patch")
+            p.add_argument("--thread", help="also export this thread's branch as .git/lazersword-thread.patch")
         if command == "claude":
             p.add_argument("--import-auth", action="store_true", help="copy only this host's Claude credential file into the workspace")
     args = parser.parse_args()
@@ -1245,7 +1247,7 @@ def main():
             elif args.command == "send":
                 send(record, args.window, " ".join(args.text))
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
-        parser.exit(1, f"egdir runtime: {error}\n")
+        parser.exit(1, f"lazersword runtime: {error}\n")
 
 
 if __name__ == "__main__":

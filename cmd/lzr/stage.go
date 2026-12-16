@@ -10,20 +10,20 @@ import (
 
 	"github.com/charmbracelet/x/term"
 
-	"github.com/nornscode/egdir/internal/tmux"
+	"github.com/nornscode/lazersword/internal/tmux"
 )
 
-// runStage is `eg stage`, the blank placeholder beside eg on its desk
+// runStage is `lzr stage`, the blank placeholder beside lzr on its desk
 // (docs/desk.md, "The stage"): it draws nothing, reads and drops every key
 // so none echoes, and ends on SIGTERM or SIGHUP, which is what tmux sends
 // when the pane is killed or respawned. It marks its own pane @eg_stage,
 // so it is the stage however it was started.
 //
 // With --then it follows another command in a desk pane (a diff's pager, a
-// box's ssh) and keeps the pane only when it is the last one beside eg;
+// box's ssh) and keeps the pane only when it is the last one beside lzr;
 // otherwise it ends, and the pane closes as it always did.
 //
-// It runs before eg's config is read: a warning printed here would be on
+// It runs before lzr's config is read: a warning printed here would be on
 // screen, and the stage shows nothing.
 func runStage(args []string) error {
 	pane := os.Getenv("TMUX_PANE")
@@ -61,22 +61,22 @@ func runStage(args []string) error {
 	return nil
 }
 
-// lastBesideEg says whether pane shares its window with eg's pane and nothing else.
+// lastBesideEg says whether pane shares its window with lzr's pane and nothing else.
 func lastBesideEg(t func(...string) (string, error), pane string) bool {
 	out, err := t("list-panes", "-t", pane, "-F", "#{pane_id} #{@eg_desk}")
 	if err != nil {
 		return false
 	}
-	eg := false
+	lzr := false
 	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
 		f := strings.Fields(line)
 		switch {
 		case len(f) == 0:
 		case len(f) > 1 && f[1] != "":
-			eg = true
+			lzr = true
 		case f[0] != pane:
 			return false
 		}
 	}
-	return eg
+	return lzr
 }

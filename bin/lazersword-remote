@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Control the workspace runtime on a Linux host over SSH.
 
-The runtime lives at ~/.local/share/egdir-prototype on the host; `install`
+The runtime lives at ~/.local/share/lazersword-prototype on the host; `install`
 puts it there. Sources for a workspace's components are captured locally
 with box/workspace.py and uploaded before `create` runs on the host.
 """
@@ -16,14 +16,19 @@ import tarfile
 import tempfile
 import uuid
 
+
+def env(name, default=None):
+    """$LAZERSWORD_<name>, or $EGDIR_<name>, its name before lazersword (a window opened before the rename)."""
+    return os.environ.get("LAZERSWORD_" + name) or os.environ.get("EGDIR_" + name) or default
+
 REPO = Path(__file__).resolve().parents[1]
-REMOTE_ROOT = ".local/share/egdir-prototype"
+REMOTE_ROOT = ".local/share/lazersword-prototype"
 RUNTIME = f"python3 ~/{REMOTE_ROOT}/box/runtime.py "
-INSTALL_FILES = ["box/runtime.py", "box/workspace.py", "box/egdir-notify", "box/claude", "runtime", "examples/workspace-smoke",
+INSTALL_FILES = ["box/runtime.py", "box/workspace.py", "box/lazersword-notify", "box/claude", "runtime", "examples/workspace-smoke",
                  "tests/host_smoke.py"]
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-parser.add_argument("--host", default=os.environ.get("EGDIR_HOST"), help="user@host (or EGDIR_HOST)")
+parser.add_argument("--host", default=env("HOST"), help="user@host (or LAZERSWORD_HOST)")
 sub = parser.add_subparsers(dest="command", required=True)
 p = sub.add_parser("install", help="copy the runtime to the host and build recipe images")
 p.add_argument("--build", action="append", default=[], metavar="RECIPE")
@@ -55,7 +60,7 @@ for command in ("create", "inspect", "attach", "start", "stop", "destroy", "port
         p.add_argument("--component")
         p.add_argument("--to", required=True)
         p.add_argument("--include", action="append", default=[])
-        p.add_argument("--thread", help="also export this thread's branch as .git/egdir-thread.patch")
+        p.add_argument("--thread", help="also export this thread's branch as .git/lazersword-thread.patch")
     if command == "upload":
         p.add_argument("files", nargs="+", help="copied into ~/inbox inside the workspace")
     if command in ("tail", "send"):
@@ -70,10 +75,10 @@ for command in ("create", "inspect", "attach", "start", "stop", "destroy", "port
         p.add_argument("--import-auth", action="store_true")
 args = parser.parse_args()
 if not args.host or args.host.startswith("-"):
-    parser.error("set --host user@host or EGDIR_HOST")
+    parser.error("set --host user@host or LAZERSWORD_HOST")
 # One SSH connection is reused for a minute, so a UI that polls pays the handshake once.
 ssh = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "-o", "ControlMaster=auto",
-       "-o", "ControlPath=~/.ssh/egdir-%r@%h:%p", "-o", "ControlPersist=60"]
+       "-o", "ControlPath=~/.ssh/lazersword-%r@%h:%p", "-o", "ControlPersist=60"]
 
 
 def main():
@@ -107,7 +112,7 @@ def pairs(values, what):
 
 def body():
     if args.command == "install":
-        with tempfile.TemporaryDirectory(prefix="egdir-install-") as temp:
+        with tempfile.TemporaryDirectory(prefix="lazersword-install-") as temp:
             archive = Path(temp) / "runtime.tar"
             with tarfile.open(archive, "w") as tar:
                 for item in INSTALL_FILES:
@@ -149,7 +154,7 @@ def body():
             command += ["--recipe", args.recipe]
         if sources or args.recipe_file:
             upload = f"{REMOTE_ROOT}/incoming/" + uuid.uuid4().hex
-            with tempfile.TemporaryDirectory(prefix="egdir-upload-") as temp:
+            with tempfile.TemporaryDirectory(prefix="lazersword-upload-") as temp:
                 bundle = Path(temp) / "bundle"
                 bundle.mkdir()
                 for cname, path in sources.items():
@@ -224,7 +229,7 @@ def body():
         try:
             remote(remote_command)
             destination.parent.mkdir(parents=True, exist_ok=True)
-            with tempfile.TemporaryDirectory(prefix=".egdir-export-", dir=destination.parent) as temp:
+            with tempfile.TemporaryDirectory(prefix=".lazersword-export-", dir=destination.parent) as temp:
                 download = subprocess.Popen(ssh + [args.host, f"tar -cf - -C {staging} export"], stdout=subprocess.PIPE)
                 with tarfile.open(fileobj=download.stdout, mode="r|") as tar:
                     tar.extractall(temp, filter="data")
@@ -233,11 +238,11 @@ def body():
                 (Path(temp) / "export").rename(destination)
         finally:
             subprocess.run(ssh + [args.host, f"rm -rf {shlex.quote(staging)}"], check=False)
-        print(f"exported to {destination}; changes since capture are in .git/egdir-changes.patch")
+        print(f"exported to {destination}; changes since capture are in .git/lazersword-changes.patch")
         sys.exit(0)
 
     if args.command == "upload":
-        with tempfile.TemporaryDirectory(prefix="egdir-upload-") as temp:
+        with tempfile.TemporaryDirectory(prefix="lazersword-upload-") as temp:
             archive = Path(temp) / "inbox.tar"
             with tarfile.open(archive, "w") as tar:
                 for item in args.files:

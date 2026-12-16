@@ -6,19 +6,19 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/store"
-	"github.com/nornscode/egdir/internal/tmux"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/store"
+	"github.com/nornscode/lazersword/internal/tmux"
 )
 
 // The handoff puts a person in front of an agent's real pane and brings them
 // back, per tmux client. tmux keeps one current window per session, so two
 // clients in one session always see the same window; to give each client its
-// own view, eg moves it into a private session grouped with the agent's
+// own view, lzr moves it into a private session grouped with the agent's
 // session (same windows, own current window). Container agents are reached
 // through a private session whose one window runs `docker exec ... tmux
-// attach`. `eg back TTY`, bound to prefix+g in tmux.conf, undoes exactly what
+// attach`. `lzr back TTY`, bound to prefix+g in tmux.conf, undoes exactly what
 // was done for that client.
 
 // ttyKey turns /dev/pts/4 into pts4, for session names.
@@ -195,14 +195,14 @@ func (s *Service) handOff(ctx context.Context, p proto.FocusParams, ws model.Wor
 // Back returns the client at tty to its overview. It is what prefix+g runs.
 func (s *Service) Back(ctx context.Context, tty string) (proto.BackResult, *proto.Error) {
 	if tty == "" {
-		return proto.BackResult{}, &proto.Error{Code: proto.ErrBadRequest, Message: "tty is required: eg back '#{client_tty}'"}
+		return proto.BackResult{}, &proto.Error{Code: proto.ErrBadRequest, Message: "tty is required: lzr back '#{client_tty}'"}
 	}
 	current := s.clientSession(ctx, tty)
 	if current == "" {
 		return proto.BackResult{}, &proto.Error{Code: proto.ErrNotFound, Message: "no tmux client on " + tty}
 	}
 	if window, egPane := s.onDesk(ctx, tty); window != "" {
-		// On the desk, back is eg's pane: unzoomed, and with the keys.
+		// On the desk, back is lzr's pane: unzoomed, and with the keys.
 		_ = s.local.Unzoom(ctx, window)
 		if err := s.local.SelectPane(ctx, egPane); err != nil {
 			return proto.BackResult{}, &proto.Error{Code: proto.ErrTmux, Message: err.Error()}
@@ -225,9 +225,9 @@ func (s *Service) Back(ctx context.Context, tty string) (proto.BackResult, *prot
 		}
 		return proto.BackResult{Action: "detached"}, nil
 	}
-	// Not somewhere eg put it: the least surprising thing is tmux's own "last session".
+	// Not somewhere lzr put it: the least surprising thing is tmux's own "last session".
 	if err := s.local.SwitchClientLast(ctx, tty); err != nil {
-		return proto.BackResult{}, &proto.Error{Code: proto.ErrUnavailable, Message: "this client is not inside an agent eg opened, and has no last session to return to"}
+		return proto.BackResult{}, &proto.Error{Code: proto.ErrUnavailable, Message: "this client is not inside an agent lzr opened, and has no last session to return to"}
 	}
 	return proto.BackResult{Action: "last"}, nil
 }
@@ -384,7 +384,7 @@ func quoteArgv(argv []string) string {
 
 var _ = filepath.Base
 
-// styleViewer gives a handoff session its status line on a server of eg's own.
+// styleViewer gives a handoff session its status line on a server of lzr's own.
 func (s *Service) styleViewer(ctx context.Context, viewer string) {
 	if s.cfg.Tmux.Styled() {
 		if err := s.local.StyleViewer(ctx, viewer, s.cfg.Tmux.ReturnKey); err != nil {

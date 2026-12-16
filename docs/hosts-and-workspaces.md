@@ -1,8 +1,8 @@
 # Hosts, workspaces, and the blank screen: the plan
 
 Status: done, 2026-10-31. All six slices are on main. A, B, and E were
-built by sub-agents in worktrees; C and D were built as eg threads on the
-Mac (`hosts-C`, `hosts-D`), the first work done through eg itself. Owned
+built by sub-agents in worktrees; C and D were built as lzr threads on the
+Mac (`hosts-C`, `hosts-D`), the first work done through lzr itself. Owned
 services, cloned databases, and moving the box's `main` into per-stack
 workspaces are phase 3. Phase 2 of the work
 that began in [threads.md](threads.md). The decisions below were settled
@@ -32,23 +32,23 @@ Three changes, planned together because they share a vocabulary:
 
 ### Host
 
-- A host is a machine with a tmux server and an eg supervisor. It is
-  named in `eg.toml` as `[hosts.NAME]`. Its one field is `ssh`, an
+- A host is a machine with a tmux server and an lzr supervisor. It is
+  named in `lzr.toml` as `[hosts.NAME]`. Its one field is `ssh`, an
   `user@host` or an ssh config `Host`; a host with no `ssh` is this
   machine. `session` stays as the name of the session that keeps the
   `main` id (below).
 - `[environments.NAME]` and `[remote] host` are still read, each with a
   one-line warning on stderr naming the replacement, and are removed
   after a release.
-- `$EG_HOST` picks the host a CLI command talks to. It is the name of a
+- `$LZR_HOST` picks the host a CLI command talks to. It is the name of a
   `[hosts]` entry. A value containing `@` and matching no entry is an ad
   hoc host reached by ssh. Any other unmatched value is an error that
-  lists the configured names. This replaces both `$EG_ENV` (the switch)
-  and the old `$EG_HOST` (an ssh-address override of `[remote] host`),
+  lists the configured names. This replaces both `$LZR_ENV` (the switch)
+  and the old `$LZR_HOST` (an ssh-address override of `[remote] host`),
   which goes away; the two meanings cannot share a name, and the
   configured host is the one people type.
 - Default host for the CLI: this machine, as every other CLI means it.
-  `$EG_HOST` or `[defaults] host = "box"` picks another for someone who
+  `$LZR_HOST` or `[defaults] host = "box"` picks another for someone who
   lives on the box. The TUI shows every host; both the Mac and the box
   are real hosts that run workspaces, neither is a mere viewer.
 - Names in code and keys follow: `Hosts`, `Host`, `NamedHost`,
@@ -62,23 +62,23 @@ Three changes, planned together because they share a vocabulary:
   children and a `threads/` directory beside them. This is the shape a
   managed container already has under `/workspace`, so one rule covers
   both kinds. The folder is never itself a repository (ADR 0002): a
-  one-repository workspace is `~/work/egdir/egdir`.
+  one-repository workspace is `~/work/lazersword/lazersword`.
 - The name is the folder's name and is unique per host. The same name on
   two hosts is two workspaces.
-- A workspace is **remembered**: a record in eg's SQLite with its name,
+- A workspace is **remembered**: a record in lzr's SQLite with its name,
   host, and folder. It is *running* while its session exists and
   *stopped* otherwise, and it is listed either way. `workspace.start`
   opens the session again at the folder; `workspace.stop` kills the
   session and keeps the record; `workspace.rm` forgets the record and
-  stops the session. Nothing eg does ever deletes the folder. A record
+  stops the session. Nothing lzr does ever deletes the folder. A record
   whose folder is gone is forgotten on the next reconcile.
-- **Discovery.** Every tmux session on the host is a workspace, eg's own
+- **Discovery.** Every tmux session on the host is a workspace, lzr's own
   (`eg-*`) excepted; a session with no record gets one, with its folder
   from `#{session_path}`. The session named by the host's `session`
   (today `[tmux] main_session`) keeps the workspace id `main`, which is
-  what `egdir` and the hooks address; its folder is `[paths]
+  what `lazersword` and the hooks address; its folder is `[paths]
   projects`. `main` exists only where `session` is set: on the box. The
-  Mac's config drops it, so eg there starts with no workspaces once its
+  Mac's config drops it, so lzr there starts with no workspaces once its
   old `main` session is gone (a step the person takes by hand; nothing is
   migrated for them). Kinds become `host` and `managed`; the `main` and
   `session` kinds go.
@@ -89,13 +89,13 @@ Three changes, planned together because they share a vocabulary:
   re-cloned; the session opens with one shell window at the folder. No
   agent starts: a thread is what starts an agent. The existing
   `workspace.create` (a project directory plus an agent under `main`) is
-  replaced; `eg new` and the `C` key move to the new meaning.
+  replaced; `lzr new` and the `C` key move to the new meaning.
 - **Which host.** A workspace is created on the host of the selected row,
   else on this machine.
 - **Addressing.** `WORKSPACE/WINDOW` and `WORKSPACE:WINDOW` already name
   an agent; a host workspace's name is its session name.
 - **Hooks** report the pane's session as `workspace` when
-  `$EGDIR_WORKSPACE` is unset, so a report from any session lands on the
+  `$LAZERSWORD_WORKSPACE` is unset, so a report from any session lands on the
   right workspace instead of defaulting to `main`.
 
 ### Thread, revised
@@ -114,8 +114,8 @@ Three changes, planned together because they share a vocabulary:
   window.
 - **Memory follows the repository.** Claude Code keeps per-project memory,
   transcripts, and local settings under a folder named after the working
-  directory, so an agent in `<workspace>/threads/q/egdir` would start
-  with none of what the agent in `<workspace>/egdir` learned: no
+  directory, so an agent in `<workspace>/threads/q/lazersword` would start
+  with none of what the agent in `<workspace>/lazersword` learned: no
   `MEMORY.md`, no approved permissions. Confirmed on 2026-10-31: the
   thread `all-the-workspaces` has its own `~/.claude/projects/…` folder
   holding one transcript and no `memory`. So opening a thread gives each
@@ -191,22 +191,22 @@ elsewhere goes in the hand-back note. Rules are at the end.
 
 ### A. The rename
 
-Files: `internal/config/config.go` and its test, `cmd/eg/main.go`
+Files: `internal/config/config.go` and its test, `cmd/lzr/main.go`
 (`cliEnv`, `box`, `connectEnv`, help text), `internal/tui/*.go` (names
-and the action), `examples/eg.toml`, `docs/eg.md` ("Environments"
-section becomes "Hosts"), `local/egdir.sh`.
+and the action), `examples/lzr.toml`, `docs/lzr.md` ("Environments"
+section becomes "Hosts"), `local/lazersword.sh`.
 
 - `Config.Hosts map[string]Host` with `Host{SSH, Session}`; `Hosts()`
   returns `[]NamedHost`; `LocalHost()`; `[defaults] host`.
 - Load reads `[hosts]`; falls back to `[environments]` (mapping `host`
   to `ssh`) and then to `[remote] host`, each with one warning line.
-- `$EG_HOST` as decided above; `$EG_ENV` read with a warning for a
+- `$LZR_HOST` as decided above; `$LZR_ENV` read with a warning for a
   release. The CLI default becomes this machine.
 - Action `host.toggle`; `env.toggle` in a `[keys]` table maps to it.
 
 Tests: a config with `[hosts]`, one with `[environments]`, one with
-`[remote]`; `EG_HOST` as a name, as `user@h`, and as nonsense. Done when
-`go test ./...` passes and `eg --help` says host.
+`[remote]`; `LZR_HOST` as a name, as `user@h`, and as nonsense. Done when
+`go test ./...` passes and `lzr --help` says host.
 
 Done 2026-10-31. Every other slice branches from main after it.
 
@@ -248,12 +248,12 @@ a workspace event; `thread.new` in it with no `-p` makes two worktrees
 under `threads/`, each with a `memory` symlink in its Claude project
 folder (`userHome` overridden in the test) and the settings symlinks when
 the checkout has the files; `workspace.stop` kills the session and leaves
-the folder. Done when those pass and `eg ls` lists a hand-made session as a
+the folder. Done when those pass and `lzr ls` lists a hand-made session as a
 workspace with its folder.
 
 ### C. CLI
 
-Files: `cmd/eg/main.go` and its test, `AGENTS.md`'s `eg` paragraph, and
+Files: `cmd/lzr/main.go` and its test, `AGENTS.md`'s `lzr` paragraph, and
 the removal of `proto.CreateWorkspaceParams` and the `workspace.create`
 case in `internal/supervisor/server.go` once nothing calls them.
 
@@ -275,14 +275,14 @@ model.Workspace), `thread.resume` (ThreadResumeParams, returns
 ThreadView). Host workspace ids are `host:<session>`; `main` stays
 `main`. `model.Workspace.Kind` is `host` or `managed` and `Running` says
 whether its session exists. `workspace.create` now answers bad_request;
-`eg new` must move to `workspace.new`. On a host workspace `-r` fills
+`lzr new` must move to `workspace.new`. On a host workspace `-r` fills
 `Projects` (`Components` narrows the same set).
 
-- `eg workspace new NAME [--dir DIR] [URL|PATH...]`, `eg workspace ls`,
-  `start`, `stop`, `rm`. `eg new` becomes an alias of `workspace new`.
-- `eg thread new` takes `-r REPO` (`-p` with a warning) and needs
-  neither except on `main`; `eg thread resume NAME`.
-- `eg ls` groups by host, then workspace, printing a heading only for a
+- `lzr workspace new NAME [--dir DIR] [URL|PATH...]`, `lzr workspace ls`,
+  `start`, `stop`, `rm`. `lzr new` becomes an alias of `workspace new`.
+- `lzr thread new` takes `-r REPO` (`-p` with a warning) and needs
+  neither except on `main`; `lzr thread resume NAME`.
+- `lzr ls` groups by host, then workspace, printing a heading only for a
   level with more than one member.
 
 Done when the commands work against B's supervisor and the Python tests
@@ -291,7 +291,7 @@ in F still pass.
 ### D. The screen
 
 Files: `internal/tui/tui.go`, `view.go`, `actions.go`, `open.go`,
-`tui_test.go`, `docs/eg.md` ("The prompt, threads, and the conversation"
+`tui_test.go`, `docs/lzr.md` ("The prompt, threads, and the conversation"
 and the key table).
 
 What B landed, to write against: the types and methods listed under C.
@@ -319,39 +319,39 @@ Tests: the `tui_test.go` pattern. Empty state renders exactly a prompt
 and the two-key footer; a path at the prompt yields `workspace.create`;
 a URL likewise, named after the repository; text with a workspace
 selected yields `thread.new`; one host draws no host row; two do.
-Done when a fresh `eg` on a host with no sessions is two lines, and a
+Done when a fresh `lzr` on a host with no sessions is two lines, and a
 typed path becomes a workspace row with its session open.
 
 ### E. Hooks and the box
 
-Files: `internal/hook/egdir-notify`, `box/egdir`, `box/runtime.py`,
+Files: `internal/hook/lazersword-notify`, `box/lazersword`, `box/runtime.py`,
 `box/workspace.py`, `tests/*.py`, `AGENTS.md`'s layout and CLI
 sections. Not the Go code.
 
 - The hook sends the pane's `#{session_name}` as `workspace` when
-  `$EGDIR_WORKSPACE` is unset.
-- `egdir status` lists every tmux session on the box, not only `main`,
-  as `workspace:window` rows the way it lists containers; `egdir tail`
-  and `egdir send` accept `SESSION:WINDOW` for host sessions.
-- `egdir threads` reads `threads/` under each workspace folder as well
+  `$LAZERSWORD_WORKSPACE` is unset.
+- `lazersword status` lists every tmux session on the box, not only `main`,
+  as `workspace:window` rows the way it lists containers; `lazersword tail`
+  and `lazersword send` accept `SESSION:WINDOW` for host sessions.
+- `lazersword threads` reads `threads/` under each workspace folder as well
   as `~/threads`.
 - AGENTS.md's layout paragraph says: a workspace is a folder with a
   tmux session of its name; `main` is the one at `~/projects`.
 
-Tests: `python3 -m unittest discover -s tests -v`. Done when `egdir
+Tests: `python3 -m unittest discover -s tests -v`. Done when `lazersword
 status` on the box shows a window in a second session with its state.
 
 ### F. Docs and the migration note
 
-Files: `docs/eg.md` (a final pass), `docs/workspaces.md` ("Model"
+Files: `docs/lzr.md` (a final pass), `docs/workspaces.md` ("Model"
 paragraph: host and folder workspaces beside managed ones),
-`examples/eg.toml`, `README.md` if it names environments, the memory
+`examples/lzr.toml`, `README.md` if it names environments, the memory
 notes.
 
-- A short "Upgrading" section in `docs/eg.md`: rename `[environments]`
-  to `[hosts]` and `host` to `ssh`; `EG_ENV` to `EG_HOST`; the CLI now
+- A short "Upgrading" section in `docs/lzr.md`: rename `[environments]`
+  to `[hosts]` and `host` to `ssh`; `LZR_ENV` to `LZR_HOST`; the CLI now
   defaults to this machine; on a laptop, drop `session` from the local
-  host and kill the old `main` session on `tmux -L eg` for a blank start;
+  host and kill the old `main` session on `tmux -L lzr` for a blank start;
   existing threads under `~/threads` keep working.
 
 Done last, after the others merged.
@@ -369,11 +369,11 @@ last.
 The rules in [threads.md](threads.md) apply unchanged: branch per slice
 in its own worktree, stay inside the slice's files, nothing on screen
 that a person or agent did not cause, `go vet ./... && go test ./...`
-clean, the private tmux server only, never the user's `tmux -L eg`
+clean, the private tmux server only, never the user's `tmux -L lzr`
 session `main` on this Mac, never a `*.secret` or a credential, commit
 titles in the existing style with the Co-Authored-By trailer and
 nothing else in the footer.
 
 One more for this phase: `main` keeps working throughout. The box's
-`egdir` and its hooks address the `main` workspace by that id,
+`lazersword` and its hooks address the `main` workspace by that id,
 and a slice that breaks it is not done.

@@ -93,29 +93,29 @@ type Pane struct {
 	Path       string
 	PID        int
 	Activity   time.Time // window_activity
-	// Desk marks, from pane options eg sets (docs/desk.md). A pane with Home
+	// Desk marks, from pane options lzr sets (docs/desk.md). A pane with Home
 	// is an agent of that session named Name, wherever it sits; Hold marks
 	// the placeholder window that keeps a session alive while its only
 	// agent is on a desk.
 	Home   string // @eg_home
 	Name   string // @eg_name
 	Hold   bool   // @eg_hold
-	IsDesk bool   // @eg_desk: eg's own pane
+	IsDesk bool   // @eg_desk: lzr's own pane
 	// Service is the component a workspace service's window runs, from the
 	// window option @eg_service (docs/services.md): its log, not an agent.
 	Service string
-	// Diff is the thread id of a diff pane eg opened on a desk (@eg_diff).
+	// Diff is the thread id of a diff pane lzr opened on a desk (@eg_diff).
 	Diff string
 	// Remote marks a pane on a desk that runs the ssh attach to an agent
 	// on a box (@eg_remote): "HOST AGENT-ID VIEWER-SESSION".
 	Remote string
-	// Stage marks the blank placeholder beside eg on a desk (@eg_stage), and
-	// Staged every pane of a window eg keeps a stage in (@eg_staged, a
+	// Stage marks the blank placeholder beside lzr on a desk (@eg_stage), and
+	// Staged every pane of a window lzr keeps a stage in (@eg_staged, a
 	// window option). See stage.go.
 	Stage  bool
 	Staged bool
 	// Panel marks the pane at the right of a desk that shows the selected
-	// thread (@eg_panel): eg's, never an agent's, and never a desk pane.
+	// thread (@eg_panel): lzr's, never an agent's, and never a desk pane.
 	Panel bool
 }
 
@@ -184,7 +184,7 @@ func ParsePanes(out string) []Pane {
 }
 
 // FirstPanes keeps pane 0 (the lowest index) of each window, in window order.
-// By egdir's convention that pane runs the agent.
+// By lazersword's convention that pane runs the agent.
 func FirstPanes(panes []Pane) []Pane {
 	var out []Pane
 	seen := map[string]int{}
@@ -213,7 +213,7 @@ func (s Server) Sessions(ctx context.Context) ([]string, error) {
 	return strings.Fields(out), nil
 }
 
-// deskFilter keeps the panes eg put on a desk: an agent's (@eg_home), a
+// deskFilter keeps the panes lzr put on a desk: an agent's (@eg_home), a
 // diff (@eg_diff), or an ssh attach to a box (@eg_remote).
 const deskFilter = "#{||:#{!=:#{@eg_home},},#{||:#{!=:#{@eg_diff},},#{!=:#{@eg_remote},}}}"
 
@@ -232,7 +232,7 @@ func (s Server) DeskPanes(ctx context.Context) ([]Pane, error) {
 }
 
 // WindowPanes lists the panes of one window, the panel aside: the desk
-// is eg, the stage or what is pulled, and nothing else.
+// is lzr, the stage or what is pulled, and nothing else.
 func (s Server) WindowPanes(ctx context.Context, window string) ([]Pane, error) {
 	out, err := s.run(ctx, "list-panes", "-t", window, "-F", paneFormat)
 	if err != nil {
@@ -273,7 +273,7 @@ func (s Server) BorderStrip(ctx context.Context, pane, text string) error {
 }
 
 // OpenDrawer opens a pane height rows high under stage, running
-// shellCommand, and marks it eg's as the panel is (@eg_panel), so the desk
+// shellCommand, and marks it lzr's as the panel is (@eg_panel), so the desk
 // never counts it. Panes pulled beside the stage later split the stage's
 // row, so the drawer stays under all of them.
 func (s Server) OpenDrawer(ctx context.Context, stage, shellCommand string, height int) (string, error) {
@@ -358,7 +358,7 @@ func (s Server) LowestPane(ctx context.Context, window string) string {
 }
 
 // SpreadPanes spreads pane and the panes beside it evenly (select-layout -E),
-// all but eg's own under them: the drawer keeps its height (keepDrawer),
+// all but lzr's own under them: the drawer keeps its height (keepDrawer),
 // and the panes over it share the rest evenly.
 func (s Server) SpreadPanes(ctx context.Context, pane string) error {
 	return s.keepDrawer(ctx, pane, true, func() error {
@@ -450,7 +450,7 @@ func (s Server) fitDrawer(ctx context.Context, pane string, want map[string]int,
 type box struct {
 	id                       string
 	top, left, width, height int
-	panel, drawer            bool // eg's; and of those, under the stage (@eg_height)
+	panel, drawer            bool // lzr's; and of those, under the stage (@eg_height)
 }
 
 func (s Server) boxes(ctx context.Context, pane string) []box {
@@ -471,9 +471,9 @@ func (s Server) boxes(ctx context.Context, pane string) []box {
 	return all
 }
 
-// drawerStack is eg's panes under the stage, top first: the drawer and
-// what it holds. They are marked with the height eg gave them, or lie
-// below the window's top, where eg, the stage and the panel start.
+// drawerStack is lzr's panes under the stage, top first: the drawer and
+// what it holds. They are marked with the height lzr gave them, or lie
+// below the window's top, where lzr, the stage and the panel start.
 func (s Server) drawerStack(ctx context.Context, pane string) []box {
 	all := s.boxes(ctx, pane)
 	top := -1
@@ -557,9 +557,9 @@ func (s Server) UnsetPaneOption(ctx context.Context, pane, name string) error {
 	return err
 }
 
-// TintDesk draws the desk without border lines: the borders and eg's own
-// panes (eg, the panel, the drawer) take the colour bg, so an agent's pane
-// stands out from them with a column of it around it. panes are eg's;
+// TintDesk draws the desk without border lines: the borders and lzr's own
+// panes (lzr, the panel, the drawer) take the colour bg, so an agent's pane
+// stands out from them with a column of it around it. panes are lzr's;
 // the window is theirs.
 func (s Server) TintDesk(ctx context.Context, bg string, panes ...string) error {
 	if len(panes) == 0 {
@@ -711,7 +711,7 @@ func (s Server) NewGroupedSession(ctx context.Context, name, target string) erro
 	return err
 }
 
-// The theme's colours, shared with the TUI: eg's borders and popups are
+// The theme's colours, shared with the TUI: lzr's borders and popups are
 // tmux's to draw.
 const (
 	ThemeAccent = "#7dcfff"
@@ -721,7 +721,7 @@ const (
 	ThemeBorder = "#3b4261"
 )
 
-// StyleServer sets up a server that is eg's own: no status line (eg draws
+// StyleServer sets up a server that is lzr's own: no status line (lzr draws
 // its own header and footer), the mouse on, and prefix+returnKey running
 // `exe back` for the client that pressed it. Options set here override
 // whatever the user's tmux.conf gave this server.
@@ -730,7 +730,7 @@ func (s Server) StyleServer(ctx context.Context, exe, returnKey string) error {
 		{"set-option", "-g", "status", "off"},
 		// Pane borders are one quiet dark line everywhere, and nothing marks
 		// the active pane: tmux 3.8 colours only part of a border as the
-		// active one's, which read as a line that stopped half way. eg's
+		// active one's, which read as a line that stopped half way. lzr's
 		// cursor says where the keys are.
 		{"set-option", "-g", "pane-border-lines", "single"},
 		{"set-option", "-g", "pane-border-indicators", "off"},
@@ -759,7 +759,7 @@ func (s Server) StyleServer(ctx context.Context, exe, returnKey string) error {
 	return nil
 }
 
-// StyleViewer gives a handoff session the one status line eg's server
+// StyleViewer gives a handoff session the one status line lzr's server
 // shows: the window you are in, and the way back.
 // BareViewer makes a viewer session show nothing but its window: no status
 // line. A desk pane names itself on its border, so the bar would only add
@@ -770,16 +770,16 @@ func (s Server) BareViewer(ctx context.Context, session string) error {
 }
 
 func (s Server) StyleViewer(ctx context.Context, session, returnKey string) error {
-	back := "prefix " + returnKey + " back to eg"
+	back := "prefix " + returnKey + " back to lzr"
 	if returnKey == "" {
-		back = "eg back returns"
+		back = "lzr back returns"
 	}
 	cmds := [][]string{
 		{"set-option", "-t", "=" + session + ":", "status", "on"},
 		{"set-option", "-t", "=" + session + ":", "status-position", "bottom"},
 		{"set-option", "-t", "=" + session + ":", "status-style", "bg=colour3,fg=colour0"},
 		{"set-option", "-t", "=" + session + ":", "status-left-length", "60"},
-		{"set-option", "-t", "=" + session + ":", "status-left", " eg → #{window_name} "},
+		{"set-option", "-t", "=" + session + ":", "status-left", " lzr → #{window_name} "},
 		{"set-option", "-t", "=" + session + ":", "status-right-length", "40"},
 		{"set-option", "-t", "=" + session + ":", "status-right", " " + back + " "},
 		{"set-option", "-t", "=" + session + ":", "window-status-format", ""},

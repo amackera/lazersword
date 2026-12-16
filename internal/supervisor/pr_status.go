@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 const prTTL = 30 * time.Second

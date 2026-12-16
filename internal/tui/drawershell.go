@@ -15,8 +15,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/tmux"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/tmux"
 )
 
 // shellShown is a live shell in the drawer, or why it is not.
@@ -186,7 +186,7 @@ func fitDrawerTmux(socket string) func(want map[string]int) {
 }
 
 // openShellTmux opens the drawer's shell under the stage's column beside
-// egPane, marked as eg's with its hint in its border.
+// egPane, marked as lzr's with its hint in its border.
 func openShellTmux(socket string) func(egPane, command string, height int) (string, error) {
 	return func(egPane, command string, height int) (string, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -194,7 +194,7 @@ func openShellTmux(socket string) func(egPane, command string, height int) (stri
 		s := tmux.Server{SocketName: socket}
 		under := s.StageBottom(ctx, egPane)
 		if under == "" {
-			return "", shellErr("no stage beside eg to open the drawer under")
+			return "", shellErr("no stage beside lzr to open the drawer under")
 		}
 		pane, err := s.OpenDrawer(ctx, under, command, height)
 		if err == nil {
@@ -204,7 +204,7 @@ func openShellTmux(socket string) func(egPane, command string, height int) (stri
 	}
 }
 
-// respawnTmux and selectPaneTmux are the live shell's tmux on eg's server.
+// respawnTmux and selectPaneTmux are the live shell's tmux on lzr's server.
 func respawnTmux(socket string) func(pane, command string) error {
 	return func(pane, command string) error {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

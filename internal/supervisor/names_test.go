@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/tmux"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/tmux"
 )
 
 func TestValidWindowName(t *testing.T) {
@@ -33,7 +33,7 @@ func TestHookFileName(t *testing.T) {
 	}
 }
 
-// A thread's windows are named for what they are, in tmux and in eg: the
+// A thread's windows are named for what they are, in tmux and in lzr: the
 // agent fix/agent, a second fix/agent-2, the shell fix/shell. Each resolves
 // bare, qualified with its workspace by '/' or ':', and the thread's name
 // still reaches its agent while it has one.
@@ -66,7 +66,7 @@ func TestThreadWindowsAreNamedForWhatTheyAre(t *testing.T) {
 	if _, perr := svc.Agent("fix"); perr == nil || !strings.Contains(perr.Message, "main/fix/agent, main/fix/agent-2") {
 		t.Fatalf("fix with two agents: %v", perr)
 	}
-	// tmux's window list says the same names eg does.
+	// tmux's window list says the same names lzr does.
 	out, err := tmux.ExecRunner{}.Run(ctx, srv.Argv("list-windows", "-t", "=main:", "-F", "#{window_name}"))
 	if err != nil {
 		t.Fatal(err)

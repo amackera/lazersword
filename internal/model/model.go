@@ -34,7 +34,7 @@ const (
 	ActivityIdle    Activity = "idle"    // ready for a prompt
 	ActivityDone    Activity = "done"    // the session ended normally
 	ActivityFailed  Activity = "failed"  // the process died or the agent reported an error
-	// Interrupted is set by eg itself when it sends the interrupt key: Claude Code fires no
+	// Interrupted is set by lzr itself when it sends the interrupt key: Claude Code fires no
 	// Stop hook after a cancelled permission prompt, so the last report would otherwise
 	// keep saying "waiting". The next hook report replaces it.
 	ActivityInterrupted Activity = "interrupted"
@@ -49,7 +49,7 @@ const (
 	// that died on an API error where StopFailure is not installed.
 	SourceTranscript Source = "transcript"
 	SourceTmux       Source = "tmux" // inferred from the pane (process gone, window gone)
-	SourceEg         Source = "eg"   // something eg did to the agent (interrupt, launch, reset)
+	SourceEg         Source = "lzr"  // something lzr did to the agent (interrupt, launch, reset)
 	SourceNone       Source = ""
 )
 
@@ -138,19 +138,19 @@ type Workspace struct {
 	State     string `json:"state,omitempty"` // for managed: ready, stopped, failed
 	Running   bool   `json:"running"`         // host: the session exists
 
-	// The recipe, when the workspace has one: egdir.json at the root of a
+	// The recipe, when the workspace has one: lazersword.json at the root of a
 	// host workspace's folder, in the managed runtime's schema. Read on
 	// every pass, so a hand edit shows up. See docs/services.md.
 	Components  []Component `json:"components,omitempty"`
 	Databases   []string    `json:"databases,omitempty"`    // the recipe's databases, in its order
 	Services    []Service   `json:"services,omitempty"`     // running copies of components; filled by workspace.up (slice B)
-	RecipeError string      `json:"recipe_error,omitempty"` // the one error a bad egdir.json gives, naming the key; "" when the file is valid or absent
+	RecipeError string      `json:"recipe_error,omitempty"` // the one error a bad lazersword.json gives, naming the key; "" when the file is valid or absent
 }
 
 // Component is one entry of a workspace's recipe: a repository, and, when
 // the recipe gives it a Run command, the service that repository provides.
 // Env holds the recipe's environment keys only. Values may be secrets
-// filled from ~/.config/egdir/env and never leave the supervisor.
+// filled from ~/.config/lazersword/env and never leave the supervisor.
 type Component struct {
 	Name      string   `json:"name"`
 	Path      string   `json:"path"`             // the checkout, relative to the workspace folder; the name when the recipe leaves it out
@@ -371,7 +371,7 @@ func (a *Agent) Apply(o Observation) bool {
 const HeartbeatEvent = "PostToolUse"
 
 // HookActivity maps a Claude Code hook event to the activity it means. The
-// egdir-notify hook already carries the result in its "state" field; this is
+// lazersword-notify hook already carries the result in its "state" field; this is
 // the same table so events reported without it still resolve.
 func HookActivity(event, notificationType string, previous Activity) Activity {
 	switch event {

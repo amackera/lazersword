@@ -7,29 +7,29 @@ import (
 	"strings"
 )
 
-// The stage (docs/desk.md, "The stage: nothing moves"): eg's window always
-// holds two panes, eg at desk_width on the left and the stage on the right.
+// The stage (docs/desk.md, "The stage: nothing moves"): lzr's window always
+// holds two panes, lzr at desk_width on the left and the stage on the right.
 // The stage is the pane being followed, or, with nothing there, a blank
-// placeholder running `eg stage`, marked @eg_stage so discovery and the
-// list skip it. The window carries @eg_staged while eg keeps a stage in it,
+// placeholder running `lzr stage`, marked @eg_stage so discovery and the
+// list skip it. The window carries @eg_staged while lzr keeps a stage in it,
 // so a stage that went away by accident is put back and an orphaned one is
 // taken away.
 
 const (
-	OptDesk   = "@eg_desk"   // on eg's own pane
+	OptDesk   = "@eg_desk"   // on lzr's own pane
 	OptStage  = "@eg_stage"  // on the placeholder
-	OptStaged = "@eg_staged" // on eg's window, while it keeps a stage
-	OptHeight = "@eg_height" // on a drawer pane: the height eg gave it
-	OptHint   = "@eg_hint"   // on a pane of eg's: the keys for it, at the right of its border
+	OptStaged = "@eg_staged" // on lzr's window, while it keeps a stage
+	OptHeight = "@eg_height" // on a drawer pane: the height lzr gave it
+	OptHint   = "@eg_hint"   // on a pane of lzr's: the keys for it, at the right of its border
 	// DeskBorder shows the agent's name and state along the top of its pane,
 	// the state in the attention colour while it ends in "!"; nothing over
-	// the placeholder, its hint (@eg_hint) at the right over a pane of eg's
-	// (the panel, the drawer's shell), "eg" over eg. The pane with the keys
-	// says, at the right, how to get back to eg (@eg_return, the return key).
+	// the placeholder, its hint (@eg_hint) at the right over a pane of lzr's
+	// (the panel, the drawer's shell), "lzr" over lzr. The pane with the keys
+	// says, at the right, how to get back to lzr (@eg_return, the return key).
 	// The folded panel's marks (@eg_strip, on the window) go at the right
 	// end over the top-right pane, in the same format, so a pull rewriting
 	// it keeps them.
-	DeskBorder = "#{?#{@eg_stage},,#{?#{@eg_panel},#[align=right]#{@eg_hint} , #{?#{@eg_name},#[fg=" + ThemeAccent + "#,bold]#{@eg_name}#[default]  #{?#{m:*!,#{@eg_state}},#[fg=" + ThemeAmber + "#,bold],#[fg=" + ThemeMuted + "]}#{@eg_state}#[default]#{?pane_active,#[align=right]#[fg=" + ThemeMuted + "]prefix #{?#{@eg_return},#{@eg_return},g} back to eg#[default] ,},#[fg=" + ThemeViolet + "#,bold]eg#[default]} }}" + stripFormat
+	DeskBorder = "#{?#{@eg_stage},,#{?#{@eg_panel},#[align=right]#{@eg_hint} , #{?#{@eg_name},#[fg=" + ThemeAccent + "#,bold]#{@eg_name}#[default]  #{?#{m:*!,#{@eg_state}},#[fg=" + ThemeAmber + "#,bold],#[fg=" + ThemeMuted + "]}#{@eg_state}#[default]#{?pane_active,#[align=right]#[fg=" + ThemeMuted + "]prefix #{?#{@eg_return},#{@eg_return},g} back to lzr#[default] ,},#[fg=" + ThemeViolet + "#,bold]lzr#[default]} }}" + stripFormat
 	// stripFormat draws @eg_strip at the right end of the top border of the
 	// pane at a window's top right, and nothing while it is unset.
 	stripFormat = "#{?#{&&:#{@eg_strip},#{&&:#{pane_at_top},#{pane_at_right}}},#[align=right]#{@eg_strip},}"
@@ -38,7 +38,7 @@ const (
 )
 
 // StageBottom is the lowest pane of the column beside egPane: among its
-// window's panes that are neither eg's (@eg_desk) nor eg's panel or drawer
+// window's panes that are neither lzr's (@eg_desk) nor lzr's panel or drawer
 // (@eg_panel), the one whose bottom edge is lowest, the leftmost of those
 // that tie. The drawer opens under it, so it spans the stage's column.
 func (s Server) StageBottom(ctx context.Context, egPane string) string {
@@ -63,9 +63,9 @@ func (s Server) StageBottom(ctx context.Context, egPane string) string {
 	return best
 }
 
-// StageCommand is the placeholder's command line for the eg at exe; with
+// StageCommand is the placeholder's command line for the lzr at exe; with
 // then, it runs after another command ends, and keeps the pane only when it
-// is the last one beside eg.
+// is the last one beside lzr.
 func StageCommand(exe string, then bool) string {
 	argv := []string{exe, "stage"}
 	if then {
@@ -74,7 +74,7 @@ func StageCommand(exe string, then bool) string {
 	return Exec(Quote(argv))
 }
 
-// MarkDesk marks egPane as eg's and window as a desk with a stage: the
+// MarkDesk marks egPane as lzr's and window as a desk with a stage: the
 // border row along the top that every pane, the stage too, keeps.
 func (s Server) MarkDesk(ctx context.Context, window, egPane string) {
 	_ = s.SetPaneOption(ctx, egPane, OptDesk, "1")
@@ -83,8 +83,8 @@ func (s Server) MarkDesk(ctx context.Context, window, egPane string) {
 	_ = s.SetWindowOption(ctx, window, "pane-border-format", DeskBorder)
 }
 
-// OpenStage splits the placeholder off to the right of eg's pane, leaving
-// eg width columns, and marks the desk. It returns the stage's pane id.
+// OpenStage splits the placeholder off to the right of lzr's pane, leaving
+// lzr width columns, and marks the desk. It returns the stage's pane id.
 func (s Server) OpenStage(ctx context.Context, egPane, command string, width int) (string, error) {
 	out, err := s.Display(ctx, egPane, "#{window_id}"+sep+"#{window_width}")
 	if err != nil {
@@ -94,7 +94,7 @@ func (s Server) OpenStage(ctx context.Context, egPane, command string, width int
 	ww, _ := strconv.Atoi(ws)
 	size := ww - width - 1
 	if size < 1 {
-		return "", fmt.Errorf("the window is %d columns, too narrow for eg at %d and a stage beside it", ww, width)
+		return "", fmt.Errorf("the window is %d columns, too narrow for lzr at %d and a stage beside it", ww, width)
 	}
 	pane, err := s.SplitPane(ctx, egPane, "", command, true, size)
 	if err != nil {
@@ -107,7 +107,7 @@ func (s Server) OpenStage(ctx context.Context, egPane, command string, width int
 
 // OpenStageOverDrawer brings the stage back over the drawer: when the last
 // pane over it closed by itself, tmux gave its rows to the drawer, so the
-// stage takes them back, leaving the drawer the height eg last gave it
+// stage takes them back, leaving the drawer the height lzr last gave it
 // (@eg_height), else one row. It returns "" when the window has no drawer.
 func (s Server) OpenStageOverDrawer(ctx context.Context, egPane, command string) (string, error) {
 	stack := s.drawerStack(ctx, egPane)
@@ -135,10 +135,10 @@ func (s Server) OpenStageOverDrawer(ctx context.Context, egPane, command string)
 	return pane, nil
 }
 
-// OpenDeskWindow opens eg's window in session with the stage already beside
-// eg: the window starts as the stage, and eg is split off to its left at
-// width columns, so eg never draws wider than it will stay. The window is
-// selected and the keys are in eg. It returns eg's pane id.
+// OpenDeskWindow opens lzr's window in session with the stage already beside
+// lzr: the window starts as the stage, and lzr is split off to its left at
+// width columns, so lzr never draws wider than it will stay. The window is
+// selected and the keys are in lzr. It returns lzr's pane id.
 func (s Server) OpenDeskWindow(ctx context.Context, session, name, exe string, width int) (string, error) {
 	out, err := s.run(ctx, "new-window", "-P", "-F", "#{window_id}"+sep+"#{pane_id}", "-t", "="+session+":", "-n", name, StageCommand(exe, false))
 	if err != nil {
@@ -149,7 +149,7 @@ func (s Server) OpenDeskWindow(ctx context.Context, session, name, exe string, w
 	egCmd := Exec(Quote([]string{exe}))
 	out, err = s.run(ctx, "split-window", "-b", "-h", "-l", strconv.Itoa(width), "-P", "-F", "#{pane_id}", "-t", stage, egCmd)
 	if err != nil {
-		// Too narrow for both: eg alone, the stage made on its first draw if it can be.
+		// Too narrow for both: lzr alone, the stage made on its first draw if it can be.
 		if err := s.RespawnPane(ctx, stage, "", egCmd, nil); err != nil {
 			return "", err
 		}

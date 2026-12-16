@@ -9,7 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // popupModel is mixedModel inside tmux, 48 wide on the desk, its popups run
@@ -47,7 +47,7 @@ func popupScreen(p *modal) []string {
 }
 
 // : opens the popup, the filter line over the matches; Enter runs through
-// the popup's result, on eg's side, and the pane is left alone.
+// the popup's result, on lzr's side, and the pane is left alone.
 func TestPaletteFiltersAndRunsThroughThePopup(t *testing.T) {
 	var screen []string
 	m, f := popupModel(t, func(p *modal) {
@@ -127,7 +127,7 @@ func TestPaletteScrolls(t *testing.T) {
 	press(m, ":")
 }
 
-// A popup that never ran leaves the palette in eg's pane.
+// A popup that never ran leaves the palette in lzr's pane.
 func TestPaletteFallsBackToThePane(t *testing.T) {
 	m, _ := popupModel(t, func(*modal) {})
 	m.modal = func(proto.ClientInfo, string, string) error { return errors.New("no popups here") }
@@ -228,7 +228,7 @@ func indexOfThread(m *Model, id string) int {
 	return -1
 }
 
-// Keys that reach eg while the popup opens are not actions: they are text
+// Keys that reach lzr while the popup opens are not actions: they are text
 // the popup starts with.
 func TestKeysWhileThePopupOpensGoToIt(t *testing.T) {
 	var query string
@@ -290,7 +290,7 @@ func TestConfirmInAPopup(t *testing.T) {
 			}
 		}
 		if m.mode != modeNav {
-			t.Fatalf("%s: eg's footer asked too: mode %v", key, m.mode)
+			t.Fatalf("%s: lzr's footer asked too: mode %v", key, m.mode)
 		}
 		if _, closed := f.last("thread.archive"); closed != (key == "y") {
 			t.Fatalf("%s: thread.archive called %v: %v", key, closed, f.methods())

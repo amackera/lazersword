@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
-# egdir: one cloud dev box for agents. tmux plus conventions. `egdir llms` for the agent guide.
+# lazersword: one cloud dev box for agents. tmux plus conventions. `lazersword llms` for the agent guide.
 set -euo pipefail
 VERSION=0.1.0
 SESSION=main
-ROOT=~/.egdir
-STATE=~/.local/state/egdir
-CLAUDE_CHECKED=2.1.340 # the Claude Code version egdir-notify's payloads were checked against (hook.CheckedClaude)
-source ~/.config/egdir/env 2>/dev/null || true
+ROOT=~/.lazersword
+STATE=~/.local/state/lazersword
+CLAUDE_CHECKED=2.1.340 # the Claude Code version lazersword-notify's payloads were checked against (hook.CheckedClaude)
+source ~/.config/lazersword/env 2>/dev/null || true
+[ "$(basename "$0")" = egdir ] && echo "egdir is now lazersword; egdir still works for now" >&2
 
 usage() {
   cat <<USAGE
-Usage: egdir <command> [args]
+Usage: lazersword <command> [args]
 
 One cloud dev box for agents. A workspace is a folder with a tmux session of
 its name; '$SESSION' is the one at ~/projects, one window per repository, each
-running Claude Code. The ones eg made or adopted are folders under ~/work.
+running Claude Code. The ones lzr made or adopted are folders under ~/work.
 
 Commands:
   status                        windows: name, state, thread, dir, idle, bell, last hook event
@@ -39,22 +40,22 @@ Commands:
                                 windows, tail, send, ... (workspace --help); capture and
                                 export snapshot local source; export --thread NAME adds
                                 the thread's branch as a patch
-  apply                         pull ~/.egdir and re-run its installer
+  apply                         pull ~/.lazersword and re-run its installer
   doctor                        check the pieces
   llms                          the agent guide (AGENTS.md)
   help, --help                  this text
   --version                     print the version
 
-Report bugs and change egdir at: https://github.com/nornscode/egdir
+Report bugs and change lazersword at: https://github.com/nornscode/lazersword
 USAGE
 }
 
-die() { echo "egdir: $*" >&2; exit 1; }
-RUNTIME=${EGDIR_ROOT:-$ROOT}/box/runtime.py
+die() { echo "lazersword: $*" >&2; exit 1; }
+RUNTIME=${LAZERSWORD_ROOT:-$ROOT}/box/runtime.py
 runtime() { python3 "$RUNTIME" "$@"; }
 # A target like api-dev:claude names a window in a managed workspace, else in a tmux session of that name.
 workspace_target() { case "$1" in *:*) return 0 ;; *) return 1 ;; esac; }
-need_window() { tmux list-windows -t "$SESSION" -F '#W' 2>/dev/null | grep -qx -- "$1" || die "no window '$1' (egdir status)"; }
+need_window() { tmux list-windows -t "$SESSION" -F '#W' 2>/dev/null | grep -qx -- "$1" || die "no window '$1' (lazersword status)"; }
 project_dir() { echo "$HOME/projects/$1"; }
 # Claude keys transcripts by the repository path with / turned into -
 slug() { echo "$1" | sed 's|/|-|g'; }
@@ -62,13 +63,13 @@ slug() { echo "$1" | sed 's|/|-|g'; }
 cmd_status() {
   if ! tmux has-session -t "$SESSION" 2>/dev/null; then
     tmux list-sessions >/dev/null 2>&1 || ls "$STATE"/workspaces/*.json >/dev/null 2>&1 \
-      || die "tmux session '$SESSION' is not running (systemctl --user start egdir-tmux)"
-    echo "egdir: tmux session '$SESSION' is not running (systemctl --user start egdir-tmux)" >&2
+      || die "tmux session '$SESSION' is not running (systemctl --user start lazersword-tmux)"
+    echo "lazersword: tmux session '$SESSION' is not running (systemctl --user start lazersword-tmux)" >&2
   fi
   printf '%-18s %-8s %-14s %-28s %-8s %-4s %s\n' WINDOW STATE THREAD DIR IDLE BELL LAST
   # One row per window: main's by name, every other tmux session's and every running managed
   # workspace's as workspace:window. State is the window's hook event file under $STATE/events;
-  # thread is the one whose directory holds the pane's cwd. A session whose folder has egdir.json
+  # thread is the one whose directory holds the pane's cwd. A session whose folder has lazersword.json
   # adds a row per running service, workspace/component, found by a listening port in its panes.
   runtime status | while IFS=$'\t' read -r w state thread dir age bell last; do
     printf '%-18s %-8s %-14s %-28s %-8s %-4s %s\n' "$w" "$state" "$thread" "$dir" "$age" "$bell" "$last"
@@ -78,14 +79,14 @@ cmd_status() {
 cmd_threads() { runtime threads; }
 
 cmd_tail() {
-  local w=${1:?usage: egdir tail <window> [lines]} n=${2:-40}
+  local w=${1:?usage: lazersword tail <window> [lines]} n=${2:-40}
   workspace_target "$w" && exec python3 "$RUNTIME" tail "${w%%:*}" "${w#*:}" --lines "$n"
   need_window "$w"
   tmux capture-pane -p -t "$SESSION:$w" -S "-$n" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
 }
 
 cmd_send() {
-  local w=${1:?usage: egdir send <window> <text...>}; shift
+  local w=${1:?usage: lazersword send <window> <text...>}; shift
   [ $# -gt 0 ] || die "nothing to send"
   workspace_target "$w" && exec python3 "$RUNTIME" send "${w%%:*}" "${w#*:}" -- "$*"
   need_window "$w"
@@ -99,19 +100,19 @@ open_window() { # name dir command
 }
 
 cmd_new() {
-  local name=${1:?usage: egdir new <name> [git-url] [-- claude args]}; shift
+  local name=${1:?usage: lazersword new <name> [git-url] [-- claude args]}; shift
   local url=""; [ $# -gt 0 ] && [ "$1" != "--" ] && { url=$1; shift; }
   [ "${1:-}" = "--" ] && shift
   local dir; dir=$(project_dir "$name")
   if [ ! -d "$dir" ]; then
     if [ -n "$url" ]; then git clone -- "$url" "$dir"; else mkdir -p "$dir" && git -C "$dir" init -q; fi
   fi
-  tmux list-windows -t "$SESSION" -F '#W' | grep -qx -- "$name" && die "window '$name' already exists (egdir tail $name)"
+  tmux list-windows -t "$SESSION" -F '#W' | grep -qx -- "$name" && die "window '$name' already exists (lazersword tail $name)"
   open_window "$name" "$dir" "claude $*"
 }
 
 cmd_resume() {
-  local name=${1:?usage: egdir resume <name> [uuid]} uuid=${2:-}
+  local name=${1:?usage: lazersword resume <name> [uuid]} uuid=${2:-}
   local dir; dir=$(project_dir "$name"); [ -d "$dir" ] || die "no repository ~/projects/$name"
   local flag="--continue"; [ -n "$uuid" ] && flag="--resume $uuid"
   if tmux list-windows -t "$SESSION" -F '#W' | grep -qx -- "$name"; then
@@ -123,7 +124,7 @@ cmd_resume() {
 }
 
 cmd_sessions() {
-  local name=${1:?usage: egdir sessions <name>}
+  local name=${1:?usage: lazersword sessions <name>}
   local d=~/.claude/projects/$(slug "$(project_dir "$name")")
   [ -d "$d" ] || die "no Claude sessions for $name"
   ls -t "$d"/*.jsonl 2>/dev/null | while read -r f; do
@@ -140,14 +141,14 @@ cmd_doctor() {
   local ok=0
   check() { if "$@" >/dev/null 2>&1; then echo "ok    $1 ${2:-}"; else echo "FAIL  $1 ${2:-}"; ok=1; fi; }
   check tmux has-session -t "$SESSION"
-  check systemctl --user is-active egdir-tmux
+  check systemctl --user is-active lazersword-tmux
   check claude --version
   # The hook reads fields Claude Code does not promise; say which version they were checked against.
   echo "      claude $(claude --version 2>/dev/null | awk '{print $1}'), hooks checked against $CLAUDE_CHECKED"
   check gh auth status
   check docker info
-  check test -s ~/.config/egdir/env
-  check test -L ~/.local/bin/egdir
+  check test -s ~/.config/lazersword/env
+  check test -L ~/.local/bin/lazersword
   check git -C "$ROOT" status --porcelain
   return $ok
 }
@@ -162,14 +163,14 @@ case "${1:-help}" in
   sessions) shift; cmd_sessions "$@" ;;
   workspace) shift
     case "${1:-}" in
-      capture) exec python3 "${EGDIR_ROOT:-$ROOT}/box/workspace.py" "$@" ;;
-      export) if [ "${2:-}" = "--from" ]; then exec python3 "${EGDIR_ROOT:-$ROOT}/box/workspace.py" "$@"; else exec python3 "$RUNTIME" "$@"; fi ;;
+      capture) exec python3 "${LAZERSWORD_ROOT:-$ROOT}/box/workspace.py" "$@" ;;
+      export) if [ "${2:-}" = "--from" ]; then exec python3 "${LAZERSWORD_ROOT:-$ROOT}/box/workspace.py" "$@"; else exec python3 "$RUNTIME" "$@"; fi ;;
       *) exec python3 "$RUNTIME" "$@" ;;
     esac ;;
   apply) cmd_apply ;;
   doctor) cmd_doctor ;;
   llms) cat "$ROOT/AGENTS.md" ;;
   help|--help|-h) usage ;;
-  --version|version) echo "egdir $VERSION" ;;
-  *) die "unknown command '$1' (egdir help)" ;;
+  --version|version) echo "lazersword $VERSION" ;;
+  *) die "unknown command '$1' (lazersword help)" ;;
 esac

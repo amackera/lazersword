@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // A planned thread is a record and nothing else until it starts: no
@@ -56,7 +56,7 @@ func TestPlannedThreadStartsLater(t *testing.T) {
 	if len(ths) != 1 || !ths[0].Planned || ths[0].Prompt != "tidy the store" || ths[0].Profile != "agent" {
 		t.Fatalf("stored: %+v", ths)
 	}
-	if _, perr := svc.ThreadNew(ctx, proto.ThreadNewParams{Name: "later", Projects: []string{"demo"}, Profile: "agent"}); perr == nil || !strings.Contains(perr.Message, "eg thread start later") {
+	if _, perr := svc.ThreadNew(ctx, proto.ThreadNewParams{Name: "later", Projects: []string{"demo"}, Profile: "agent"}); perr == nil || !strings.Contains(perr.Message, "lzr thread start later") {
 		t.Fatalf("new over a plan: %v", perr)
 	}
 	if _, perr := svc.ThreadDiff(ctx, proto.ThreadDiffParams{ThreadRef: proto.ThreadRef{Thread: "later"}}); perr == nil {

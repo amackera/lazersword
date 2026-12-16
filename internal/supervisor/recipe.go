@@ -1,6 +1,6 @@
 package supervisor
 
-// The recipe of a host workspace: egdir.json at the root of its folder, in
+// The recipe of a host workspace: lazersword.json at the root of its folder, in
 // the managed runtime's schema (runtime/recipes/*.json), so one file makes
 // the same stack as a folder here or as a container on the box. The rules
 // are the ones box/runtime.py validate_recipe spells out, with its wording,
@@ -21,11 +21,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/nornscode/egdir/internal/model"
+	"github.com/nornscode/lazersword/internal/model"
 )
 
 // RecipeFile is the recipe's name at the root of a workspace folder.
-const RecipeFile = "egdir.json"
+const RecipeFile = "lazersword.json"
 
 var (
 	recipeNameRe = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
@@ -38,9 +38,9 @@ var (
 // reservedComponents are window names the runtime keeps for itself.
 var reservedComponents = map[string]bool{"shell": true, "claude": true, "db": true}
 
-// Recipe is a validated egdir.json. Components keep the file's order.
+// Recipe is a validated lazersword.json. Components keep the file's order.
 // Env holds values here and nowhere else: a value may be a secret filled
-// from ~/.config/egdir/env, so the model carries keys only (see View).
+// from ~/.config/lazersword/env, so the model carries keys only (see View).
 type Recipe struct {
 	Name       string
 	Image      string
@@ -114,7 +114,7 @@ func recipeErr(format string, args ...any) error {
 	return &RecipeError{Msg: fmt.Sprintf(format, args...)}
 }
 
-// ReadRecipe reads and validates folder/egdir.json. A folder with no recipe
+// ReadRecipe reads and validates folder/lazersword.json. A folder with no recipe
 // gives (nil, nil): the workspace works as it does without one.
 func ReadRecipe(folder string) (*Recipe, error) {
 	p := filepath.Join(folder, RecipeFile)
@@ -452,7 +452,7 @@ type skeletonRecipe struct {
 	Components map[string]skeletonComponent `json:"components"`
 }
 
-// SkeletonRecipe is the egdir.json for a workspace folder as it stands:
+// SkeletonRecipe is the lazersword.json for a workspace folder as it stands:
 // each repository that is a direct child as a component with source set
 // and no run. With no repositories there is no valid recipe, and nil.
 func SkeletonRecipe(ctx context.Context, name, folder string) ([]byte, error) {
@@ -464,7 +464,7 @@ func SkeletonRecipe(ctx context.Context, name, folder string) ([]byte, error) {
 		return nil, nil
 	}
 	rname := recipeIdent(name, "workspace")
-	sk := skeletonRecipe{Version: 1, Name: rname, Image: "egdir-workspace:" + rname, Databases: []string{}, Components: map[string]skeletonComponent{}}
+	sk := skeletonRecipe{Version: 1, Name: rname, Image: "lazersword-workspace:" + rname, Databases: []string{}, Components: map[string]skeletonComponent{}}
 	for _, dir := range repos {
 		cname := recipeIdent(dir, "repo")
 		for i := 2; ; i++ {
@@ -532,7 +532,7 @@ func recipeIdent(name, fallback string) string {
 	return s
 }
 
-// writeSkeleton puts the skeleton in a folder that has no egdir.json. An
+// writeSkeleton puts the skeleton in a folder that has no lazersword.json. An
 // existing file is the person's and is left exactly as it is.
 func writeSkeleton(ctx context.Context, name, folder string) error {
 	p := filepath.Join(folder, RecipeFile)

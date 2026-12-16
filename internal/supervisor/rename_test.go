@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/nornscode/egdir/internal/model"
+	"github.com/nornscode/lazersword/internal/model"
 )
 
 // A window renamed to a name a closed window had takes the name: the gone

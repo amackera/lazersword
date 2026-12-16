@@ -32,7 +32,7 @@ func TestCodexHookHashMatchesCodex(t *testing.T) {
 	}
 }
 
-// With ~/.codex there, eg hooks adds egdir-notify to hooks.json beside the
+// With ~/.codex there, lzr hooks adds lazersword-notify to hooks.json beside the
 // user's own and trusts each entry in config.toml, keeping the rest of both;
 // a second run changes nothing. Without it, Codex is left alone.
 func TestInstallCodex(t *testing.T) {
@@ -68,7 +68,7 @@ func TestInstallCodex(t *testing.T) {
 	}
 	hooks := filepath.Join(dir, "hooks.json")
 	stop := cfg.Hooks.State[hooks+":stop:1:0"].TrustedHash
-	if cfg.Model != "gpt-6" || len(cfg.Hooks.State) != 1+len(CodexEvents) || stop != codexHookHash("stop", nil, "egdir-notify", nil, false) {
+	if cfg.Model != "gpt-6" || len(cfg.Hooks.State) != 1+len(CodexEvents) || stop != codexHookHash("stop", nil, "lazersword-notify", nil, false) {
 		t.Fatalf("config: %+v", cfg)
 	}
 	if _, ok := cfg.Hooks.State[hooks+":stop:0:0"]; ok {

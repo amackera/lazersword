@@ -20,25 +20,25 @@ func runHook(t *testing.T, home string, env []string, input string) map[string]a
 	return body
 }
 
-// runHookOut is runHook for a payload that may print: SessionStart under eg
+// runHookOut is runHook for a payload that may print: SessionStart under lzr
 // says where the agent runs.
 func runHookOut(t *testing.T, home string, env []string, input string) (map[string]any, string) {
 	t.Helper()
 	if _, err := exec.LookPath("python3"); err != nil {
 		t.Skip("python3 not installed")
 	}
-	script := filepath.Join(home, "egdir-notify")
+	script := filepath.Join(home, "lazersword-notify")
 	if err := os.WriteFile(script, Script, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	cmd := exec.Command("python3", script)
 	cmd.Stdin = strings.NewReader(input)
-	cmd.Env = append([]string{"HOME=" + home, "PATH=" + os.Getenv("PATH"), "EGDIR_WINDOW=w", "TMUX="}, env...)
+	cmd.Env = append([]string{"HOME=" + home, "PATH=" + os.Getenv("PATH"), "LAZERSWORD_WINDOW=w", "TMUX="}, env...)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("hook: %v %q", err, out)
 	}
-	data, err := os.ReadFile(filepath.Join(home, ".local", "state", "egdir", "events", "w.json"))
+	data, err := os.ReadFile(filepath.Join(home, ".local", "state", "lazersword", "events", "w.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,12 +51,12 @@ func runHookOut(t *testing.T, home string, env []string, input string) (map[stri
 
 func TestHookCarriesThreadAndPermissionTool(t *testing.T) {
 	home := t.TempDir()
-	body := runHook(t, home, []string{"EGDIR_THREAD=th_1"},
+	body := runHook(t, home, []string{"LAZERSWORD_THREAD=th_1"},
 		`{"hook_event_name":"PermissionRequest","tool_name":"Bash","tool_input":{"command":"go test \n  ./...","description":"run tests"}}`)
 	if body["thread"] != "th_1" || body["tool"] != "Bash" || body["tool_input"] != "go test ./..." || body["state"] != "waiting" {
 		t.Fatalf("permission body: %v", body)
 	}
-	body = runHook(t, home, []string{"EGDIR_THREAD=th_1"}, `{"hook_event_name":"PermissionRequest","tool_name":"Edit","tool_input":{"file_path":"/a/b.go","old_string":"x"}}`)
+	body = runHook(t, home, []string{"LAZERSWORD_THREAD=th_1"}, `{"hook_event_name":"PermissionRequest","tool_name":"Edit","tool_input":{"file_path":"/a/b.go","old_string":"x"}}`)
 	if body["tool_input"] != "/a/b.go" {
 		t.Fatalf("file tool input: %v", body["tool_input"])
 	}
@@ -75,15 +75,15 @@ func TestHookCarriesThreadAndPermissionTool(t *testing.T) {
 // stays what it was.
 func TestHookPostToolUseIsAHeartbeat(t *testing.T) {
 	home := t.TempDir()
-	body := runHook(t, home, []string{"EGDIR_WORKSPACE=stack"}, `{"hook_event_name":"UserPromptSubmit","session_id":"s1"}`)
+	body := runHook(t, home, []string{"LAZERSWORD_WORKSPACE=stack"}, `{"hook_event_name":"UserPromptSubmit","session_id":"s1"}`)
 	if body["state"] != "working" {
 		t.Fatalf("prompt: %v", body)
 	}
-	after := runHook(t, home, []string{"EGDIR_WORKSPACE=stack"}, `{"hook_event_name":"PostToolUse","session_id":"s1","tool_name":"Bash"}`)
+	after := runHook(t, home, []string{"LAZERSWORD_WORKSPACE=stack"}, `{"hook_event_name":"PostToolUse","session_id":"s1","tool_name":"Bash"}`)
 	if after["event"] != "UserPromptSubmit" || after["at"] != body["at"] {
 		t.Fatalf("a heartbeat replaced the event: %v", after)
 	}
-	data, err := os.ReadFile(filepath.Join(home, ".local", "state", "egdir", "events", "w.beat"))
+	data, err := os.ReadFile(filepath.Join(home, ".local", "state", "lazersword", "events", "w.beat"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,14 +96,14 @@ func TestHookPostToolUseIsAHeartbeat(t *testing.T) {
 	}
 }
 
-// A session started under eg is told where it runs on SessionStart, and only
-// then; a session eg did not start hears nothing.
+// A session started under lzr is told where it runs on SessionStart, and only
+// then; a session lzr did not start hears nothing.
 func TestSessionStartContext(t *testing.T) {
 	if _, err := exec.LookPath("python3"); err != nil {
 		t.Skip("python3 not installed")
 	}
 	home := t.TempDir()
-	script := filepath.Join(home, "egdir-notify")
+	script := filepath.Join(home, "lazersword-notify")
 	if err := os.WriteFile(script, Script, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -118,16 +118,16 @@ func TestSessionStartContext(t *testing.T) {
 		return string(out)
 	}
 	start := `{"hook_event_name":"SessionStart","source":"startup","cwd":"/w/threads/fix/app"}`
-	out := run([]string{"EGDIR_WINDOW=fix/claude", "EGDIR_WORKSPACE=stack"}, start)
-	for _, want := range []string{"under eg", "window fix/claude", "workspace stack", "thread fix", "/w/threads/fix/app", "eg help"} {
+	out := run([]string{"LAZERSWORD_WINDOW=fix/claude", "LAZERSWORD_WORKSPACE=stack"}, start)
+	for _, want := range []string{"under lzr", "window fix/claude", "workspace stack", "thread fix", "/w/threads/fix/app", "lzr help"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("context lacks %q:\n%s", want, out)
 		}
 	}
-	if out := run([]string{"EGDIR_WINDOW=fix/claude"}, `{"hook_event_name":"Stop"}`); out != "" {
+	if out := run([]string{"LAZERSWORD_WINDOW=fix/claude"}, `{"hook_event_name":"Stop"}`); out != "" {
 		t.Errorf("Stop printed %q", out)
 	}
 	if out := run(nil, start); out != "" {
-		t.Errorf("outside eg printed %q", out)
+		t.Errorf("outside lzr printed %q", out)
 	}
 }

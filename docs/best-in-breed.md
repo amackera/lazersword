@@ -9,23 +9,23 @@ local) builds on this.
 
 ## The idea
 
-eg is the thin layer that joins the best part at each level without
+lzr is the thin layer that joins the best part at each level without
 becoming any of them:
 
 - **The conversation** is the vendor's own TUI (Claude Code, Codex, and
   the rest) in a real terminal. The vendor pays for it and it improves
-  without eg.
+  without lzr.
 - **The terminals** are drawn by the multiplexer, tmux today. Swapping
   it (Rex or another behind one seam) is parked until someone will run
   a second one.
-- **eg owns the agent model**: one vendor-neutral picture of every agent
+- **lzr owns the agent model**: one vendor-neutral picture of every agent
   (working, waiting for a person, idle, done, failed; its subagents; its
   errors) built from what the agents already report, plus threads,
   workspaces, services, and review, which no terminal has.
-- **eg publishes what it knows** outward: through `eg` to other agents today,
+- **lzr publishes what it knows** outward: through `lzr` to other agents today,
   and as OSC 7501 program status once a terminal reads it (parked).
 
-It is measured by two things: eg's picture of every agent is exactly
+It is measured by two things: lzr's picture of every agent is exactly
 right, for every vendor; and swapping a part (a vendor, a multiplexer)
 touches nothing else. For this plan "every vendor" is Claude Code and
 Codex; rude keeps working as it does, and pi and amp wait until someone
@@ -36,32 +36,32 @@ runs them.
 - The vendor's TUI is the conversation. In a terminal it is the best
   conversation UI there is, and the vendor pays for it; a re-render
   would trail it forever (slash commands, plan mode, rewind, skills,
-  plugins). eg draws lists, state, diffs, and the desk, never an agent.
+  plugins). lzr draws lists, state, diffs, and the desk, never an agent.
 - Agents are seen, not driven. State comes from hooks and transcripts.
-  Briefs go in as launch arguments (`eg thread new -m`), never typed.
-  eg sends an agent keys only when a person or another agent asks it to
-  (`eg send`, `eg interrupt`), and never on its own, to learn a state
+  Briefs go in as launch arguments (`lzr thread new -m`), never typed.
+  lzr sends an agent keys only when a person or another agent asks it to
+  (`lzr send`, `lzr interrupt`), and never on its own, to learn a state
   or to move an agent along.
-- eg never reads the screen for state. A state a vendor reports by
-  neither hook nor file is one eg does not know, and it shows less
+- lzr never reads the screen for state. A state a vendor reports by
+  neither hook nor file is one lzr does not know, and it shows less
   (the agent stays working, or only running) instead of guessing from
   pane text.
-- The model's intake is eg's own small event, under "The event" below.
+- The model's intake is lzr's own small event, under "The event" below.
   A vendor's side of it is a script the vendor's own hook mechanism
-  calls; a process eg runs to talk to a vendor is an adapter and stays
+  calls; a process lzr runs to talk to a vendor is an adapter and stays
   out.
 - Subagents come in two kinds. A **native subagent** (Claude Code's
   `Agent`/`Task`, Codex's `spawnAgent`) runs inside its agent's
-  process: eg shows it as a read-only child of that agent, and an agent
+  process: lzr shows it as a read-only child of that agent, and an agent
   with a child still running is working, so a thread is never idle or
   done while background subagents run. A **delegated thread** is one an
-  agent asked eg for; here it is only the word that tells it from a
+  agent asked lzr for; here it is only the word that tells it from a
   native subagent, and its record and commands belong to
   docs/projects.md.
-- eg stores no conversations. Transcripts are the vendors' own files.
-- egdir never handles a login. It runs whatever `claude` and `codex`
-  are logged in on a host; `eg doctor` reports them.
-- Other agents reach all of it through `eg` (`ls`, `attention`, `log`,
+- lzr stores no conversations. Transcripts are the vendors' own files.
+- lazersword never handles a login. It runs whatever `claude` and `codex`
+  are logged in on a host; `lzr doctor` reports them.
+- Other agents reach all of it through `lzr` (`ls`, `attention`, `log`,
   `send`) as today.
 - Never build on herdr or herdr-core.
 
@@ -70,48 +70,48 @@ runs them.
 The 2026-11-26 draft's native runtime is shelved, not lost:
 
 - **Adapters per vendor** (Codex over `codex app-server`, Claude over
-  the Agent SDK) and **eg's own conversation view and composer**. The
+  the Agent SDK) and **lzr's own conversation view and composer**. The
   vendor TUI is better in a terminal; adapters are a maintenance bill
   (T3 Code's Claude adapter alone is about 13k lines); the Agent SDK on
   a claude.ai login is an open policy question. If a headless need
   appears, `claude -p --output-format stream-json` and `codex
   app-server` are the tools, for that agent only.
-- **eg drawing terminals itself** (libghostty through cgo, or tmux
+- **lzr drawing terminals itself** (libghostty through cgo, or tmux
   control mode) and **its own PTY holder**. It would compete with the
   people who build terminals, on their ground. A seam to swap the
   multiplexer (Parked, below) is the answer if tmux is ever not enough.
 - **herdr-core** as the substrate. Technically a fit; strategically it
-  makes eg a front end for its nearest competitor.
+  makes lzr a front end for its nearest competitor.
 - **T3 Code's server** as an agent engine. Its client protocol is an
   internal Effect RPC with no stability promise, and its model
-  (projects, worktrees, settling, peer hosts) duplicates eg's.
+  (projects, worktrees, settling, peer hosts) duplicates lzr's.
 
 ## Facts, checked 2026-12-07
 
 - **Subagents on disk.** Claude Code writes a subagent's transcript to
   `<session>/subagents/agent-<id>.jsonl` beside the session's file
-  (older versions inline, marked `isSidechain`); `eg log` already folds
+  (older versions inline, marked `isSidechain`); `lzr log` already folds
   them under the call that started them (`internal/transcript`).
-- **Hooks today.** eg installs `SessionStart`, `UserPromptSubmit`,
+- **Hooks today.** lzr installs `SessionStart`, `UserPromptSubmit`,
   `PermissionRequest`, `Notification`, `Stop`, `SessionEnd`,
   `PostToolUse` (`internal/hook/hook.go`), and reads no `agent_id`, so a
   subagent's events are not told apart and background subagents are
   invisible once the parent's turn ends. The supervisor already tails
-  each agent's transcript for `eg log` and the TUI
+  each agent's transcript for `lzr log` and the TUI
   (`internal/supervisor/transcript.go`).
-- **Codex in eg.** When this was written, nothing: the profile was a
+- **Codex in lzr.** When this was written, nothing: the profile was a
   command, a resume, and Escape. Since PRs #35 and #39 (merged
   2026-12-07) a Codex agent reports working, waiting, idle, and done
-  through `egdir-notify`, the same hook as Claude: `eg hooks` adds it to
+  through `lazersword-notify`, the same hook as Claude: `lzr hooks` adds it to
   Codex's `hooks.json` for `SessionStart`, `UserPromptSubmit`,
   `PermissionRequest`, `Stop`, `SessionEnd`, and `PostToolUse`, records
   the entries as trusted in `config.toml`, and the profile runs
   `codex --no-daemon`, because Codex otherwise runs its hooks in a
   shared server with the wrong pane's environment. Still missing:
   failed and interrupted, subagents, and Codex's session file in
-  `eg log`. rude reports through an extension that hands `egdir-notify`
+  `lzr log`. rude reports through an extension that hands `lazersword-notify`
   Claude-shaped events.
-- **Lineage is in reach.** A thread's agents run with `EGDIR_THREAD` in
+- **Lineage is in reach.** A thread's agents run with `LAZERSWORD_THREAD` in
   their environment (`internal/supervisor/threads.go`), so a thread an
   agent opens can record the thread it came from.
 - **T3 Code** (705d96b) makes each subagent a child thread
@@ -128,10 +128,10 @@ The 2026-11-26 draft's native runtime is shelved, not lost:
   protocol. "Rex is free, forever", with "no account or license checks";
   no source licence was found, so whether it is open source is unknown.
   Its pages say nothing about worktrees, review, projects, or subagents.
-- **tmux in eg.** `internal/tmux` has two halves: lifecycle (sessions,
+- **tmux in lzr.** `internal/tmux` has two halves: lifecycle (sessions,
   windows, send, capture) that any multiplexer has, and the desk
   (panels, drawers, join/break, tints) that is tmux's alone. Fifteen
-  non-test files outside it call it directly: two in `cmd/eg`, four in
+  non-test files outside it call it directly: two in `cmd/lzr`, four in
   `internal/tui`, nine in `internal/supervisor`.
 
 ### Spike 1, subagent hooks (2026-12-07, Claude Code 2.1.337)
@@ -266,7 +266,7 @@ event names, the same payload fields.
 
 ## The event
 
-What the supervisor, `eg ls`, `eg attention`, and other agents see of an agent,
+What the supervisor, `lzr ls`, `lzr attention`, and other agents see of an agent,
 whatever its vendor:
 
 - **terminal**: the agent's window, which names its thread and workspace.
@@ -280,7 +280,7 @@ whatever its vendor:
 
 Two sources feed it, and no third:
 
-- **Hooks**, through `egdir-notify`, one program for every vendor, since
+- **Hooks**, through `lazersword-notify`, one program for every vendor, since
   Codex sends Claude Code's events in Claude Code's shape. A prompt is
   working, a permission request or a question is waiting, a stop is
   idle, a session end is done, a tool call is a heartbeat.
@@ -290,7 +290,7 @@ Two sources feed it, and no third:
   is idle (Codex's `turn_aborted`), and a child that ended without a
   hook. A reader knows those records and nothing else.
 
-The screen is never a source. What neither says, eg does not know.
+The screen is never a source. What neither says, lzr does not know.
 
 Running children are counted from `Stop`'s `background_tasks` where a
 vendor sends it (Claude), and otherwise from starts less stops,
@@ -343,7 +343,7 @@ shells are counted apart and never hold the agent working: a subagent
 hands back, a dev server may never end. The stuck clock pauses while
 the last `Stop` listed a running subagent, since a child inside a long
 tool call sends nothing. Children are a
-count, not rows; `eg log AGENT -a` already prints their lines. Ignore
+count, not rows; `lzr log AGENT -a` already prints their lines. Ignore
 `agent_type: ""`.
 
 Errors: the hook listens to `StopFailure`, and the agent is failed the
@@ -356,12 +356,12 @@ rule stays for a crash or a hang.
 
 None of these fields carries a stability promise. A missing field falls
 back to today's behaviour, never to an error; the spike payloads, with
-paths removed, are the test fixtures; `eg doctor` prints the Claude Code
+paths removed, are the test fixtures; `lzr doctor` prints the Claude Code
 version and the one the hooks were checked against (2.1.337).
 `box/claude/settings.json` and `hook.Events` gain the three events.
 The person's own settings and the box take them when the person runs
-the hook install and `egdir apply`; the PR says so and does neither.
-`egdir status` shows the same state words from the same state file,
+the hook install and `lazersword apply`; the PR says so and does neither.
+`lazersword status` shows the same state words from the same state file,
 without the count.
 AGENTS.md's "An API error ends a turn without a Stop hook" paragraph
 changes with it.
@@ -393,7 +393,7 @@ As built (2026-12-09, checked against Claude Code 2.1.340; payloads in
 - An agent stays `waiting` after a child's ask is answered until the
   hand-back, as it does after its own: nothing marks the answer.
 - `idle_prompt` while a child runs does not make the agent idle.
-- There is no `eg doctor`: `eg hooks` and `egdir doctor` print the two
+- There is no `lzr doctor`: `lzr hooks` and `lazersword doctor` print the two
   versions.
 - Not seen: a child's own `StopFailure` (written from the parent's
   shape), a child killed from the TUI (if no hand-back follows, the agent
@@ -401,8 +401,8 @@ As built (2026-12-09, checked against Claude Code 2.1.340; payloads in
   `stuck_after`), a `Notification` that carries `agent_id`, and
   `background_tasks` statuses other than `running`.
 - Outside the slice, done because the state shows there: the count in
-  `eg ls`, `eg show`, and the TUI's rows (`cmd/eg`, `internal/tui`), one
-  column in the store, and `box/egdir`'s doctor line. Not done:
+  `lzr ls`, `lzr show`, and the TUI's rows (`cmd/lzr`, `internal/tui`), one
+  column in the store, and `box/lazersword`'s doctor line. Not done:
   docs/desk.md still describes stuck as the API-error rule.
 
 ### C. Codex state
@@ -423,10 +423,10 @@ and no keystrokes.
 
 ### D. The subagent tree
 
-`eg ls` and the TUI show an agent's children as read-only rows under it
-(type, state, last line), collapsed to B's count by default. `eg log
-AGENT/SUB` prints one child's conversation, and `eg log -f` follows one.
-Enter on a child row pulls its parent's real pane; eg opens no pane of
+`lzr ls` and the TUI show an agent's children as read-only rows under it
+(type, state, last line), collapsed to B's count by default. `lzr log
+AGENT/SUB` prints one child's conversation, and `lzr log -f` follows one.
+Enter on a child row pulls its parent's real pane; lzr opens no pane of
 its own for a child. Built once for both vendors, after C.
 
 ## Parked: the multiplexer half
@@ -436,10 +436,10 @@ and Rex until its licence is known. A seam drawn from one backend and a
 status report no terminal reads are both things no use has caused.
 
 **Spike 5, Rex as a backend**, before E's interface is fixed: drive Rex
-through its CLI, Lua, and events, and run eg inside a Rex session from
+through its CLI, Lua, and events, and run lzr inside a Rex session from
 its iPhone client. So `mux` is designed from two real backends, not one.
 
-The seam as it stands: eg talks to the multiplexer through
+The seam as it stands: lzr talks to the multiplexer through
 `internal/mux`: groups (a workspace's session), terminals (start with a
 name, directory, environment, and command; list; rename; kill; send
 text and keys; read the screen), and a way to hand a terminal to a
@@ -451,17 +451,17 @@ attaches to it. tmux is the first backend and the default.
 
 `internal/mux`: the interface above, with a tmux backend that is
 today's `internal/tmux` moved behind it, shaped by spike 5; the desk
-becomes the backend's optional capability. The supervisor, `cmd/eg`, and
+becomes the backend's optional capability. The supervisor, `cmd/lzr`, and
 `internal/tui` call `mux`, never `tmux` (fifteen files today). A fake
 backend for tests. No behaviour changes; the private-tmux-server tests
 pass unchanged.
 
 ### F. Program status out
 
-eg's own pane reports through OSC 7501: the root record is the worst
+lzr's own pane reports through OSC 7501: the root record is the worst
 state of what it shows (`blocked` with `kind=permission` or `question`
 when an agent waits, `error` when one failed, `working`, `idle`), with
-`app=eg` and the reason in `msg`; one child record per thread that needs
+`app=lzr` and the reason in `msg`; one child record per thread that needs
 a person (`id=WORKSPACE/THREAD`), for terminals that read children. Under
 tmux the backend wraps them for passthrough and `box/tmux.conf` sets
 `allow-passthrough on`. Small.
@@ -480,7 +480,7 @@ their section here as the brief.
 ## Rules for every slice
 
 - Branch from main after A merges, in its own worktree. Commit titles
-  in the existing style (`eg: …`, `eg mux: …`) with the Co-Authored-By
+  in the existing style (`lzr: …`, `lzr mux: …`) with the Co-Authored-By
   trailer and nothing else in the footer.
 - Stay inside the slice's files. A change needed elsewhere goes in the
   PR description.

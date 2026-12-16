@@ -1,11 +1,11 @@
 package tui
 
 // The panel (docs/desk.md, slice O): with the list by state, the desk's
-// window holds eg, the stage, and at the right edge a pane that shows the
+// window holds lzr, the stage, and at the right edge a pane that shows the
 // selected thread: its repositories and how far each has moved from main,
-// its agents, shells, and services, and what can be done to it. eg draws
-// it and writes the lines to a file; the pane runs eg panel, which shows
-// the file. eg owns the keys: l or → moves the cursor into the panel, j and
+// its agents, shells, and services, and what can be done to it. lzr draws
+// it and writes the lines to a file; the pane runs lzr panel, which shows
+// the file. lzr owns the keys: l or → moves the cursor into the panel, j and
 // k move within it, and the desk follows it there as it does in the list;
 // h or ← comes back. It starts folded: no pane, and what it holds, a mark
 // and a count for each part, on the window's top border over the stage; |
@@ -26,9 +26,9 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/tmux"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/tmux"
 )
 
 const panelWidth = 36
@@ -255,7 +255,7 @@ func (m *Model) panelMove(delta int) {
 	m.panelSel = max(0, min(m.panelCount()-1, m.panelSel+delta))
 }
 
-// panelText is the panel as eg writes it for the pane.
+// panelText is the panel as lzr writes it for the pane.
 func (m *Model) panelText(w int) string {
 	sel := m.panelSelected()
 	var lines []string
@@ -379,7 +379,7 @@ func (m *Model) writePanel() {
 	}
 }
 
-// ensurePanel shows the panel when eg is on a desk with its stage: its pane
+// ensurePanel shows the panel when lzr is on a desk with its stage: its pane
 // when it is open and the window has the room, its marks on the border
 // otherwise.
 func (m *Model) ensurePanel() tea.Cmd {
@@ -443,7 +443,7 @@ func (m *Model) hideStrip() {
 	m.stripPane, m.stripLast = "", ""
 }
 
-// closePanel takes the pane away; removing the file ends eg panel.
+// closePanel takes the pane away; removing the file ends lzr panel.
 func (m *Model) closePanel() {
 	if m.panelPane != "" && m.killPane != nil {
 		_ = m.killPane(m.panelPane)
@@ -471,7 +471,7 @@ func (m *Model) togglePanel() tea.Cmd {
 	return m.ensurePanel()
 }
 
-// layoutChanged lays the desk out again: eg's width, the panel, the drawer.
+// layoutChanged lays the desk out again: lzr's width, the panel, the drawer.
 func (m *Model) layoutChanged() tea.Cmd { return tea.Batch(m.keepDeskWidth(), m.ensureSides()) }
 
 // maybeStat reads threads' distance from main for the list by state: the
@@ -574,7 +574,7 @@ func borderStripTmux(socket string) func(pane, text string) error {
 	}
 }
 
-// openPanelTmux and killPaneTmux are the panel's tmux on eg's server.
+// openPanelTmux and killPaneTmux are the panel's tmux on lzr's server.
 func openPanelTmux(socket string) func(pane, command string, width int) (string, error) {
 	return func(pane, command string, width int) (string, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

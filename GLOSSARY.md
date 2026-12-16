@@ -1,6 +1,6 @@
 # Glossary
 
-The words egdir uses, and what each one means. One word per thing. When a
+The words lazersword uses, and what each one means. One word per thing. When a
 term here conflicts with how code or a doc speaks, the doc or code is
 wrong.
 
@@ -27,10 +27,10 @@ may be placed on several hosts.
 
 ## Atlas
 
-The declared half of egdir: what should exist. Hosts, repositories,
+The declared half of lazersword: what should exist. Hosts, repositories,
 workspaces, agent profiles, and credentials by name. It is a git
 repository the person owns, the same on every host, written by hand or by
-eg. What is running is observed, on each host, and is not in the atlas.
+lzr. What is running is observed, on each host, and is not in the atlas.
 
 ## Thread
 
@@ -67,9 +67,9 @@ done, failed.
 ## Subagent
 
 A helper an agent starts inside its own process (Claude Code's `Agent`,
-Codex's `spawn_agent`). It has no terminal of its own: eg shows it as a
+Codex's `spawn_agent`). It has no terminal of its own: lzr shows it as a
 read-only child of its agent, and an agent with a subagent still running
-is working. A thread an agent asks eg to open is a thread, not a
+is working. A thread an agent asks lzr to open is a thread, not a
 subagent.
 
 ## Session

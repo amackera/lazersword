@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/transcript"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/transcript"
 )
 
 // Slice B of docs/best-in-breed.md: the supervisor's side of subagents and
@@ -127,7 +127,7 @@ func TestAChildsEventNeverMovesItsAgent(t *testing.T) {
 	}
 	for i, ev := range []string{"SubagentStart", "UserPromptSubmit", "Stop", "SubagentStop", "SessionEnd", "StopFailure", "Notification"} {
 		at := now.Add(time.Duration(i-20) * time.Minute)
-		// With the hook's state, and as `eg event` would send it, without.
+		// With the hook's state, and as `lzr event` would send it, without.
 		_ = svc.Report(ctx, proto.ReportParams{Window: "fix/agent", Event: ev, State: "idle", AgentID: "a1", AgentType: "general-purpose", NotificationType: "idle_prompt", At: at})
 		_ = svc.Report(ctx, proto.ReportParams{Window: "fix/agent", Event: ev, AgentID: "a1", AgentType: "general-purpose", NotificationType: "auth_success", At: at.Add(time.Second)})
 		if a := agentOf(t, svc); a.Observation != before.Observation || a.Attention != before.Attention {
@@ -195,14 +195,14 @@ func TestStopFailure(t *testing.T) {
 	if a = agentOf(t, svc); a.Activity != model.ActivityWorking {
 		t.Fatalf("after the next prompt: %s", a.Activity)
 	}
-	// As `eg event` sends it, with no state.
+	// As `lzr event` sends it, with no state.
 	_ = svc.Report(ctx, proto.ReportParams{Window: "fix/agent", Event: "StopFailure", At: now.Add(time.Second)})
 	if a = agentOf(t, svc); a.Activity != model.ActivityFailed {
 		t.Fatalf("StopFailure with no state: %s", a.Activity)
 	}
 }
 
-// A report with no counts, from a hook of before or from `eg event`, leaves
+// A report with no counts, from a hook of before or from `lzr event`, leaves
 // the count alone, and a late one never moves it back.
 func TestCountsAreOptionalAndNeverMoveBack(t *testing.T) {
 	svc, ctx, now := subagentFixture(t)

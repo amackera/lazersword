@@ -20,9 +20,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/store"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/store"
 )
 
 // managedThreadsRoot is the threads directory inside a workspace container,
@@ -56,7 +56,7 @@ func (s *Service) ThreadStart(ctx context.Context, p proto.ThreadStartParams) (p
 	}
 	if !t.Planned {
 		s.mu.Unlock()
-		return proto.ThreadView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is not planned; eg thread resume %s continues it", t.Name, t.Name)}
+		return proto.ThreadView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is not planned; lzr thread resume %s continues it", t.Name, t.Name)}
 	}
 	np := proto.ThreadNewParams{Workspace: t.WorkspaceID, Name: t.Name, Projects: t.Components, Components: t.Components, Profile: t.Profile, Message: t.Prompt}
 	s.mu.Unlock()
@@ -99,11 +99,11 @@ func (s *Service) openThread(ctx context.Context, p proto.ThreadNewParams, start
 	}
 	if prev != nil && prev.Planned && !start {
 		s.mu.Unlock()
-		return proto.ThreadView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is planned in %s; `eg thread start %s` opens it, `eg thread archive %s` drops it", p.Name, w.Name, p.Name, p.Name)}
+		return proto.ThreadView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is planned in %s; `lzr thread start %s` opens it, `lzr thread archive %s` drops it", p.Name, w.Name, p.Name, p.Name)}
 	}
 	if prev != nil && prev.Open() && !prev.Planned {
 		s.mu.Unlock()
-		return proto.ThreadView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is open in %s; `eg thread archive %s` first, or pick another name", p.Name, w.Name, p.Name)}
+		return proto.ThreadView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is open in %s; `lzr thread archive %s` first, or pick another name", p.Name, w.Name, p.Name)}
 	}
 	var planned *model.Thread // the record to put back if starting fails
 	if prev != nil && prev.Planned {
@@ -214,7 +214,7 @@ func (s *Service) openThread(ctx context.Context, p proto.ThreadNewParams, start
 	}
 
 	// A brief or a profile asks for an agent; a name alone opens the
-	// thread's shell, and its agent comes later with eg launch THREAD.
+	// thread's shell, and its agent comes later with lzr launch THREAD.
 	first, what := pathpkg.Join(dir, comps[0].name), "agent"
 	if p.Message == "" && p.Profile == "" {
 		what = "shell"
@@ -228,7 +228,7 @@ func (s *Service) openThread(ctx context.Context, p proto.ThreadNewParams, start
 		name := s.freeAgentName(t, p.Profile)
 		s.mu.Unlock()
 		_, perr = s.Launch(ctx, proto.LaunchParams{Workspace: w.ID, Name: name, Profile: p.Profile, Model: p.Model, Dir: first,
-			Extra: extra, Env: map[string]string{"EGDIR_THREAD": id}})
+			Extra: extra, Env: map[string]string{"LAZERSWORD_THREAD": id}})
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -293,7 +293,7 @@ func (s *Service) ThreadSettle(ctx context.Context, p proto.ThreadSettleParams) 
 		return proto.ThreadView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is archived", t.Name)}
 	case t.Planned:
 		s.mu.Unlock()
-		return proto.ThreadView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is planned, with nothing to settle; `eg thread archive %s` drops it", t.Name, t.Name)}
+		return proto.ThreadView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is planned, with nothing to settle; `lzr thread archive %s` drops it", t.Name, t.Name)}
 	}
 	w := s.workspaces[t.WorkspaceID]
 	if w == nil {
@@ -331,7 +331,7 @@ func (s *Service) unsettle(ctx context.Context, t *model.Thread) {
 }
 
 // killThreadWindows closes every window in a thread, a pulled one by giving
-// its pane back to eg's desk. Call with s.mu held.
+// its pane back to lzr's desk. Call with s.mu held.
 func (s *Service) killThreadWindows(ctx context.Context, w *model.Workspace, t *model.Thread, why string) {
 	now := s.now()
 	server := s.server(w)
@@ -341,7 +341,7 @@ func (s *Service) killThreadWindows(ctx context.Context, w *model.Workspace, t *
 		}
 		var err error
 		if a.Desk != "" {
-			err = s.vacate(ctx, a.Desk, a.PaneID) // the window is eg's
+			err = s.vacate(ctx, a.Desk, a.PaneID) // the window is lzr's
 		} else {
 			err = server.KillWindow(ctx, a.WindowID)
 		}
@@ -450,7 +450,7 @@ func (s *Service) ThreadResume(ctx context.Context, p proto.ThreadResumeParams) 
 	}
 	if !t.Open() {
 		s.mu.Unlock()
-		return proto.ThreadView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is archived; `eg thread new %s` reopens it", t.Name, t.Name)}
+		return proto.ThreadView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is archived; `lzr thread new %s` reopens it", t.Name, t.Name)}
 	}
 	if t.Planned {
 		// Nothing to resume yet: resuming a planned thread is starting it.
@@ -474,7 +474,7 @@ func (s *Service) ThreadResume(ctx context.Context, p proto.ThreadResumeParams) 
 		if a.WorkspaceID != wsID || a.ThreadID != id || a.Lifecycle == model.LifecycleLive || !s.wasAgent(a) {
 			continue
 		}
-		launches = append(launches, proto.LaunchParams{Workspace: wsID, Name: a.Name, Resume: true, Env: map[string]string{"EGDIR_THREAD": id}})
+		launches = append(launches, proto.LaunchParams{Workspace: wsID, Name: a.Name, Resume: true, Env: map[string]string{"LAZERSWORD_THREAD": id}})
 	}
 	sort.Slice(launches, func(i, j int) bool { return launches[i].Name < launches[j].Name })
 	shell := false
@@ -486,9 +486,9 @@ func (s *Service) ThreadResume(ctx context.Context, p proto.ThreadResumeParams) 
 		switch {
 		case live:
 			s.mu.Unlock()
-			return proto.ThreadView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s has its agents running; eg ls %s shows them", name, name)}
+			return proto.ThreadView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s has its agents running; lzr ls %s shows them", name, name)}
 		case t.Session != "" || t.Profile != "":
-			launches = append(launches, proto.LaunchParams{Workspace: wsID, Name: s.freeAgentName(t, profile), Profile: profile, Dir: dir, Resume: true, Session: t.Session, Env: map[string]string{"EGDIR_THREAD": id}})
+			launches = append(launches, proto.LaunchParams{Workspace: wsID, Name: s.freeAgentName(t, profile), Profile: profile, Dir: dir, Resume: true, Session: t.Session, Env: map[string]string{"LAZERSWORD_THREAD": id}})
 		default:
 			// It never had an agent: its shell comes back, unless it is open.
 			shell = true
@@ -547,7 +547,7 @@ func (s *Service) shellProfile() (string, *proto.Error) {
 			return n, nil
 		}
 	}
-	return "", &proto.Error{Code: proto.ErrBadRequest, Message: "no shell profile: add [profiles.shell] with command = [] to eg.toml"}
+	return "", &proto.Error{Code: proto.ErrBadRequest, Message: "no shell profile: add [profiles.shell] with command = [] to lzr.toml"}
 }
 
 // openThreadShell opens a thread's shell, <thread>/shell, in dir, with the
@@ -569,7 +569,7 @@ func (s *Service) openThreadShell(ctx context.Context, wsID, thread, threadID, d
 	if th.ID != "" {
 		env = s.threadShellEnv(ws, th)
 	}
-	env["EGDIR_THREAD"] = threadID
+	env["LAZERSWORD_THREAD"] = threadID
 	return s.Launch(ctx, proto.LaunchParams{Workspace: wsID, Name: threadShellName(thread), Profile: profile, Dir: dir, Env: env})
 }
 
@@ -587,10 +587,10 @@ func (s *Service) launchInThread(ctx context.Context, p proto.LaunchParams) (pro
 	switch {
 	case !t.Open():
 		s.mu.Unlock()
-		return proto.AgentView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is archived; `eg thread new %s` reopens it", t.Name, t.Name)}
+		return proto.AgentView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is archived; `lzr thread new %s` reopens it", t.Name, t.Name)}
 	case t.Planned:
 		s.mu.Unlock()
-		return proto.AgentView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is planned; `eg thread start %s` opens it with its agent", t.Name, t.Name)}
+		return proto.AgentView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is planned; `lzr thread start %s` opens it with its agent", t.Name, t.Name)}
 	case len(t.Components) == 0:
 		s.mu.Unlock()
 		return proto.AgentView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s has no components to run in", t.Name)}
@@ -602,7 +602,7 @@ func (s *Service) launchInThread(ctx context.Context, p proto.LaunchParams) (pro
 	if p.Env == nil {
 		p.Env = map[string]string{}
 	}
-	p.Env["EGDIR_THREAD"] = t.ID
+	p.Env["LAZERSWORD_THREAD"] = t.ID
 	if p.Name == "" {
 		p.Name = s.freeAgentName(t, p.Profile)
 	}
@@ -755,7 +755,7 @@ func (s *Service) resolveThread(ref string) (*model.Thread, *proto.Error) {
 	case 1:
 		return found[0], nil
 	case 0:
-		return nil, &proto.Error{Code: proto.ErrNotFound, Message: fmt.Sprintf("no thread %q; `eg thread ls` shows them", ref)}
+		return nil, &proto.Error{Code: proto.ErrNotFound, Message: fmt.Sprintf("no thread %q; `lzr thread ls` shows them", ref)}
 	}
 	names := make([]string, len(found))
 	for i, t := range found {
@@ -1015,7 +1015,7 @@ func (s *Service) listThreadDirs(ctx context.Context, w *model.Workspace) (dirs 
 // directory with no row becomes an open thread on branch <name> with its
 // subdirectories as components; an archived row whose directory is back is
 // open again; an open row with no directory is archived, and its services
-// stop and its clones drop as `eg thread archive` would. Call without s.mu
+// stop and its clones drop as `lzr thread archive` would. Call without s.mu
 // or svcMu held.
 func (s *Service) reconcileThreads(ctx context.Context, w *model.Workspace) {
 	dirs, ok := s.listThreadDirs(ctx, w)
@@ -1105,7 +1105,7 @@ func sameStrings(a, b []string) bool {
 
 // putThread writes a thread's row and state file and announces the change.
 // The state file, $STATE/threads/<name>.json, exists while the thread is
-// open so `egdir status` can read it without eg. Call with s.mu held.
+// open so `lazersword status` can read it without lzr. Call with s.mu held.
 func (s *Service) putThread(ctx context.Context, t *model.Thread) {
 	if err := s.store.PutThread(ctx, *t); err != nil {
 		s.log.Printf("store thread %s: %v", t.Name, err)
@@ -1187,5 +1187,5 @@ func (s *Service) launchOutsideThread(p proto.LaunchParams) *proto.Error {
 	if prof, ok := s.cfg.Profiles[name]; !ok || len(prof.Command) == 0 {
 		return nil // a shell, or no such profile, which Launch reports
 	}
-	return &proto.Error{Code: proto.ErrBadRequest, Message: fmt.Sprintf("an agent in %s starts in a thread: `eg thread new NAME -m TEXT` opens one with it, `eg launch THREAD` adds one to a thread", w.Name)}
+	return &proto.Error{Code: proto.ErrBadRequest, Message: fmt.Sprintf("an agent in %s starts in a thread: `lzr thread new NAME -m TEXT` opens one with it, `lzr launch THREAD` adds one to a thread", w.Name)}
 }

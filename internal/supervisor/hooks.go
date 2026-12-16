@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nornscode/egdir/internal/hook"
+	"github.com/nornscode/lazersword/internal/hook"
 )
 
-// A workspace container's Claude reports state only if eg's hook is inside
+// A workspace container's Claude reports state only if lzr's hook is inside
 // it. The runtime installs it when it starts a Claude; a container that got
 // its Claude some other way has none, so the supervisor makes sure of it
 // once per container per run. Sessions already running pick it up when
@@ -25,10 +25,24 @@ except Exception:
     s = {}
 hooks = s.setdefault("hooks", {})
 changed = False
+for ev in list(hooks):
+    # the hook's name before lazersword: drop it so an event does not report twice
+    entries = hooks[ev] if isinstance(hooks[ev], list) else []
+    kept = []
+    for e in entries:
+        inner = [h for h in e.get("hooks", []) if "egdir-notify" not in h.get("command", "")]
+        if len(inner) != len(e.get("hooks", [])):
+            changed = True
+            if not inner:
+                continue
+            e["hooks"] = inner
+        kept.append(e)
+    if isinstance(hooks[ev], list):
+        hooks[ev] = kept
 for ev in %s:
     entries = hooks.setdefault(ev, [])
-    if not any("egdir-notify" in h.get("command", "") for e in entries for h in e.get("hooks", [])):
-        entries.append({"hooks": [{"type": "command", "command": "egdir-notify"}]})
+    if not any("lazersword-notify" in h.get("command", "") for e in entries for h in e.get("hooks", [])):
+        entries.append({"hooks": [{"type": "command", "command": "lazersword-notify"}]})
         changed = True
 if changed:
     os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -43,7 +57,7 @@ func (s *Service) ensureContainerHook(ctx context.Context, container string) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	install := exec.CommandContext(ctx, "docker", "exec", "-i", "-u", "workspace", container, "sh", "-c",
-		`mkdir -p ~/.local/bin && cat > ~/.local/bin/egdir-notify.tmp && chmod +x ~/.local/bin/egdir-notify.tmp && mv ~/.local/bin/egdir-notify.tmp ~/.local/bin/egdir-notify`)
+		`mkdir -p ~/.local/bin && cat > ~/.local/bin/lazersword-notify.tmp && chmod +x ~/.local/bin/lazersword-notify.tmp && mv ~/.local/bin/lazersword-notify.tmp ~/.local/bin/lazersword-notify`)
 	install.Stdin = bytes.NewReader(hook.Script)
 	if out, err := install.CombinedOutput(); err != nil {
 		s.log.Printf("hook into %s: %v %s", container, err, strings.TrimSpace(string(out)))

@@ -6,7 +6,7 @@ import (
 )
 
 func TestHostOffIsRemembered(t *testing.T) {
-	c := Config{Paths: Paths{Socket: filepath.Join(t.TempDir(), "eg.sock")}, Hosts: map[string]Host{"box": {SSH: "me@box"}}}
+	c := Config{Paths: Paths{Socket: filepath.Join(t.TempDir(), "lzr.sock")}, Hosts: map[string]Host{"box": {SSH: "me@box"}}}
 	if c.HostsOff()["box"] {
 		t.Fatal("a host starts on")
 	}

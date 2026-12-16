@@ -12,16 +12,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/egdir/internal/client"
-	"github.com/nornscode/egdir/internal/config"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/store"
-	"github.com/nornscode/egdir/internal/supervisor"
-	"github.com/nornscode/egdir/internal/tmux"
+	"github.com/nornscode/lazersword/internal/client"
+	"github.com/nornscode/lazersword/internal/config"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/store"
+	"github.com/nornscode/lazersword/internal/supervisor"
+	"github.com/nornscode/lazersword/internal/tmux"
 )
 
 // A real supervisor on a private tmux server, named with the test's pid,
-// and eg's model talking to it over its socket: the desk follows the
+// and lzr's model talking to it over its socket: the desk follows the
 // cursor with real pulls and releases, and the rows are read back from
 // the supervisor's state after every step.
 type liveDesk struct {
@@ -58,7 +58,7 @@ func newLiveDesk(t *testing.T) *liveDesk {
 	for _, p := range []*string{&cfg.Paths.Events, &cfg.Paths.Workspaces, &cfg.Paths.Projects, &cfg.Paths.Threads, &cfg.Paths.Work} {
 		*p = filepath.Join(dir, filepath.Base(*p))
 	}
-	cfg.Paths.Database, cfg.Paths.Socket, cfg.Paths.Log = filepath.Join(dir, "eg.db"), filepath.Join(dir, "s"), filepath.Join(dir, "eg.log")
+	cfg.Paths.Database, cfg.Paths.Socket, cfg.Paths.Log = filepath.Join(dir, "lzr.db"), filepath.Join(dir, "s"), filepath.Join(dir, "lzr.log")
 	cfg.Profiles["sleeper"] = config.Profile{Command: []string{"sleep", "300"}, Interrupt: []string{"C-c"}}
 	demo := filepath.Join(cfg.Paths.Projects, "demo")
 	if err := os.MkdirAll(demo, 0o755); err != nil {
@@ -69,9 +69,9 @@ func newLiveDesk(t *testing.T) *liveDesk {
 			t.Fatalf("git %v: %v %s", args, err, out)
 		}
 	}
-	tm("new-session", "-d", "-x", "200", "-y", "50", "-s", "main", "-n", "eg", "-c", dir, "sleep 600")
-	egWin, _ := srv.Display(ctx, "main:eg", "#{window_id}")
-	egPane, _ := srv.Display(ctx, "main:eg", "#{pane_id}")
+	tm("new-session", "-d", "-x", "200", "-y", "50", "-s", "main", "-n", "lzr", "-c", dir, "sleep 600")
+	egWin, _ := srv.Display(ctx, "main:lzr", "#{window_id}")
+	egPane, _ := srv.Display(ctx, "main:lzr", "#{pane_id}")
 	tm("set-option", "-p", "-t", egPane, tmux.OptDesk, "1")
 
 	st, err := store.Open(cfg.Paths.Database)
@@ -105,7 +105,7 @@ func newLiveDesk(t *testing.T) *liveDesk {
 	cfg.Keys["desk.pull"], cfg.Keys["desk.release"] = []string{"p"}, []string{"P"}
 	m := newModel(cfg)
 	m.width, m.height = 48, 40
-	m.panelPane = "%p" // as if eg panel were up beside the stage
+	m.panelPane = "%p" // as if lzr panel were up beside the stage
 	m.opened = map[string]bool{"group:" + groupSettled: true}
 	m.envs = []*env{{Host: Host{Name: "local", Client: c}, client: proto.ClientInfo{TTY: "/dev/pts/none", Overview: egWin, Pane: egPane}}}
 	m.dial = func(*env) caller {
@@ -182,7 +182,7 @@ func TestRowsKeepTheirPlaceAsTheDeskFollows(t *testing.T) {
 			d.refresh()
 			run(d.m, d.m.askStage())
 			if d.m.stage == "" {
-				t.Fatal("no stage beside eg")
+				t.Fatal("no stage beside lzr")
 			}
 			want := "sleeper sleeper-2 shell shell-2 shell-3"
 			check := func(step string) {

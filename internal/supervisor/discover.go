@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/store"
-	"github.com/nornscode/egdir/internal/tmux"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/store"
+	"github.com/nornscode/lazersword/internal/tmux"
 )
 
 // managedRecord is what box/runtime.py writes per workspace. Only these
@@ -414,10 +414,10 @@ func (s *Service) record(ctx context.Context, e store.EventRecord) {
 	}
 }
 
-// hookFile is what box/egdir-notify writes per window.
+// hookFile is what box/lazersword-notify writes per window.
 type hookFile struct {
 	Host             string `json:"host"`
-	Workspace        string `json:"workspace"` // the pane's tmux session, or $EGDIR_WORKSPACE; empty on files from before it was written
+	Workspace        string `json:"workspace"` // the pane's tmux session, or $LAZERSWORD_WORKSPACE; empty on files from before it was written
 	Window           string `json:"window"`
 	At               string `json:"at"`
 	Event            string `json:"event"`
@@ -427,7 +427,7 @@ type hookFile struct {
 	NotificationType string `json:"notification_type"`
 	State            string `json:"state"`
 	TmuxSocket       string `json:"tmux_socket"`
-	Thread           string `json:"thread"`     // $EGDIR_THREAD of the window, when a thread opened it
+	Thread           string `json:"thread"`     // $LAZERSWORD_THREAD of the window, when a thread opened it
 	Tool             string `json:"tool"`       // PermissionRequest: the tool Claude wants to run
 	ToolInput        string `json:"tool_input"` // and its argument, shortened to one line
 
@@ -520,7 +520,7 @@ func (s *Service) hookFileLive(ctx context.Context, p proto.ReportParams) bool {
 	return s.local.HasWindow(ctx, session, p.Window)
 }
 
-// hookFileName is a window's name as egdir-notify names its files: '%' is
+// hookFileName is a window's name as lazersword-notify names its files: '%' is
 // %25 and '/' is %2F, so a thread's window, THREAD/claude, is one file in
 // the events directory and not a path into it. Any other name is itself.
 func hookFileName(window string) string {
@@ -548,7 +548,8 @@ func (s *Service) removeHookFiles(a *model.Agent, session string) {
 // pollContainerHookFiles reads the same files inside a managed workspace.
 func (s *Service) pollContainerHookFiles(ctx context.Context, w *model.Workspace) {
 	out, err := tmux.ExecRunner{}.Run(ctx, []string{"docker", "exec", "-u", "workspace", w.Container, "sh", "-c",
-		"cat /home/workspace/.local/state/egdir/events/*.json /home/workspace/.local/state/egdir/events/*.beat 2>/dev/null; true"})
+		// The egdir directory is where a hook from before the rename writes, until its agent restarts.
+		"cat /home/workspace/.local/state/egdir/events/*.json /home/workspace/.local/state/egdir/events/*.beat /home/workspace/.local/state/lazersword/events/*.json /home/workspace/.local/state/lazersword/events/*.beat 2>/dev/null; true"})
 	if err != nil {
 		return
 	}

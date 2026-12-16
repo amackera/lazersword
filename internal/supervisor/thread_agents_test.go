@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/egdir/internal/config"
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/config"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // A thread made from a name alone opens with its shell and no agent; agents
@@ -45,7 +45,7 @@ func TestThreadOpensEmptyAndTakesAgents(t *testing.T) {
 	svc.mu.Lock()
 	svc.workspaces["stack"] = &model.Workspace{ID: "stack", Name: "stack", Kind: "host"}
 	svc.mu.Unlock()
-	if perr := svc.launchOutsideThread(proto.LaunchParams{Workspace: "stack", Name: "loose"}); perr == nil || !strings.Contains(perr.Message, "eg launch THREAD") {
+	if perr := svc.launchOutsideThread(proto.LaunchParams{Workspace: "stack", Name: "loose"}); perr == nil || !strings.Contains(perr.Message, "lzr launch THREAD") {
 		t.Fatalf("an agent outside a thread off main: %v", perr)
 	}
 	for _, p := range []proto.LaunchParams{{Workspace: "stack", Name: "sh", Profile: "shell"}, {Workspace: "stack", Name: "loose", Resume: true}} {

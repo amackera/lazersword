@@ -1,5 +1,5 @@
 .env
 *.rendered.yaml
 __pycache__/
-/eg
+/lzr
 .claude/worktrees/

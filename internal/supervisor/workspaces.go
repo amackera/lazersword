@@ -15,12 +15,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // hostWorkspaceID is the id of the host workspace behind a tmux session:
-// "main" for the configured session, which is what egdir and the hooks
+// "main" for the configured session, which is what lazersword and the hooks
 // address; otherwise the name under a prefix, so the id reads as the
 // session and cannot collide with a managed workspace's.
 func hostWorkspaceID(mainSession, name string) string {
@@ -46,7 +46,7 @@ func (s *Service) NewWorkspace(ctx context.Context, p proto.WorkspaceNewParams) 
 		return model.Workspace{}, &proto.Error{Code: proto.ErrBadRequest, Message: fmt.Sprintf("%s is the main workspace at %s; it is not made with workspace.new", p.Name, s.cfg.Paths.Projects)}
 	}
 	if strings.HasPrefix(p.Name, "eg-") {
-		return model.Workspace{}, &proto.Error{Code: proto.ErrBadRequest, Message: "names starting with eg- are eg's own sessions"}
+		return model.Workspace{}, &proto.Error{Code: proto.ErrBadRequest, Message: "names starting with eg- are lzr's own sessions"}
 	}
 	dir := expandHome(p.Dir)
 	if dir == "" {
@@ -73,7 +73,7 @@ func (s *Service) NewWorkspace(ctx context.Context, p proto.WorkspaceNewParams) 
 	for _, w := range s.workspaces {
 		if w.Name == p.Name {
 			s.mu.Unlock()
-			return model.Workspace{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("workspace %s exists at %s; `eg workspace start %s` opens it", w.Name, w.Location, w.Name)}
+			return model.Workspace{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("workspace %s exists at %s; `lzr workspace start %s` opens it", w.Name, w.Location, w.Name)}
 		}
 	}
 	s.mu.Unlock()
@@ -94,7 +94,7 @@ func (s *Service) NewWorkspace(ctx context.Context, p proto.WorkspaceNewParams) 
 		return model.Workspace{}, &proto.Error{Code: proto.ErrInternal, Message: err.Error()}
 	}
 	// The recipe skeleton: each repository as a component with no run. A
-	// folder that already has an egdir.json keeps it as it is.
+	// folder that already has an lazersword.json keeps it as it is.
 	if err := writeSkeleton(ctx, p.Name, dir); err != nil {
 		s.log.Printf("workspace %s: %s not written: %v", p.Name, RecipeFile, err)
 	}
@@ -158,8 +158,8 @@ func ensureRepository(ctx context.Context, folder, name string) error {
 	}
 	commit := []string{"git", "-C", repo, "commit", "-q", "--allow-empty", "-m", "Start " + name}
 	if _, err := runner.Run(ctx, commit); err != nil {
-		// No git identity on the host: commit as eg rather than fail.
-		anon := append([]string{"git", "-c", "user.name=eg", "-c", "user.email=eg@localhost"}, commit[1:]...)
+		// No git identity on the host: commit as lzr rather than fail.
+		anon := append([]string{"git", "-c", "user.name=lzr", "-c", "user.email=lzr@localhost"}, commit[1:]...)
 		if _, err := runner.Run(ctx, anon); err != nil {
 			return err
 		}
@@ -194,7 +194,7 @@ func (s *Service) hostWorkspace(ref string) (model.Workspace, *proto.Error) {
 		return model.Workspace{}, perr
 	}
 	if w.Kind != "host" {
-		return model.Workspace{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("%s is a managed workspace; `egdir workspace` starts and stops it", w.Name)}
+		return model.Workspace{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("%s is a managed workspace; `lazersword workspace` starts and stops it", w.Name)}
 	}
 	return *w, nil
 }
@@ -339,7 +339,7 @@ func (s *Service) forgetLocked(ctx context.Context, w *model.Workspace) {
 
 // reconcileLocal reads every session of the host's own tmux. Each one is a
 // workspace of kind "host" whose folder is the session's start directory,
-// eg's own sessions (eg-*) excepted; the configured session keeps the id
+// lzr's own sessions (eg-*) excepted; the configured session keeps the id
 // "main" with [paths] projects as its folder. A remembered workspace whose
 // session is gone is listed as not running, and one whose folder is gone
 // as well is forgotten.

@@ -7,7 +7,7 @@ Terminal, Session, Credential).
 
 ## Why
 
-egdir's knowledge of the person's work surfaces was scattered over a
+lazersword's knowledge of the person's work surfaces was scattered over a
 config file, a database per host, a recipe per folder, and the TUI's
 memory, and nothing synced between hosts. The model is the product; the
 TUI is one window into it. This phase gives the model one home for what
@@ -28,19 +28,19 @@ should exist, and one API for every client.
 
 ### The atlas
 
-- A git repository the person owns, separate from the egdir code
-  repository, cloned at `~/.config/egdir/atlas` on every host.
+- A git repository the person owns, separate from the lazersword code
+  repository, cloned at `~/.config/lazersword/atlas` on every host.
 - One directory per kind, one TOML file per entity:
   `hosts/box.toml`, `repos/api.toml`, `workspaces/api.toml`,
   `profiles/claude.toml`, `credentials/anthropic.toml`.
 - An entity's id is its file name. References are by id
-  (`repos = ["api", "api-sdk-python"]`). eg renames by moving the
+  (`repos = ["api", "api-sdk-python"]`). lzr renames by moving the
   file and rewriting every reference in one commit.
-- Written by hand or by eg's verbs. eg commits each change with a short
+- Written by hand or by lzr's verbs. lzr commits each change with a short
   message, pulls with rebase, and pushes in the background. A host pulls
-  before it reconciles. On a rebase conflict eg stops writing the atlas,
+  before it reconciles. On a rebase conflict lzr stops writing the atlas,
   says so, and leaves it to git; observed state keeps working.
-- `eg.toml` keeps only what is local: which host this machine is, paths,
+- `lzr.toml` keeps only what is local: which host this machine is, paths,
   keys, the atlas remote. Hosts and profiles move to the atlas; the old
   spellings load with a warning, as earlier renames did.
 
@@ -50,7 +50,7 @@ should exist, and one API for every client.
   reconciles its own placements: makes the folder, clones the
   repositories, writes the recipe. Leaving a host out stops its
   placement and keeps the folder.
-- eg creates what the atlas lists and a host lacks. It never deletes to
+- lzr creates what the atlas lists and a host lacks. It never deletes to
   match the atlas. What a host has and the atlas does not (a tmux
   session, a folder) is **unclaimed**: one dim line under the host in the
   TUI, opening to the list, each with a key to adopt it or leave it.
@@ -63,7 +63,7 @@ should exist, and one API for every client.
 - A credential file says a name, its kind (an environment variable, a
   file, a login), the profiles that use it, and the hosts that should
   hold it. Each host keeps the value in its own env file, never in git.
-  `eg doctor` and the TUI report a host missing one it should hold.
+  `lzr doctor` and the TUI report a host missing one it should hold.
 - A session keeps its id across hosts: moving a thread copies its
   transcript to the same place on the destination.
 
@@ -77,7 +77,7 @@ should exist, and one API for every client.
 
 ### Moving a thread
 
-- `eg thread move THREAD HOST`, at a turn boundary: needs the workspace
+- `lzr thread move THREAD HOST`, at a turn boundary: needs the workspace
   placed on HOST and offers to place it; pushes the branch, makes the
   worktrees there, copies the sessions and the repositories' memory,
   starts the agents with their sessions resumed, and closes the thread
@@ -85,21 +85,21 @@ should exist, and one API for every client.
 
 ### Not in this phase
 
-- tmux stays the process host. Whether eg stops using tmux for layout is
+- tmux stays the process host. Whether lzr stops using tmux for layout is
   the control-mode spike, separate from this.
 
 ## Slices
 
-Each slice is a thread on the box in the `egdir` workspace, named
+Each slice is a thread on the box in the `lazersword` workspace, named
 `atlas-<slice>`, with this page as its brief.
 
 ### A. The atlas package
 
 `internal/atlas` (new): the format for every kind, read, validate with
 one error naming the file and key, write, rename with references, and
-git (commit, pull with rebase, push, conflict detection). `eg atlas init
+git (commit, pull with rebase, push, conflict detection). `lzr atlas init
 [REMOTE]` writes the first atlas from what the reachable hosts have
-now; `eg atlas status`; `eg atlas path`. `internal/config`: the local
+now; `lzr atlas status`; `lzr atlas path`. `internal/config`: the local
 keys and the atlas remote; hosts and profiles read from the atlas with
 the old spellings loading. Tests with a temp git remote.
 
@@ -121,7 +121,7 @@ the old methods stay until no client uses them.
 
 The launcher reads profiles from the launching host's atlas (today it
 offers this machine's on a box); credentials declared and checked by
-`eg doctor` and shown in the TUI when missing.
+`lzr doctor` and shown in the TUI when missing.
 
 ### E. The TUI and the words
 
@@ -142,5 +142,5 @@ A first, then B. C, D, and E after B, in parallel. F last.
 ## Rules
 
 The rules of [threads.md](threads.md) hold. Two more: the atlas is never
-written with a secret value, and eg never deletes anything to make a
+written with a secret value, and lzr never deletes anything to make a
 host match the atlas.

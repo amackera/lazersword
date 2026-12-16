@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // reportClock keeps the test's hook reports in order: each is later than
@@ -40,11 +40,11 @@ func TestReviewQueueAndDiffPane(t *testing.T) {
 	defer st.Close()
 	ctx := context.Background()
 	svc.cfg.Defaults.Pager = "cat; sleep 300"
-	if _, err := srv.NewWindow(ctx, "main", "eg", dir, "sleep 300", nil); err != nil {
+	if _, err := srv.NewWindow(ctx, "main", "lzr", dir, "sleep 300", nil); err != nil {
 		t.Fatal(err)
 	}
-	egWin, _ := srv.Display(ctx, "main:eg", "#{window_id}")
-	egPane, _ := srv.Display(ctx, "main:eg", "#{pane_id}")
+	egWin, _ := srv.Display(ctx, "main:lzr", "#{window_id}")
+	egPane, _ := srv.Display(ctx, "main:lzr", "#{pane_id}")
 	_ = srv.SetPaneOption(ctx, egPane, optDesk, "1")
 	client := proto.ClientInfo{TTY: "/dev/pts/none", Overview: egWin, Pane: egPane}
 

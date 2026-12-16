@@ -10,8 +10,8 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // The list is threads as cards, and a window outside any thread as a row
@@ -70,14 +70,14 @@ func TestSidebarByState(t *testing.T) {
 // comes back to the card.
 func TestPanelCursor(t *testing.T) {
 	m := mixedModel()
-	m.panelPane = "%99" // as if eg panel were up beside the stage
+	m.panelPane = "%99" // as if lzr panel were up beside the stage
 	for i, r := range m.rows {
 		if r.thread != nil {
 			m.cursor = i
 		}
 	}
-	m.stats = map[string]statEntry{"box/th1": {at: time.Now(), repos: []proto.RepoStat{{Name: "egdir", Added: 12, Removed: 3}}, ok: true}}
-	m.rows[m.cursor].thread.Components = []string{"egdir"}
+	m.stats = map[string]statEntry{"box/th1": {at: time.Now(), repos: []proto.RepoStat{{Name: "lazersword", Added: 12, Removed: 3}}, ok: true}}
+	m.rows[m.cursor].thread.Components = []string{"lazersword"}
 	text := m.panelText(panelWidth - 1)
 	for _, want := range []string{"fix-login", "repositories", "+12", "agents", "shells"} {
 		if !strings.Contains(text, want) {
@@ -139,7 +139,7 @@ func TestWaitingCard(t *testing.T) {
 	st.Threads[0].Waiting = "run make migrate?"
 	m, _ := testModel(st)
 	m.width, m.height = stateWidth, 30
-	m.stats = map[string]statEntry{"box/th1": {at: time.Now(), repos: []proto.RepoStat{{Name: "egdir", Added: 12, Removed: 3}}, ok: true}}
+	m.stats = map[string]statEntry{"box/th1": {at: time.Now(), repos: []proto.RepoStat{{Name: "lazersword", Added: 12, Removed: 3}}, ok: true}}
 	for i, r := range m.rows {
 		if r.thread != nil {
 			m.cursor = i
@@ -182,13 +182,13 @@ func TestPanelFolds(t *testing.T) {
 	var strips []string
 	m.borderStrip = func(pane, text string) error {
 		if pane != "%1" {
-			t.Fatalf("strip on %s, not eg's window", pane)
+			t.Fatalf("strip on %s, not lzr's window", pane)
 		}
 		strips = append(strips, text)
 		return nil
 	}
 	selectRow(t, m, "thread:box/th1")
-	m.stats = map[string]statEntry{"box/th1": {at: time.Now(), repos: []proto.RepoStat{{Name: "egdir", Added: 1534, Removed: 134}}, ok: true}}
+	m.stats = map[string]statEntry{"box/th1": {at: time.Now(), repos: []proto.RepoStat{{Name: "lazersword", Added: 1534, Removed: 134}}, ok: true}}
 	run(m, m.ensureSides())
 	if len(opened) != 0 || m.panelPane != "" || len(strips) == 0 {
 		t.Fatalf("folded panel is not on the border: opened %v strips %q", opened, strips)
@@ -232,11 +232,11 @@ func TestPanelPullRequests(t *testing.T) {
 			m.cursor = i
 		}
 	}
-	m.rows[m.cursor].thread.Components = []string{"egdir"}
+	m.rows[m.cursor].thread.Components = []string{"lazersword"}
 	n := m.panelCount()
-	m.prs = map[string]prEntry{"box/th1": {at: time.Now(), prs: []proto.PRStatus{{Repo: "egdir", Number: 16, State: "open", Review: "approved", Passed: 4, Failed: 1}}}}
+	m.prs = map[string]prEntry{"box/th1": {at: time.Now(), prs: []proto.PRStatus{{Repo: "lazersword", Number: 16, State: "open", Review: "approved", Passed: 4, Failed: 1}}}}
 	text := ansi.Strip(m.panelText(panelWidth - 1))
-	for _, want := range []string{"pull requests", "egdir #16", "open", "✓4 ✗1", "approved", "↗"} {
+	for _, want := range []string{"pull requests", "lazersword #16", "open", "✓4 ✗1", "approved", "↗"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("panel has no %q:\n%s", want, text)
 		}
@@ -260,7 +260,7 @@ func TestPanelPullRequests(t *testing.T) {
 func TestStopKeepsDiffWhileReread(t *testing.T) {
 	m := mixedModel()
 	e := m.envs[0]
-	m.stats = map[string]statEntry{"box/th1": {at: time.Now(), repos: []proto.RepoStat{{Name: "egdir", Added: 12, Removed: 3}}, ok: true}}
+	m.stats = map[string]statEntry{"box/th1": {at: time.Now(), repos: []proto.RepoStat{{Name: "lazersword", Added: 12, Removed: 3}}, ok: true}}
 	var ag proto.AgentView
 	for _, a := range e.state.Agents {
 		if a.ThreadID == "th1" {

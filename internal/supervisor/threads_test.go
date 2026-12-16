@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/egdir/internal/config"
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/store"
-	"github.com/nornscode/egdir/internal/tmux"
+	"github.com/nornscode/lazersword/internal/config"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/store"
+	"github.com/nornscode/lazersword/internal/tmux"
 )
 
 // Thread tests run against the private tmux server and a real git repository
@@ -282,7 +282,7 @@ func TestThreadNewRefusals(t *testing.T) {
 	}
 }
 
-// A directory under the threads root is a thread whether or not eg made it,
+// A directory under the threads root is a thread whether or not lzr made it,
 // and a row whose directory is gone is closed: a restart reads both from disk.
 func TestThreadsReconcileWithDirectories(t *testing.T) {
 	srv, svc, st, dir := threadFixture(t)
@@ -300,7 +300,7 @@ func TestThreadsReconcileWithDirectories(t *testing.T) {
 	if _, err := srv.NewWindow(ctx, "main", "by-hand", byHand, "sleep 300", nil); err != nil {
 		t.Fatal(err)
 	}
-	// By hand: the other thread's directory removed behind eg's back.
+	// By hand: the other thread's directory removed behind lzr's back.
 	gitIn(t, proj, "worktree", "remove", "--force", filepath.Join(gone.Dir, "demo"))
 	if err := os.Remove(gone.Dir); err != nil {
 		t.Fatal(err)
@@ -308,7 +308,7 @@ func TestThreadsReconcileWithDirectories(t *testing.T) {
 	time.Sleep(200 * time.Millisecond)
 
 	st.Close()
-	st2, err := store.Open(filepath.Join(dir, "eg.db"))
+	st2, err := store.Open(filepath.Join(dir, "lzr.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -351,7 +351,7 @@ func TestThreadsReconcileWithDirectories(t *testing.T) {
 	}
 }
 
-// A hook in a pane pulled onto a desk names eg's session as its workspace;
+// A hook in a pane pulled onto a desk names lzr's session as its workspace;
 // the thread id it also sends decides, so the report reaches the agent and
 // no stray record is made in the desk's session.
 func TestReportFollowsTheThreadOverTheSession(t *testing.T) {
@@ -362,7 +362,7 @@ func TestReportFollowsTheThreadOverTheSession(t *testing.T) {
 	if perr != nil {
 		t.Fatal(perr)
 	}
-	if _, err := srv.NewSession(ctx, "desk", "eg", dir, "sleep 300"); err != nil {
+	if _, err := srv.NewSession(ctx, "desk", "lzr", dir, "sleep 300"); err != nil {
 		t.Fatal(err)
 	}
 	svc.Reconcile(ctx)

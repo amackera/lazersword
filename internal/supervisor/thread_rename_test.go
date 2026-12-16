@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // A rename changes the thread's name and its windows' prefix; the branch

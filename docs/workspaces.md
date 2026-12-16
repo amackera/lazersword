@@ -5,8 +5,8 @@ and `workspace export` are implemented (see README). The [remote
 runtime](remote-prototype.md) implements create, inspect, attach, start,
 stop, destroy, logs, export, inbox, and SSH tunnels for recipe-described
 multi-component workspaces on a Linux host with Docker, and an installed
-box drives windows inside a workspace with `egdir tail`, `egdir send`, and
-`egdir status`, which shows each agent window's state from its hooks. Service secrets, hook events from inside a workspace,
+box drives windows inside a workspace with `lazersword tail`, `lazersword send`, and
+`lazersword status`, which shows each agent window's state from its hooks. Service secrets, hook events from inside a workspace,
 browser isolation, stable ingress remain planned.
 
 ## Direction
@@ -20,7 +20,7 @@ reach its services, and retrieve its changes. A graphical companion is
 optional. Parallel agents follow from independent workspaces; they do not
 dictate the interface.
 
-Start in the existing Egdir repository. Keep tmux as the terminal backend.
+Start in the existing Lazersword repository. Keep tmux as the terminal backend.
 Do not build a terminal renderer or require an agent loop of our own to run
 ordinary Claude, Codex, shells, or editors.
 
@@ -46,7 +46,7 @@ Workspace identity survives container replacement.
 
 ## First milestone
 
-From a dirty local checkout, create a workspace on an existing Egdir Linux
+From a dirty local checkout, create a workspace on an existing Lazersword Linux
 host, launch an agent, attach to it, access its app, detach, and return to
 review and export changes. Run two copies without internal port changes
 or shared writable databases.
@@ -57,19 +57,19 @@ profile. tmux runs inside its execution environment. Detaching the client
 leaves the runtime and terminal sessions alive. Restarting the runtime
 preserves files but does not promise to preserve live processes.
 
-The CLI today is `bin/egdir-remote` (see the remote runtime page):
+The CLI today is `bin/lazersword-remote` (see the remote runtime page):
 
 ```text
-egdir-remote create NAME [--recipe R | --recipe-file F] [--from COMP=PATH ...]
-egdir-remote list [--json] | inspect NAME | logs NAME [COMP|db]
-egdir-remote attach NAME | start NAME | stop NAME | destroy NAME [--yes]
-egdir-remote tunnel NAME [--component COMP] [--local-port P]
-egdir-remote export NAME [--component COMP] --to PATH | upload NAME FILE...
-egdir-remote claude NAME [--import-auth] | windows NAME | tail NAME WINDOW | send NAME WINDOW TEXT...
+lazersword-remote create NAME [--recipe R | --recipe-file F] [--from COMP=PATH ...]
+lazersword-remote list [--json] | inspect NAME | logs NAME [COMP|db]
+lazersword-remote attach NAME | start NAME | stop NAME | destroy NAME [--yes]
+lazersword-remote tunnel NAME [--component COMP] [--local-port P]
+lazersword-remote export NAME [--component COMP] --to PATH | upload NAME FILE...
+lazersword-remote claude NAME [--import-auth] | windows NAME | tail NAME WINDOW | send NAME WINDOW TEXT...
 ```
 
-On an installed box the same runtime is `egdir workspace ...`, and `egdir
-tail`, `egdir send`, and `egdir status` accept `workspace:window` targets.
+On an installed box the same runtime is `lazersword workspace ...`, and `lazersword
+tail`, `lazersword send`, and `lazersword status` accept `workspace:window` targets.
 
 ## Agents inside workspaces
 
@@ -79,23 +79,23 @@ The runtime adds no second control protocol. Where this stands:
 
 1. Done. `claude NAME` copies the box's Claude Code binary into the
    workspace and opens a `claude` window in `/workspace`; `windows`,
-   `tail`, and `send` read and drive any window; `egdir status` on the box
+   `tail`, and `send` read and drive any window; `lazersword status` on the box
    lists `workspace:window` rows beside the ones in `main`, so
-   one `egdir status` shows everything at once.
-2. Next: install egdir proper on the workspace host (`box/install.sh` from
-   a `~/.egdir` checkout) so `egdir` is there. An agent on the box then
+   one `lazersword status` shows everything at once.
+2. Next: install lazersword proper on the workspace host (`box/install.sh` from
+   a `~/.lazersword` checkout) so `lazersword` is there. An agent on the box then
    creates a workspace, starts an agent, and talks to it with the
    commands above. The runtime's install path becomes
-   `~/.egdir/box/runtime.py` and `bin/egdir-remote` stays the laptop view.
-3. Done: window state. `egdir-notify` records working, waiting, idle, or
-   done from Claude Code's hooks; `egdir status`, `windows`, and the
+   `~/.lazersword/box/runtime.py` and `bin/lazersword-remote` stays the laptop view.
+3. Done: window state. `lazersword-notify` records working, waiting, idle, or
+   done from Claude Code's hooks; `lazersword status`, `windows`, and the
    picker show it, and `claude NAME` installs the same hook inside the
    workspace (its image needs python3).
-4. Later: per-component secrets injected from `~/.config/egdir/env` into
+4. Later: per-component secrets injected from `~/.config/lazersword/env` into
    the component env files; the
    picker's `c` key using `send` to deliver a task without attaching.
 
-Preserve existing commands and the `main` tmux session. Bare `egdir` keeps
+Preserve existing commands and the `main` tmux session. Bare `lazersword` keeps
 its attachment behavior. The laptop shell function currently sends all
 arguments to tmux; it needs explicit routing for management subcommands.
 
@@ -125,7 +125,7 @@ arguments to tmux; it needs explicit routing for management subcommands.
 
 ## Existing projects
 
-Egdir owns workspace lifecycle and the terminal-facing interface. Keep
+Lazersword owns workspace lifecycle and the terminal-facing interface. Keep
 runtime operations behind an adapter so another provisioner can replace
 Docker. Ordinary terminal agents remain usable independently.
 
@@ -171,7 +171,7 @@ outside initial scope.
 ## Acceptance
 
 1. Capture a dirty checkout without changing its files or index.
-2. Create two workspaces from it on Egdir.
+2. Create two workspaces from it on Lazersword.
 3. Run an agent, app, and database in each using normal internal ports.
 4. Attach, detach, and reconnect to the actual sessions without launching
    replacement agents. Closing the laptop client leaves work running.

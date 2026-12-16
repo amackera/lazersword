@@ -6,20 +6,20 @@ A recipe describes the stack inside it: several components (repositories),
 each with its own directory under `/workspace`, setup and run commands,
 port, and environment, sharing the container, the tmux session `work`, and
 the database server. The runtime installs separately from the existing
-Egdir tmux setup and never restarts the host's tmux server.
+Lazersword tmux setup and never restarts the host's tmux server.
 
 ## Install and run
 
 From this repository, with a Linux host that has Docker and Python 3.9+:
 
 ```bash
-export EGDIR_HOST=user@host
-bin/egdir-remote install --build smoke        # copies the runtime, builds the image
-bin/egdir-remote recipes
-bin/egdir-remote create demo --recipe smoke-pair
-bin/egdir-remote list
-bin/egdir-remote tunnel demo --local-port 18400   # web -> 18400, api -> 18401
-bin/egdir-remote attach demo
+export LAZERSWORD_HOST=user@host
+bin/lazersword-remote install --build smoke        # copies the runtime, builds the image
+bin/lazersword-remote recipes
+bin/lazersword-remote create demo --recipe smoke-pair
+bin/lazersword-remote list
+bin/lazersword-remote tunnel demo --local-port 18400   # web -> 18400, api -> 18401
+bin/lazersword-remote attach demo
 ```
 
 `attach` opens the workspace's real tmux session: a `shell` window plus
@@ -33,26 +33,26 @@ Component ports bind only to the host's loopback and reach the laptop over
 at `--local-port`. Databases are never published.
 
 ```bash
-bin/egdir-remote inspect demo            # JSON: components, box_address (loopback on the box), readiness, windows
-bin/egdir-remote logs demo web --tail 50 # what a component's tmux window shows
-bin/egdir-remote logs demo db            # the Postgres container log
-bin/egdir-remote stop demo               # containers stop; files and data stay
-bin/egdir-remote start demo              # recreates services and tmux windows
-bin/egdir-remote destroy demo            # lists what is lost, asks you to type the name
+bin/lazersword-remote inspect demo            # JSON: components, box_address (loopback on the box), readiness, windows
+bin/lazersword-remote logs demo web --tail 50 # what a component's tmux window shows
+bin/lazersword-remote logs demo db            # the Postgres container log
+bin/lazersword-remote stop demo               # containers stop; files and data stay
+bin/lazersword-remote start demo              # recreates services and tmux windows
+bin/lazersword-remote destroy demo            # lists what is lost, asks you to type the name
 ```
 
-`destroy` removes only resources labelled `dev.egdir.workspace=<id>` for
+`destroy` removes only resources labelled `dev.lazersword.workspace=<id>` for
 that workspace and refuses if anything is labelled otherwise. A failed
 create leaves its record in state `failed` for inspection; `destroy` cleans
 it up. `--yes` skips the prompt for scripts.
 
 ## Picker
 
-`bin/egdir-ui` is a keyboard picker over the same commands, made for a tmux
+`bin/lazersword-ui` is a keyboard picker over the same commands, made for a tmux
 popup. In `~/.tmux.conf`:
 
 ```
-bind e display-popup -E -w 90% -h 85% -e EGDIR_HOST=user@host "/path/to/egdir/bin/egdir-ui"
+bind e display-popup -E -w 90% -h 85% -e LAZERSWORD_HOST=user@host "/path/to/lazersword/bin/lazersword-ui"
 ```
 
 `j`/`k` move, Enter attaches (a new window of your session runs the real
@@ -63,7 +63,7 @@ Claude window, `w` reads a window inside the workspace, `m` types a line
 into one (give Claude a task, or answer its prompt, without attaching),
 `q` quits. `p` (or `:`) opens the command palette: type a few letters of
 any action on any workspace or window, such as `mes api cla` for
-"message api-dev:claude", and Enter runs it. `egdir-ui --palette` starts
+"message api-dev:claude", and Enter runs it. `lazersword-ui --palette` starts
 there, which suits a second tmux binding such as `prefix C-p`. Normal keys pass through to whatever you attach
 to; the picker only exists while the popup is open.
 
@@ -76,7 +76,7 @@ Recipes are JSON files in `runtime/recipes/`, installed with the runtime.
 {
   "version": 1,
   "name": "api",
-  "image": "egdir-workspace:api",
+  "image": "lazersword-workspace:api",
   "dockerfile": "Dockerfile.api",
   "databases": ["api", "api_test"],
   "components": {
@@ -95,12 +95,12 @@ Recipes are JSON files in `runtime/recipes/`, installed with the runtime.
 
 - `image` and optional `dockerfile` (under `runtime/`) are shared by the
   whole workspace: a stack with Elixir and Python components needs an
-  image with both. `egdir-remote install --build NAME` builds it.
+  image with both. `lazersword-remote install --build NAME` builds it.
 - `databases` are created on the workspace's own Postgres. Each one is
   offered to components as `${DB_URL_<name>}`; `DB_HOST`, `DB_PORT`,
   `DB_USER`, and `DB_PASSWORD` exist too. Write `$$` for a literal `$`.
 - Each component gets `/workspace/<path>` (default: its name), a tmux
-  window named after it, and an env file at `~/.egdir/env/<name>` in the
+  window named after it, and an env file at `~/.lazersword/env/<name>` in the
   workspace home that its `setup` and `run` commands source. `PORT` is set
   when `port` is declared. One component may use `"path": "."` only when
   it is alone.
@@ -119,18 +119,18 @@ database, port, and window.
 `create --from` captures the local checkout with `box/workspace.py`
 (tracked files including uncommitted edits; `--include NAME=FILE` adds an
 untracked file), uploads the snapshot, and copies it into the workspace
-with its history and `.git/egdir.json`. The laptop checkout is never
+with its history and `.git/lazersword.json`. The laptop checkout is never
 modified.
 
 ```bash
-bin/egdir-remote create api-dev --recipe api --from api=~/projects/api
-bin/egdir-remote export api-dev --to /tmp/api-result          # one component: no --component needed
-bin/egdir-remote export demo --component web --to /tmp/web-result --include notes.txt
-bin/egdir-remote upload demo ./design.md ./fixture.sql             # lands in ~/inbox inside the workspace
+bin/lazersword-remote create api-dev --recipe api --from api=~/projects/api
+bin/lazersword-remote export api-dev --to /tmp/api-result          # one component: no --component needed
+bin/lazersword-remote export demo --component web --to /tmp/web-result --include notes.txt
+bin/lazersword-remote upload demo ./design.md ./fixture.sql             # lands in ~/inbox inside the workspace
 ```
 
 `export` copies the component out of the container and writes a new Git
-checkout whose `.git/egdir-changes.patch` holds only the changes made since
+checkout whose `.git/lazersword-changes.patch` holds only the changes made since
 capture, separate from the edits you started with. Components seeded from
 the runtime's samples cannot be exported, since they have no captured
 baseline.
@@ -138,8 +138,8 @@ baseline.
 ## Agents
 
 ```bash
-bin/egdir-remote claude demo                 # copies the host's claude binary, opens a claude window
-bin/egdir-remote claude demo --import-auth   # also copies the host's Claude credential file
+bin/lazersword-remote claude demo                 # copies the host's claude binary, opens a claude window
+bin/lazersword-remote claude demo --import-auth   # also copies the host's Claude credential file
 ```
 
 By default no credentials are copied; log in with `/login` in the window.
@@ -147,33 +147,33 @@ By default no credentials are copied; log in with `/login` in the window.
 is not synchronised, so separate logins are preferable for long-lived use.
 No permissions are bypassed inside the workspace.
 
-`claude NAME` also installs egdir's hook, so the window reports a state:
+`claude NAME` also installs lazersword's hook, so the window reports a state:
 `working`, `waiting` (it asked something), `idle`, `done`; `shell` means no
 agent runs there. The picker shows it on the row, in yellow when an agent
 is waiting. The image needs python3 for the hook; rebuild an image that lacks it. Every window inside a workspace can be read and typed into without
-attaching, the same way `egdir tail` and `egdir send` drive session `main`
+attaching, the same way `lazersword tail` and `lazersword send` drive session `main`
 on an installed box:
 
 ```bash
-bin/egdir-remote windows api-dev                      # JSON: name, state, path, last activity, bell
-bin/egdir-remote tail api-dev claude 60               # what the claude window shows
-bin/egdir-remote send api-dev claude fix the failing setup test
-bin/egdir-remote send api-dev claude y                # answer a prompt
+bin/lazersword-remote windows api-dev                      # JSON: name, state, path, last activity, bell
+bin/lazersword-remote tail api-dev claude 60               # what the claude window shows
+bin/lazersword-remote send api-dev claude fix the failing setup test
+bin/lazersword-remote send api-dev claude y                # answer a prompt
 ```
 
-On the box itself the target is `workspace:window`: `egdir tail
-api-dev:claude`, `egdir send api-dev:claude y`, and `egdir status`
-lists those windows after the ones in `main`. `egdir workspace <command>`
+On the box itself the target is `workspace:window`: `lazersword tail
+api-dev:claude`, `lazersword send api-dev:claude y`, and `lazersword status`
+lists those windows after the ones in `main`. `lazersword workspace <command>`
 is the runtime CLI (list, create, start, stop, claude, destroy, ...). See the workspace plan.
 
 ## On the host
 
-Records live in `~/.local/state/egdir/workspaces/<name>.json`, the
+Records live in `~/.local/state/lazersword/workspaces/<name>.json`, the
 database password in `<name>.secret` (mode 600; compose files hold only
 `${VAR:?}` references and are interpolated from the runtime's process
-environment), and the installation under `~/.local/share/egdir-prototype`.
+environment), and the installation under `~/.local/share/lazersword-prototype`.
 Uploads pass through `incoming/` and exports through `outgoing/` there and
-are removed when done. `python3 ~/.local/share/egdir-prototype/box/runtime.py`
+are removed when done. `python3 ~/.local/share/lazersword-prototype/box/runtime.py`
 is the same CLI without the SSH wrapper.
 
 Workspaces created before recipes (`demo-a`, `demo-b`, `api-dev` on the

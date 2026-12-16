@@ -19,8 +19,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // pgMaxIdent is Postgres's NAMEDATALEN-1: longer names are cut, silently.
@@ -57,11 +57,11 @@ func (s *Service) ThreadServe(ctx context.Context, p proto.ThreadServeParams) (m
 	case !t.Open():
 		return model.Workspace{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is closed", t.Name)}
 	case t.Planned:
-		return model.Workspace{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is planned; eg thread start %s first", t.Name, t.Name)}
+		return model.Workspace{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is planned; lzr thread start %s first", t.Name, t.Name)}
 	case w.Kind != "host":
-		return model.Workspace{}, &proto.Error{Code: proto.ErrBadRequest, Message: fmt.Sprintf("%s is a managed workspace; its services are the runtime's (egdir-remote)", w.Name)}
+		return model.Workspace{}, &proto.Error{Code: proto.ErrBadRequest, Message: fmt.Sprintf("%s is a managed workspace; its services are the runtime's (lazersword-remote)", w.Name)}
 	case w.ID == "main":
-		return model.Workspace{}, &proto.Error{Code: proto.ErrBadRequest, Message: "main has no recipe; services run in workspaces made with eg workspace new"}
+		return model.Workspace{}, &proto.Error{Code: proto.ErrBadRequest, Message: "main has no recipe; services run in workspaces made with lzr workspace new"}
 	}
 	r, err := ReadRecipe(w.Location)
 	if err != nil {
@@ -134,7 +134,7 @@ func (s *Service) ThreadServe(ctx context.Context, p proto.ThreadServeParams) (m
 		if err != nil {
 			return fail(&proto.Error{Code: proto.ErrBadRequest, Message: err.Error()})
 		}
-		env["EGDIR_THREAD"] = t.ID
+		env["LAZERSWORD_THREAD"] = t.ID
 		row := model.Service{Component: c.Name, ThreadID: t.ID, Port: port, StartedAt: s.now()}
 		if err := s.store.PutService(ctx, w.ID, row); err != nil {
 			return fail(&proto.Error{Code: proto.ErrInternal, Message: err.Error()})
@@ -248,7 +248,7 @@ func (s *Service) cloneForThread(ctx context.Context, w model.Workspace, t model
 				err = pg.template(ctx, base)
 			}
 			if err != nil {
-				return &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("%s has no %s_template (%v); eg workspace up %s makes it after setup", w.Name, db, err, w.Name)}
+				return &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("%s has no %s_template (%v); lzr workspace up %s makes it after setup", w.Name, db, err, w.Name)}
 			}
 		}
 		if _, err := pg.psql(ctx, "CREATE DATABASE "+quoteIdent(clone)+" TEMPLATE "+quoteIdent(base+"_template")); err != nil {
@@ -408,7 +408,7 @@ func (s *Service) SnapshotWorkspace(ctx context.Context, p proto.WorkspaceSnapsh
 	}
 	for _, db := range r.Databases {
 		if ok, err := pg.exists(ctx, pg.name(db)); err != nil || !ok {
-			return model.Workspace{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("%s has no database %s yet; eg workspace up %s makes it", w.Name, db, w.Name)}
+			return model.Workspace{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("%s has no database %s yet; lzr workspace up %s makes it", w.Name, db, w.Name)}
 		}
 	}
 

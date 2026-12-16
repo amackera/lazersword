@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // Servers and tunnels: what else is running in a workspace besides agents.
@@ -168,8 +168,8 @@ func parseDockerPorts(out string) map[int]int {
 }
 
 // tunnelProcesses finds processes that look like tunnels, from a `ps`
-// listing: ssh with -L/-R/-D, ngrok, cloudflared, egdir-remote tunnel.
-var tunnelRE = regexp.MustCompile(`(^|/| )(ssh .*\s-[LRD]\s?\S+|ngrok\b.*|cloudflared\b.*|egdir-remote tunnel.*|autossh .*|bore .*|tailscale serve.*)`)
+// listing: ssh with -L/-R/-D, ngrok, cloudflared, lazersword-remote tunnel.
+var tunnelRE = regexp.MustCompile(`(^|/| )(ssh .*\s-[LRD]\s?\S+|ngrok\b.*|cloudflared\b.*|lazersword-remote tunnel.*|autossh .*|bore .*|tailscale serve.*)`)
 
 func tunnelProcesses(ctx context.Context) []proto.Tunnel {
 	out, err := exec.CommandContext(ctx, "ps", "-eo", "pid=,args=").Output()

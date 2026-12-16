@@ -1,54 +1,54 @@
-// eg is egdir's agent harness: a supervisor, a CLI, and a TUI over tmux.
+// lzr is lazersword's agent harness: a supervisor, a CLI, and a TUI over tmux.
 //
-//	eg                      open the TUI
-//	eg daemon               run the supervisor in the foreground
-//	eg ls [-a] [--json]     workspaces, threads, and windows with state (-a: every host)
-//	eg show AGENT           one agent in detail, with its recent events
-//	eg log AGENT [N]        the last N entries of the agent's conversation
-//	eg attention            threads and agents that need a person
-//	eg focus AGENT          hand this terminal (or this tmux client) to the agent
-//	eg back [TTY]           return a tmux client to its overview (bound to prefix+g)
-//	eg launch NAME [-p PROFILE] [-m MODEL] [-w WORKSPACE] [-d DIR] [-- extra args]
-//	eg resume NAME          launch NAME again, continuing its last session
-//	eg workspace new NAME [--dir DIR] [URL|PATH...]
-//	                        a folder of repositories with a tmux session of its name (eg new is the same)
-//	eg workspace adopt NAME REPO...
+//	lzr                      open the TUI
+//	lzr daemon               run the supervisor in the foreground
+//	lzr ls [-a] [--json]     workspaces, threads, and windows with state (-a: every host)
+//	lzr show AGENT           one agent in detail, with its recent events
+//	lzr log AGENT [N]        the last N entries of the agent's conversation
+//	lzr attention            threads and agents that need a person
+//	lzr focus AGENT          hand this terminal (or this tmux client) to the agent
+//	lzr back [TTY]           return a tmux client to its overview (bound to prefix+g)
+//	lzr launch NAME [-p PROFILE] [-m MODEL] [-w WORKSPACE] [-d DIR] [-- extra args]
+//	lzr resume NAME          launch NAME again, continuing its last session
+//	lzr workspace new NAME [--dir DIR] [URL|PATH...]
+//	                        a folder of repositories with a tmux session of its name (lzr new is the same)
+//	lzr workspace adopt NAME REPO...
 //	                        the same, from checkouts on the host: a name under its [paths] projects, or a path
-//	eg workspace ls         every workspace: name, running or stopped, folder
-//	eg workspace start|stop|rm NAME
-//	eg interrupt AGENT      send the profile's interrupt key to the agent's pane
-//	eg send AGENT TEXT...   type a line into the agent
-//	eg peek AGENT [LINES]   the agent's screen
-//	eg ack AGENT            clear the agent's attention
-//	eg forget AGENT         drop the record of an agent whose window is gone
-//	eg kill AGENT           close the agent's window
-//	eg rename AGENT NAME    rename the agent's window
-//	eg move AGENT DELTA     move the window DELTA places along its session (-1 up, 1 down)
-//	eg reset AGENT          discard its recorded state (shows unknown until it reports)
-//	eg event WINDOW EVENT [--state S] [--message M] [--workspace W]
-//	                        report a lifecycle event (what egdir-notify does)
-//	eg config               print the effective configuration
-//	eg hooks                install the Claude Code hook and the rude extension here (what egdir apply does on a box)
-//	eg stop                 stop the on-demand supervisor on this machine
-//	eg thread new NAME [-w WORKSPACE] [-r REPO]... [-c COMPONENT]... [-m MESSAGE] [--profile P] [--later]
-//	eg thread start THREAD  open a planned thread with its prompt
-//	eg thread resume THREAD start its workspace if stopped and resume its agent's conversation
-//	eg thread ls [-a]       open threads with their rolled-up state
-//	eg thread show THREAD   one thread in detail, with its windows
-//	eg thread log THREAD [N]
-//	eg thread settle THREAD its work is done: its windows and services stop, its worktrees stay
-//	eg thread archive THREAD put it away: its worktrees go too; the branch stays
-//	eg thread rename THREAD NAME  a new name and window prefix; branch and worktrees stay
-//	eg thread pr THREAD     push its branch and open a draft pull request per repository it changed
-//	eg thread serve THREAD [COMPONENT...]
+//	lzr workspace ls         every workspace: name, running or stopped, folder
+//	lzr workspace start|stop|rm NAME
+//	lzr interrupt AGENT      send the profile's interrupt key to the agent's pane
+//	lzr send AGENT TEXT...   type a line into the agent
+//	lzr peek AGENT [LINES]   the agent's screen
+//	lzr ack AGENT            clear the agent's attention
+//	lzr forget AGENT         drop the record of an agent whose window is gone
+//	lzr kill AGENT           close the agent's window
+//	lzr rename AGENT NAME    rename the agent's window
+//	lzr move AGENT DELTA     move the window DELTA places along its session (-1 up, 1 down)
+//	lzr reset AGENT          discard its recorded state (shows unknown until it reports)
+//	lzr event WINDOW EVENT [--state S] [--message M] [--workspace W]
+//	                        report a lifecycle event (what lazersword-notify does)
+//	lzr config               print the effective configuration
+//	lzr hooks                install the Claude Code hook and the rude extension here (what lazersword apply does on a box)
+//	lzr stop                 stop the on-demand supervisor on this machine
+//	lzr thread new NAME [-w WORKSPACE] [-r REPO]... [-c COMPONENT]... [-m MESSAGE] [--profile P] [--later]
+//	lzr thread start THREAD  open a planned thread with its prompt
+//	lzr thread resume THREAD start its workspace if stopped and resume its agent's conversation
+//	lzr thread ls [-a]       open threads with their rolled-up state
+//	lzr thread show THREAD   one thread in detail, with its windows
+//	lzr thread log THREAD [N]
+//	lzr thread settle THREAD its work is done: its windows and services stop, its worktrees stay
+//	lzr thread archive THREAD put it away: its worktrees go too; the branch stays
+//	lzr thread rename THREAD NAME  a new name and window prefix; branch and worktrees stay
+//	lzr thread pr THREAD     push its branch and open a draft pull request per repository it changed
+//	lzr thread serve THREAD [COMPONENT...]
 //	                        run the thread's own copy of services, on its own port and cloned databases
-//	eg tunnel WORKSPACE/COMPONENT | THREAD
+//	lzr tunnel WORKSPACE/COMPONENT | THREAD
 //	                        carry a service's port on its host to this machine with ssh -L
-//	eg thread diff THREAD [--full]
-//	eg thread files THREAD [-l]
-//	eg thread comment THREAD [FILE:LINE] TEXT...
-//	eg thread hold THREAD [NOTE...]
-//	eg desk diff THREAD     the thread's diff in a pane on the desk
+//	lzr thread diff THREAD [--full]
+//	lzr thread files THREAD [-l]
+//	lzr thread comment THREAD [FILE:LINE] TEXT...
+//	lzr thread hold THREAD [NOTE...]
+//	lzr desk diff THREAD     the thread's diff in a pane on the desk
 package main
 
 import (
@@ -71,22 +71,22 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/nornscode/egdir/internal/client"
-	"github.com/nornscode/egdir/internal/config"
-	"github.com/nornscode/egdir/internal/hook"
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/remote"
-	"github.com/nornscode/egdir/internal/store"
-	"github.com/nornscode/egdir/internal/supervisor"
-	"github.com/nornscode/egdir/internal/tmux"
-	"github.com/nornscode/egdir/internal/transcript"
-	"github.com/nornscode/egdir/internal/tui"
+	"github.com/nornscode/lazersword/internal/client"
+	"github.com/nornscode/lazersword/internal/config"
+	"github.com/nornscode/lazersword/internal/hook"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/remote"
+	"github.com/nornscode/lazersword/internal/store"
+	"github.com/nornscode/lazersword/internal/supervisor"
+	"github.com/nornscode/lazersword/internal/tmux"
+	"github.com/nornscode/lazersword/internal/transcript"
+	"github.com/nornscode/lazersword/internal/tui"
 )
 
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "stage" {
-		// The placeholder beside eg on the desk: before the config, so nothing it might say reaches the screen.
+		// The placeholder beside lzr on the desk: before the config, so nothing it might say reaches the screen.
 		if err := runStage(os.Args[2:]); err != nil {
 			os.Exit(1)
 		}
@@ -97,18 +97,22 @@ func main() {
 		return
 	}
 	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, "eg:", err)
+		fmt.Fprintln(os.Stderr, "lzr:", err)
 		os.Exit(1)
 	}
 }
 
 func run(args []string) error {
+	legacyName()
+	for _, note := range migrateFromEgdir() {
+		fmt.Fprintln(os.Stderr, "lzr:", note)
+	}
 	cfg, err := config.Load()
 	if err != nil {
 		return err
 	}
 	for _, w := range cfg.Warnings {
-		fmt.Fprintln(os.Stderr, "eg:", w)
+		fmt.Fprintln(os.Stderr, "lzr:", w)
 	}
 	cmd := ""
 	if len(args) > 0 {
@@ -137,9 +141,9 @@ func run(args []string) error {
 			return err
 		}
 		if len(changed) == 0 {
-			fmt.Println("hooks already installed; Claude Code, Codex, and rude sessions on this machine report their state to eg")
+			fmt.Println("hooks already installed; Claude Code, Codex, and rude sessions on this machine report their state to lzr")
 		} else {
-			fmt.Println("installed: " + strings.Join(changed, ", ") + "\nnew Claude Code, Codex, and rude sessions on this machine now report their state to eg")
+			fmt.Println("installed: " + strings.Join(changed, ", ") + "\nnew Claude Code, Codex, and rude sessions on this machine now report their state to lzr")
 		}
 		fmt.Println(claudeChecked(context.Background()))
 		return nil
@@ -147,19 +151,19 @@ func run(args []string) error {
 		fmt.Print(usage)
 		return nil
 	case "pager":
-		// What the TUI's help popup runs: eg pager [--rm] FILE.
+		// What the TUI's help popup runs: lzr pager [--rm] FILE.
 		rm := len(args) > 0 && args[0] == "--rm"
 		if rm {
 			args = args[1:]
 		}
 		if len(args) != 1 {
-			return fmt.Errorf("usage: eg pager [--rm] FILE")
+			return fmt.Errorf("usage: lzr pager [--rm] FILE")
 		}
 		return tui.Pager(args[0], rm)
 	case "popup":
-		// What the TUI's palette and long-line popups run: eg popup DIR.
+		// What the TUI's palette and long-line popups run: lzr popup DIR.
 		if len(args) != 1 {
-			return fmt.Errorf("usage: eg popup DIR")
+			return fmt.Errorf("usage: lzr popup DIR")
 		}
 		return tui.RunPopup(args[0])
 	case "stop":
@@ -223,23 +227,23 @@ func run(args []string) error {
 		return simple(ctx, c, "window.kill", args, "kill AGENT")
 	case "rename":
 		if len(args) != 2 {
-			return fmt.Errorf("usage: eg rename AGENT NAME")
+			return fmt.Errorf("usage: lzr rename AGENT NAME")
 		}
 		return c.Call(ctx, "window.rename", proto.RenameParams{AgentRef: proto.AgentRef{Agent: args[0]}, Name: args[1]}, nil)
 	case "move":
 		if len(args) != 2 {
-			return fmt.Errorf("usage: eg move AGENT DELTA   (-1 moves it up one place, 2 down two)")
+			return fmt.Errorf("usage: lzr move AGENT DELTA   (-1 moves it up one place, 2 down two)")
 		}
 		d, err := strconv.Atoi(args[1])
 		if err != nil {
-			return fmt.Errorf("usage: eg move AGENT DELTA")
+			return fmt.Errorf("usage: lzr move AGENT DELTA")
 		}
 		return c.Call(ctx, "window.move", proto.MoveParams{AgentRef: proto.AgentRef{Agent: args[0]}, Delta: d}, nil)
 	case "reset":
 		return simple(ctx, c, "agent.reset", args, "reset AGENT")
 	case "send":
 		if len(args) < 2 {
-			return fmt.Errorf("usage: eg send AGENT TEXT...")
+			return fmt.Errorf("usage: lzr send AGENT TEXT...")
 		}
 		return c.Call(ctx, "agent.send", proto.SendParams{AgentRef: proto.AgentRef{Agent: args[0]}, Text: strings.Join(args[1:], " ")}, nil)
 	case "peek":
@@ -251,7 +255,7 @@ func run(args []string) error {
 	case "reconcile":
 		return c.Call(ctx, "reconcile", nil, nil)
 	}
-	return fmt.Errorf("unknown command %q; eg help", cmd)
+	return fmt.Errorf("unknown command %q; lzr help", cmd)
 }
 
 // cmdHost lists the hosts, on or off, or turns one off or on. An off host
@@ -278,16 +282,16 @@ func cmdHost(cfg config.Config, args []string) error {
 			return err
 		}
 		if args[0] == "off" {
-			fmt.Fprintf(stdout, "%s is off: eg stops dialing it; eg host on %s brings it back\n", args[1], args[1])
+			fmt.Fprintf(stdout, "%s is off: lzr stops dialing it; lzr host on %s brings it back\n", args[1], args[1])
 		} else {
 			fmt.Fprintf(stdout, "%s is on\n", args[1])
 		}
 		return nil
 	}
-	return fmt.Errorf("usage: eg host [ls] | eg host off|on NAME")
+	return fmt.Errorf("usage: lzr host [ls] | lzr host off|on NAME")
 }
 
-// cmdStop stops the on-demand supervisor on this machine, whatever $EG_HOST
+// cmdStop stops the on-demand supervisor on this machine, whatever $LZR_HOST
 // says: a box's daemon is a service, and its service manager stops it.
 func cmdStop(cfg config.Config) error {
 	c, err := client.Dial(cfg.Paths.Socket)
@@ -304,19 +308,19 @@ func cmdStop(cfg config.Config) error {
 	}
 	// Wait for it to let go of the socket, so the next command's daemon is not turned away by the lock.
 	client.WaitGone(cfg.Paths.Socket, 5*time.Second)
-	fmt.Println("supervisor stopped; the next eg command starts a fresh one")
+	fmt.Println("supervisor stopped; the next lzr command starts a fresh one")
 	return nil
 }
 
-// cliHost is the host CLI commands talk to: $EG_HOST, else [defaults] host,
-// else this machine, else the first host there is. $EG_HOST names a [hosts]
-// entry; a user@host value reaches an unconfigured box. $EG_ENV, the old
+// cliHost is the host CLI commands talk to: $LZR_HOST, else [defaults] host,
+// else this machine, else the first host there is. $LZR_HOST names a [hosts]
+// entry; a user@host value reaches an unconfigured box. $LZR_ENV, the old
 // name, still works with a warning.
 func cliHost(cfg config.Config) (config.NamedHost, error) {
-	want := os.Getenv("EG_HOST")
+	want := config.Getenv("HOST")
 	if want == "" {
-		if want = os.Getenv("EG_ENV"); want != "" {
-			fmt.Fprintln(os.Stderr, "eg: $EG_ENV is now $EG_HOST")
+		if want = config.Getenv("ENV"); want != "" {
+			fmt.Fprintln(os.Stderr, "lzr: $LZR_ENV is now $LZR_HOST")
 		}
 	}
 	if want == "" {
@@ -325,7 +329,7 @@ func cliHost(cfg config.Config) (config.NamedHost, error) {
 	if want != "" {
 		h, err := cfg.FindHost(want)
 		if err == nil && cfg.HostsOff()[h.Name] {
-			return h, fmt.Errorf("%s is off; eg host on %s", h.Name, h.Name)
+			return h, fmt.Errorf("%s is off; lzr host on %s", h.Name, h.Name)
 		}
 		return h, err
 	}
@@ -378,7 +382,7 @@ func connectHost(cfg config.Config, h config.NamedHost) (*client.Client, error) 
 }
 
 func runDaemon(cfg config.Config) error {
-	logger := log.New(os.Stderr, "eg ", log.LstdFlags)
+	logger := log.New(os.Stderr, "lzr ", log.LstdFlags)
 	st, err := store.Open(cfg.Paths.Database)
 	if err != nil {
 		logger.Printf("exiting: open %s: %v", cfg.Paths.Database, err)
@@ -419,14 +423,14 @@ func runDaemon(cfg config.Config) error {
 	return err
 }
 
-// insideRightTmux moves eg into its own tmux server when it has one: from a
-// plain terminal it attaches (creating the main session when needed) with eg
+// insideRightTmux moves lzr into its own tmux server when it has one: from a
+// plain terminal it attaches (creating the main session when needed) with lzr
 // in a window of its own, replacing this process; from inside another tmux
 // server it explains instead, since nesting servers is not what anyone wants.
-// EG_TMUX=no skips both.
+// LZR_TMUX=no skips both.
 func insideRightTmux(cfg config.Config) error {
 	name := cfg.Tmux.SocketName
-	if _, local := cfg.LocalHost(); name == "" || !local || os.Getenv("EG_TMUX") == "no" {
+	if _, local := cfg.LocalHost(); name == "" || !local || config.Getenv("TMUX") == "no" {
 		return nil
 	}
 	if t := os.Getenv("TMUX"); t != "" {
@@ -434,7 +438,7 @@ func insideRightTmux(cfg config.Config) error {
 		if filepath.Base(sock) == name {
 			return nil // already home
 		}
-		return fmt.Errorf("eg's tmux is `tmux -L %s`, and this is another tmux server (%s).\nRun eg from a plain terminal and it opens there itself; EG_TMUX=no runs it here anyway", name, filepath.Base(sock))
+		return fmt.Errorf("lzr's tmux is `tmux -L %s`, and this is another tmux server (%s).\nRun lzr from a plain terminal and it opens there itself; LZR_TMUX=no runs it here anyway", name, filepath.Base(sock))
 	}
 	tmuxPath, err := exec.LookPath("tmux")
 	if err != nil {
@@ -462,21 +466,21 @@ func insideRightTmux(cfg config.Config) error {
 	}
 	out, _ := t("list-windows", "-t", "="+main+":", "-F", "#{window_name}")
 	attach := []string{"tmux", "-L", name, "attach", "-t", "=" + main}
-	if slices.Contains(strings.Fields(string(out)), "eg") {
-		_, _ = t("select-window", "-t", "="+main+":eg")
+	if slices.Contains(strings.Fields(string(out)), "lzr") {
+		_, _ = t("select-window", "-t", "="+main+":lzr")
 	} else {
-		// The stage is there before eg draws (docs/desk.md, "The stage"), so
-		// eg is never wider than it stays.
-		pane, err := (tmux.Server{SocketName: name}).OpenDeskWindow(context.Background(), main, "eg", exe, cfg.Tmux.DeskWidth)
+		// The stage is there before lzr draws (docs/desk.md, "The stage"), so
+		// lzr is never wider than it stays.
+		pane, err := (tmux.Server{SocketName: name}).OpenDeskWindow(context.Background(), main, "lzr", exe, cfg.Tmux.DeskWidth)
 		if err != nil {
-			return fmt.Errorf("open eg's window: %w", err)
+			return fmt.Errorf("open lzr's window: %w", err)
 		}
 		// The window takes this terminal's size as the client attaches, and
-		// tmux shares the change between eg and the stage: eg gets its width
+		// tmux shares the change between lzr and the stage: lzr gets its width
 		// back in the same command, before the first frame.
 		attach = append(attach, ";", "resize-pane", "-t", pane, "-x", strconv.Itoa(cfg.Tmux.DeskWidth))
 	}
-	// This terminal came for eg, so q should give it back: the attach below
+	// This terminal came for lzr, so q should give it back: the attach below
 	// keeps this pid, and the TUI detaches a client it finds recorded under
 	// its tty with that pid. A client someone attached by hand has no record.
 	if tty := terminalTTY(); tty != "" {
@@ -496,7 +500,7 @@ func terminalTTY() string {
 	return strings.TrimSpace(string(out))
 }
 
-// ownClientDir holds one file per terminal eg attached itself to, named after
+// ownClientDir holds one file per terminal lzr attached itself to, named after
 // the tty and holding the tmux client's pid.
 func ownClientDir(cfg config.Config) string {
 	return filepath.Join(filepath.Dir(cfg.Paths.Socket), "own-client")
@@ -522,7 +526,7 @@ func ownClientPID(dir, tty string) (int, bool) {
 	return pid, err == nil
 }
 
-// detachOwnClient, after the TUI quits, detaches the tmux client that eg
+// detachOwnClient, after the TUI quits, detaches the tmux client that lzr
 // attached for this terminal, when it is still that client: the recorded
 // pid is the client's pid. The tmux server and every agent stay.
 func detachOwnClient(cfg config.Config) {
@@ -559,7 +563,7 @@ func runTUI(cfg config.Config) error {
 		redial := func() (*client.Client, error) { return connectHost(cfg, h) }
 		if off[h.Name] {
 			hosts = append(hosts, tui.Host{Name: h.Name, Box: boxOf(h), Off: true, Redial: redial})
-			errs = append(errs, h.Name+" is off (eg host on "+h.Name+")")
+			errs = append(errs, h.Name+" is off (lzr host on "+h.Name+")")
 			continue
 		}
 		if box := boxOf(h); box != nil {
@@ -591,7 +595,7 @@ func runTUI(cfg config.Config) error {
 
 func simple(ctx context.Context, c *client.Client, method string, args []string, usage string) error {
 	if len(args) != 1 {
-		return fmt.Errorf("usage: eg %s", usage)
+		return fmt.Errorf("usage: lzr %s", usage)
 	}
 	return c.Call(ctx, method, proto.AgentRef{Agent: args[0]}, nil)
 }
@@ -611,7 +615,7 @@ func cmdLs(ctx context.Context, c *client.Client, args []string) error {
 	return nil
 }
 
-// cmdLsAll is eg ls -a: every host in the config, the way the TUI shows
+// cmdLsAll is lzr ls -a: every host in the config, the way the TUI shows
 // them. A host that does not answer is one line saying so.
 func cmdLsAll(ctx context.Context, cfg config.Config, args []string) error {
 	var hosts []hostState
@@ -638,7 +642,7 @@ func cmdLsAll(ctx context.Context, cfg config.Config, args []string) error {
 				continue
 			}
 			if h.err != nil {
-				fmt.Fprintf(os.Stderr, "eg: %s: %v\n", h.name, h.err)
+				fmt.Fprintf(os.Stderr, "lzr: %s: %v\n", h.name, h.err)
 				continue
 			}
 			states = append(states, h.state)
@@ -654,7 +658,7 @@ type hostState struct {
 	name  string
 	state proto.State
 	err   error
-	off   bool // turned off: not dialed (eg host on NAME)
+	off   bool // turned off: not dialed (lzr host on NAME)
 }
 
 // printHosts writes the listing and its footer, which counts windows.
@@ -933,7 +937,7 @@ func age(t time.Time) string {
 
 func cmdShow(ctx context.Context, c *client.Client, args []string) error {
 	if len(args) != 1 {
-		return fmt.Errorf("usage: eg show AGENT")
+		return fmt.Errorf("usage: lzr show AGENT")
 	}
 	var a proto.AgentView
 	if err := c.Call(ctx, "agent.get", proto.AgentRef{Agent: args[0]}, &a); err != nil {
@@ -1090,7 +1094,7 @@ func clientInfo(cfg config.Config) proto.ClientInfo {
 		return proto.ClientInfo{}
 	}
 	// Pane is left out on purpose: a CLI runs in some pane of the window, and
-	// the supervisor finds eg's by its mark.
+	// the supervisor finds lzr's by its mark.
 	return proto.ClientInfo{TTY: f[0], Overview: f[1]}
 }
 
@@ -1098,13 +1102,13 @@ func clientInfo(cfg config.Config) proto.ClientInfo {
 // clears the desk (docs/desk.md).
 func cmdDesk(ctx context.Context, cfg config.Config, c *client.Client, args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: eg desk pull AGENT | release AGENT | clear | diff THREAD")
+		return fmt.Errorf("usage: lzr desk pull AGENT | release AGENT | clear | diff THREAD")
 	}
 	ci := clientInfo(cfg)
 	switch args[0] {
 	case "pull", "release":
 		if len(args) != 2 {
-			return fmt.Errorf("usage: eg desk %s AGENT", args[0])
+			return fmt.Errorf("usage: lzr desk %s AGENT", args[0])
 		}
 		var res proto.DeskResult
 		if err := c.Call(ctx, "desk."+args[0], proto.DeskParams{AgentRef: proto.AgentRef{Agent: args[1]}, Client: ci}, &res); err != nil {
@@ -1116,16 +1120,16 @@ func cmdDesk(ctx context.Context, cfg config.Config, c *client.Client, args []st
 		return c.Call(ctx, "desk.clear", proto.DeskClearParams{Client: ci}, nil)
 	case "diff":
 		if len(args) != 2 {
-			return fmt.Errorf("usage: eg desk diff THREAD")
+			return fmt.Errorf("usage: lzr desk diff THREAD")
 		}
 		return c.Call(ctx, "desk.diff", proto.DeskDiffParams{ThreadDiffParams: proto.ThreadDiffParams{ThreadRef: proto.ThreadRef{Thread: args[1]}}, Client: ci}, nil)
 	}
-	return fmt.Errorf("usage: eg desk pull AGENT | release AGENT | clear | diff THREAD")
+	return fmt.Errorf("usage: lzr desk pull AGENT | release AGENT | clear | diff THREAD")
 }
 
 func cmdFocus(ctx context.Context, c *client.Client, args []string) error {
 	if len(args) != 1 {
-		return fmt.Errorf("usage: eg focus AGENT")
+		return fmt.Errorf("usage: lzr focus AGENT")
 	}
 	cfg, _ := config.Load()
 	var res proto.FocusResult
@@ -1150,10 +1154,10 @@ func cmdFocus(ctx context.Context, c *client.Client, args []string) error {
 	return err
 }
 
-// backLocally is eg back when no supervisor is needed, which is the
+// backLocally is lzr back when no supervisor is needed, which is the
 // common case and must not wait for an on-demand one to start: an ssh
 // attach the TUI runs for this client is its own child and ends with a
-// signal, and on a desk the keys go back to eg's pane with plain tmux.
+// signal, and on a desk the keys go back to lzr's pane with plain tmux.
 // It reports whether it did either.
 func backLocally(ctx context.Context, cfg config.Config, args []string) bool {
 	tty := ""
@@ -1172,7 +1176,7 @@ func backLocally(ctx context.Context, cfg config.Config, args []string) bool {
 	return backToDesk(ctx, tmux.Server{SocketName: cfg.Tmux.SocketName}, tty)
 }
 
-// backToDesk selects eg's pane, unzoomed, when the client at tty is on a desk.
+// backToDesk selects lzr's pane, unzoomed, when the client at tty is on a desk.
 func backToDesk(ctx context.Context, srv tmux.Server, tty string) bool {
 	window, err := srv.DisplayClient(ctx, tty, "#{window_id}")
 	if err != nil || window == "" {
@@ -1225,9 +1229,9 @@ func cmdLaunch(ctx context.Context, c *client.Client, resume bool, args []string
 	rest := fs.Args()
 	if len(rest) < 1 {
 		if resume {
-			return fmt.Errorf("usage: eg resume NAME [-p PROFILE] [-m MODEL] [-w WORKSPACE] [-d DIR]")
+			return fmt.Errorf("usage: lzr resume NAME [-p PROFILE] [-m MODEL] [-w WORKSPACE] [-d DIR]")
 		}
-		return fmt.Errorf("usage: eg launch THREAD [-p PROFILE] [-m MODEL] [-- args], or eg launch NAME -w main [-d DIR] for a window on the box's main")
+		return fmt.Errorf("usage: lzr launch THREAD [-p PROFILE] [-m MODEL] [-- args], or lzr launch NAME -w main [-d DIR] for a window on the box's main")
 	}
 	p := proto.LaunchParams{Workspace: *workspace, Name: rest[0], Profile: *profile, Dir: *dir, Resume: resume, Extra: rest[1:], Model: *modelName}
 	if !resume && *workspace == "" && *dir == "" {
@@ -1262,7 +1266,7 @@ func cmdWorkspace(ctx context.Context, cfg config.Config, c *client.Client, args
 		return cmdWorkspaceSnapshot(ctx, c, rest)
 	case "start", "stop", "rm":
 		if len(rest) != 1 {
-			return fmt.Errorf("usage: eg workspace %s WORKSPACE", sub)
+			return fmt.Errorf("usage: lzr workspace %s WORKSPACE", sub)
 		}
 		var r proto.WorkspaceRemoved // workspace.rm's answer; the others fill its Workspace
 		if err := c.Call(ctx, "workspace."+sub, proto.WorkspaceRef{Workspace: rest[0]}, &r); err != nil {
@@ -1273,7 +1277,7 @@ func cmdWorkspace(ctx context.Context, cfg config.Config, c *client.Client, args
 		case "start":
 			fmt.Fprintf(stdout, "%s running at %s\n", w.Name, w.Location)
 		case "stop":
-			fmt.Fprintf(stdout, "%s stopped; %s is kept, and eg workspace start %s opens it again\n", w.Name, w.Location, w.Name)
+			fmt.Fprintf(stdout, "%s stopped; %s is kept, and lzr workspace start %s opens it again\n", w.Name, w.Location, w.Name)
 		case "rm":
 			fmt.Fprintf(stdout, "%s forgotten; %s is kept\n", w.Name, w.Location)
 			if r.Volume != "" {
@@ -1282,7 +1286,7 @@ func cmdWorkspace(ctx context.Context, cfg config.Config, c *client.Client, args
 		}
 		return nil
 	}
-	return fmt.Errorf("unknown workspace command %q; eg workspace", sub)
+	return fmt.Errorf("unknown workspace command %q; lzr workspace", sub)
 }
 
 // cmdWorkspaceUpDown runs workspace.up or workspace.down and prints the
@@ -1298,7 +1302,7 @@ func cmdWorkspaceUpDown(ctx context.Context, c *client.Client, sub string, args 
 	}
 	rest := fs.Args()
 	if len(rest) < 1 {
-		return fmt.Errorf("usage: eg workspace %s NAME [COMPONENT...]", sub)
+		return fmt.Errorf("usage: lzr workspace %s NAME [COMPONENT...]", sub)
 	}
 	var w model.Workspace
 	var err error
@@ -1357,7 +1361,7 @@ func printServices(out io.Writer, w model.Workspace, thread *proto.ThreadView) {
 // cmdWorkspaceSnapshot runs workspace.snapshot.
 func cmdWorkspaceSnapshot(ctx context.Context, c *client.Client, args []string) error {
 	if len(args) != 1 {
-		return fmt.Errorf("usage: eg workspace snapshot NAME")
+		return fmt.Errorf("usage: lzr workspace snapshot NAME")
 	}
 	var w model.Workspace
 	if err := c.Call(ctx, "workspace.snapshot", proto.WorkspaceSnapshotParams{WorkspaceRef: proto.WorkspaceRef{Workspace: args[0]}}, &w); err != nil {
@@ -1377,7 +1381,7 @@ func cmdThreadServe(ctx context.Context, c *client.Client, args []string) error 
 	}
 	rest := fs.Args()
 	if len(rest) < 1 {
-		return fmt.Errorf("usage: eg thread serve THREAD [COMPONENT...] [--wait SECONDS]")
+		return fmt.Errorf("usage: lzr thread serve THREAD [COMPONENT...] [--wait SECONDS]")
 	}
 	var w model.Workspace
 	if err := c.Call(ctx, "thread.serve", proto.ThreadServeParams{ThreadRef: proto.ThreadRef{Thread: rest[0]}, Components: rest[1:], Wait: *wait}, &w); err != nil {
@@ -1397,9 +1401,9 @@ func cmdThreadServe(ctx context.Context, c *client.Client, args []string) error 
 	return nil
 }
 
-const workspaceNewUsage = "usage: eg workspace new NAME [--dir DIR] [URL|PATH...]"
+const workspaceNewUsage = "usage: lzr workspace new NAME [--dir DIR] [URL|PATH...]"
 
-// workspaceNewParams parses eg workspace new. On this machine a path, to
+// workspaceNewParams parses lzr workspace new. On this machine a path, to
 // the folder or to a checkout, is made absolute here, since the supervisor's
 // working directory is not the person's; a URL goes as it is, and so does
 // everything bound for another host.
@@ -1456,13 +1460,13 @@ func cmdWorkspaceNew(ctx context.Context, cfg config.Config, c *client.Client, a
 	if err := c.Call(ctx, "workspace.new", p, &w); err != nil {
 		return err
 	}
-	fmt.Fprintf(stdout, "%s open at %s; eg thread new NAME -w %s opens a thread there, -m TEXT with an agent\n", w.Name, w.Location, w.Name)
+	fmt.Fprintf(stdout, "%s open at %s; lzr thread new NAME -w %s opens a thread there, -m TEXT with an agent\n", w.Name, w.Location, w.Name)
 	return nil
 }
 
-const workspaceAdoptUsage = "usage: eg workspace adopt NAME REPO...   (REPO: a checkout's name under the host's [paths] projects, or a path to one)"
+const workspaceAdoptUsage = "usage: lzr workspace adopt NAME REPO...   (REPO: a checkout's name under the host's [paths] projects, or a path to one)"
 
-// workspaceAdoptParams parses eg workspace adopt: workspace.new at the
+// workspaceAdoptParams parses lzr workspace adopt: workspace.new at the
 // default folder with Adopt set, so every REPO is a checkout that exists on
 // the host and nothing is cloned. A bare name goes as it is; the host
 // resolves it under its own [paths] projects, which is the box's ~/projects
@@ -1477,7 +1481,7 @@ func workspaceAdoptParams(args []string, local bool) (proto.WorkspaceNewParams, 
 	p := proto.WorkspaceNewParams{Name: args[0], Adopt: true}
 	for _, r := range args[1:] {
 		if isGitURL(r) {
-			return proto.WorkspaceNewParams{}, fmt.Errorf("%s is a URL; adopt links checkouts that exist, and eg workspace new clones", r)
+			return proto.WorkspaceNewParams{}, fmt.Errorf("%s is a URL; adopt links checkouts that exist, and lzr workspace new clones", r)
 		}
 		if !isBareName(r) && local {
 			r = absPath(expandTilde(r))
@@ -1539,13 +1543,13 @@ func cmdWorkspaceAdopt(ctx context.Context, cfg config.Config, c *client.Client,
 		}
 		fmt.Fprintf(stdout, "  %s -> %s\n", name, target)
 	}
-	fmt.Fprintf(stdout, "eg thread new NAME -w %s opens a thread there; windows already open on these checkouts stay where they are\n", w.Name)
+	fmt.Fprintf(stdout, "lzr thread new NAME -w %s opens a thread there; windows already open on these checkouts stay where they are\n", w.Name)
 	return nil
 }
 
 func cmdWorkspaceLs(ctx context.Context, c *client.Client, args []string) error {
 	if len(args) > 0 {
-		return fmt.Errorf("usage: eg workspace ls")
+		return fmt.Errorf("usage: lzr workspace ls")
 	}
 	st, err := c.State(ctx)
 	if err != nil {
@@ -1559,7 +1563,7 @@ func cmdWorkspaceLs(ctx context.Context, c *client.Client, args []string) error 
 // where it is.
 func printWorkspaces(w io.Writer, workspaces []model.Workspace) {
 	if len(workspaces) == 0 {
-		fmt.Fprintln(w, "no workspaces; eg workspace new NAME [URL|PATH...] makes one")
+		fmt.Fprintln(w, "no workspaces; lzr workspace new NAME [URL|PATH...] makes one")
 		return
 	}
 	tw := tabwriter.NewWriter(w, 2, 4, 2, ' ', 0)
@@ -1576,7 +1580,7 @@ func printWorkspaces(w io.Writer, workspaces []model.Workspace) {
 
 func cmdPeek(ctx context.Context, c *client.Client, args []string) error {
 	if len(args) < 1 {
-		return fmt.Errorf("usage: eg peek AGENT [LINES]")
+		return fmt.Errorf("usage: lzr peek AGENT [LINES]")
 	}
 	lines := 40
 	if len(args) > 1 {
@@ -1601,12 +1605,12 @@ func cmdEvent(ctx context.Context, c *client.Client, args []string) error {
 	}
 	rest := fs.Args()
 	if len(rest) != 2 {
-		return fmt.Errorf("usage: eg event WINDOW EVENT [--state S] [--message M] [--workspace W]")
+		return fmt.Errorf("usage: lzr event WINDOW EVENT [--state S] [--message M] [--workspace W]")
 	}
 	return c.Call(ctx, "event.report", proto.ReportParams{Workspace: *workspace, Window: rest[0], Event: rest[1], State: *state, Message: *message, SessionID: *session, At: time.Now()}, nil)
 }
 
-// flagsFirst lets flags follow positional arguments (eg launch NAME -p claude),
+// flagsFirst lets flags follow positional arguments (lzr launch NAME -p claude),
 // which Go's flag package otherwise stops at. "--" ends flag parsing.
 func flagsFirst(args []string, bools ...string) []string {
 	var flags, rest []string
@@ -1661,7 +1665,7 @@ func cmdThread(ctx context.Context, c *client.Client, args []string) error {
 		return cmdThreadServe(ctx, c, rest)
 	case "shell":
 		if len(rest) != 1 {
-			return fmt.Errorf("usage: eg thread shell THREAD")
+			return fmt.Errorf("usage: lzr thread shell THREAD")
 		}
 		var a proto.AgentView
 		if err := c.Call(ctx, "thread.shell", proto.ThreadShellParams{ThreadRef: proto.ThreadRef{Thread: rest[0]}}, &a); err != nil {
@@ -1678,7 +1682,7 @@ func cmdThread(ctx context.Context, c *client.Client, args []string) error {
 	case "hold":
 		return cmdThreadHold(ctx, c, rest)
 	}
-	return fmt.Errorf("unknown thread command %q; eg thread", sub)
+	return fmt.Errorf("unknown thread command %q; lzr thread", sub)
 }
 
 // cmdThreadFiles prints the thread's files worth opening, one absolute
@@ -1688,7 +1692,7 @@ func cmdThreadFiles(ctx context.Context, c *client.Client, args []string) error 
 	long := slices.Contains(args, "-l")
 	args = slices.DeleteFunc(slices.Clone(args), func(a string) bool { return a == "-l" })
 	if len(args) != 1 {
-		return fmt.Errorf("usage: eg thread files THREAD [-l]")
+		return fmt.Errorf("usage: lzr thread files THREAD [-l]")
 	}
 	var res proto.ThreadFilesResult
 	if err := c.Call(ctx, "thread.files", proto.ThreadRef{Thread: args[0]}, &res); err != nil {
@@ -1711,7 +1715,7 @@ func cmdThreadDiff(ctx context.Context, c *client.Client, args []string) error {
 	full := slices.Contains(args, "--full")
 	args = slices.DeleteFunc(slices.Clone(args), func(a string) bool { return a == "--full" })
 	if len(args) != 1 {
-		return fmt.Errorf("usage: eg thread diff THREAD [--full]")
+		return fmt.Errorf("usage: lzr thread diff THREAD [--full]")
 	}
 	var res proto.ThreadDiffResult
 	if err := c.Call(ctx, "thread.diff", proto.ThreadDiffParams{ThreadRef: proto.ThreadRef{Thread: args[0]}, Full: full}, &res); err != nil {
@@ -1721,10 +1725,10 @@ func cmdThreadDiff(ctx context.Context, c *client.Client, args []string) error {
 	return nil
 }
 
-// commentParams parses eg thread comment THREAD [FILE:LINE] TEXT...
+// commentParams parses lzr thread comment THREAD [FILE:LINE] TEXT...
 func commentParams(args []string) (proto.ThreadCommentParams, error) {
 	if len(args) < 2 {
-		return proto.ThreadCommentParams{}, fmt.Errorf("usage: eg thread comment THREAD [FILE:LINE] TEXT...")
+		return proto.ThreadCommentParams{}, fmt.Errorf("usage: lzr thread comment THREAD [FILE:LINE] TEXT...")
 	}
 	p := proto.ThreadCommentParams{ThreadRef: proto.ThreadRef{Thread: args[0]}}
 	rest := args[1:]
@@ -1749,7 +1753,7 @@ func cmdThreadComment(ctx context.Context, c *client.Client, args []string) erro
 
 func cmdThreadHold(ctx context.Context, c *client.Client, args []string) error {
 	if len(args) < 1 {
-		return fmt.Errorf("usage: eg thread hold THREAD [NOTE...]")
+		return fmt.Errorf("usage: lzr thread hold THREAD [NOTE...]")
 	}
 	return c.Call(ctx, "thread.hold", proto.ThreadHoldParams{ThreadRef: proto.ThreadRef{Thread: args[0]}, Note: strings.Join(args[1:], " ")}, nil)
 }
@@ -1768,9 +1772,9 @@ func (m *multi) Set(s string) error {
 	return nil
 }
 
-const threadNewUsage = "usage: eg thread new NAME [-w WORKSPACE] [-r REPO]... [-c COMPONENT]... [-m MESSAGE] [--profile P] [--later]"
+const threadNewUsage = "usage: lzr thread new NAME [-w WORKSPACE] [-r REPO]... [-c COMPONENT]... [-m MESSAGE] [--profile P] [--later]"
 
-// threadNewParams parses eg thread new. -p, the old name of -r, still works
+// threadNewParams parses lzr thread new. -p, the old name of -r, still works
 // for a release and says so once on warn.
 func threadNewParams(args []string, warn io.Writer) (proto.ThreadNewParams, error) {
 	fs := flag.NewFlagSet("thread new", flag.ContinueOnError)
@@ -1781,7 +1785,7 @@ func threadNewParams(args []string, warn io.Writer) (proto.ThreadNewParams, erro
 	fs.Var(&components, "c", "a recipe component, in a managed workspace (repeatable)")
 	message := fs.String("m", "", "the agent's first prompt; without it (or --profile) the thread opens with its shell and no agent")
 	profile := fs.String("profile", "", "profile")
-	later := fs.Bool("later", false, "plan it: record the name and -m as its prompt; eg thread start opens it")
+	later := fs.Bool("later", false, "plan it: record the name and -m as its prompt; lzr thread start opens it")
 	if err := fs.Parse(flagsFirst(args, "later")); err != nil {
 		return proto.ThreadNewParams{}, err
 	}
@@ -1790,7 +1794,7 @@ func threadNewParams(args []string, warn io.Writer) (proto.ThreadNewParams, erro
 		return proto.ThreadNewParams{}, fmt.Errorf("%s", threadNewUsage)
 	}
 	if len(projects) > 0 {
-		fmt.Fprintln(warn, "eg: -p is now -r REPO, a repository in the workspace folder")
+		fmt.Fprintln(warn, "lzr: -p is now -r REPO, a repository in the workspace folder")
 		repos = append(repos, projects...)
 	}
 	return proto.ThreadNewParams{Workspace: *workspace, Name: rest[0], Projects: repos, Components: components, Profile: *profile, Message: *message, Later: *later}, nil
@@ -1806,7 +1810,7 @@ func cmdThreadNew(ctx context.Context, c *client.Client, args []string) error {
 		return err
 	}
 	if t.Planned {
-		fmt.Fprintf(stdout, "%s/%s planned (%s); eg thread start %s opens it\n", threadWorkspace(t), t.Name, t.ID, t.Name)
+		fmt.Fprintf(stdout, "%s/%s planned (%s); lzr thread start %s opens it\n", threadWorkspace(t), t.Name, t.ID, t.Name)
 		return nil
 	}
 	fmt.Fprintf(stdout, "%s/%s open in %s (%s)\n", threadWorkspace(t), t.Name, t.Dir, t.ID)
@@ -1818,7 +1822,7 @@ func cmdThreadNew(ctx context.Context, c *client.Client, args []string) error {
 // remembers.
 func cmdThreadResume(ctx context.Context, c *client.Client, args []string) error {
 	if len(args) != 1 {
-		return fmt.Errorf("usage: eg thread resume THREAD")
+		return fmt.Errorf("usage: lzr thread resume THREAD")
 	}
 	var t proto.ThreadView
 	if err := c.Call(ctx, "thread.resume", proto.ThreadResumeParams{ThreadRef: proto.ThreadRef{Thread: args[0]}}, &t); err != nil {
@@ -1830,7 +1834,7 @@ func cmdThreadResume(ctx context.Context, c *client.Client, args []string) error
 
 func cmdThreadStart(ctx context.Context, c *client.Client, args []string) error {
 	if len(args) != 1 {
-		return fmt.Errorf("usage: eg thread start THREAD")
+		return fmt.Errorf("usage: lzr thread start THREAD")
 	}
 	var t proto.ThreadView
 	if err := c.Call(ctx, "thread.start", proto.ThreadStartParams{ThreadRef: proto.ThreadRef{Thread: args[0]}}, &t); err != nil {
@@ -1842,7 +1846,7 @@ func cmdThreadStart(ctx context.Context, c *client.Client, args []string) error 
 
 func cmdThreadSettle(ctx context.Context, c *client.Client, args []string) error {
 	if len(args) != 1 {
-		return fmt.Errorf("usage: eg thread settle THREAD")
+		return fmt.Errorf("usage: lzr thread settle THREAD")
 	}
 	var t proto.ThreadView
 	if err := c.Call(ctx, "thread.settle", proto.ThreadSettleParams{ThreadRef: proto.ThreadRef{Thread: args[0]}}, &t); err != nil {
@@ -1854,7 +1858,7 @@ func cmdThreadSettle(ctx context.Context, c *client.Client, args []string) error
 
 func cmdThreadArchive(ctx context.Context, c *client.Client, args []string) error {
 	if len(args) != 1 {
-		return fmt.Errorf("usage: eg thread archive THREAD")
+		return fmt.Errorf("usage: lzr thread archive THREAD")
 	}
 	var t proto.ThreadView
 	if err := c.Call(ctx, "thread.archive", proto.ThreadArchiveParams{ThreadRef: proto.ThreadRef{Thread: args[0]}}, &t); err != nil {
@@ -1866,7 +1870,7 @@ func cmdThreadArchive(ctx context.Context, c *client.Client, args []string) erro
 
 func cmdThreadRename(ctx context.Context, c *client.Client, args []string) error {
 	if len(args) != 2 {
-		return fmt.Errorf("usage: eg thread rename THREAD NAME")
+		return fmt.Errorf("usage: lzr thread rename THREAD NAME")
 	}
 	var t proto.ThreadView
 	if err := c.Call(ctx, "thread.rename", proto.ThreadRenameParams{ThreadRef: proto.ThreadRef{Thread: args[0]}, Name: args[1]}, &t); err != nil {
@@ -1883,7 +1887,7 @@ func cmdThreadLs(ctx context.Context, c *client.Client, args []string) error {
 		return err
 	}
 	if fs.NArg() > 0 {
-		return fmt.Errorf("usage: eg thread ls [-a]")
+		return fmt.Errorf("usage: lzr thread ls [-a]")
 	}
 	var threads []proto.ThreadView
 	if err := c.Call(ctx, "thread.list", nil, &threads); err != nil {
@@ -1903,7 +1907,7 @@ func printThreads(w io.Writer, threads []proto.ThreadView, all bool) {
 		}
 	}
 	if len(shown) == 0 {
-		fmt.Fprintln(w, "no open threads; eg thread new NAME opens one")
+		fmt.Fprintln(w, "no open threads; lzr thread new NAME opens one")
 		return
 	}
 	sort.SliceStable(shown, func(i, j int) bool {
@@ -1972,7 +1976,7 @@ func findThread(st proto.State, ref string) (proto.ThreadView, error) {
 	}
 	switch len(hits) {
 	case 0:
-		return proto.ThreadView{}, fmt.Errorf("no thread %q; eg thread ls lists them", ref)
+		return proto.ThreadView{}, fmt.Errorf("no thread %q; lzr thread ls lists them", ref)
 	case 1:
 		return hits[0], nil
 	}
@@ -2015,7 +2019,7 @@ func threadAgent(st proto.State, t proto.ThreadView) (proto.AgentView, bool) {
 
 func cmdThreadShow(ctx context.Context, c *client.Client, args []string) error {
 	if len(args) != 1 {
-		return fmt.Errorf("usage: eg thread show THREAD")
+		return fmt.Errorf("usage: lzr thread show THREAD")
 	}
 	st, err := c.State(ctx)
 	if err != nil {
@@ -2091,7 +2095,7 @@ const logDefault = 40
 func cmdLog(ctx context.Context, c *client.Client, args []string) error {
 	args, open := cutFlag(args, "-a")
 	if len(args) < 1 || len(args) > 2 {
-		return fmt.Errorf("usage: eg log AGENT [N] [-a]")
+		return fmt.Errorf("usage: lzr log AGENT [N] [-a]")
 	}
 	n, err := limitArg(args, 1)
 	if err != nil {
@@ -2103,7 +2107,7 @@ func cmdLog(ctx context.Context, c *client.Client, args []string) error {
 func cmdThreadLog(ctx context.Context, c *client.Client, args []string) error {
 	args, open := cutFlag(args, "-a")
 	if len(args) < 1 || len(args) > 2 {
-		return fmt.Errorf("usage: eg thread log THREAD [N] [-a]")
+		return fmt.Errorf("usage: lzr thread log THREAD [N] [-a]")
 	}
 	n, err := limitArg(args, 1)
 	if err != nil {
@@ -2249,45 +2253,45 @@ func termWidth() int {
 	return 120
 }
 
-const threadUsage = `eg thread: one piece of work inside a workspace, on its own branch
+const threadUsage = `lzr thread: one piece of work inside a workspace, on its own branch
 
-  eg thread new NAME [-w WORKSPACE] [-r REPO]... [-c COMPONENT]... [-m MESSAGE] [--profile P] [--later]
+  lzr thread new NAME [-w WORKSPACE] [-r REPO]... [-c COMPONENT]... [-m MESSAGE] [--profile P] [--later]
                             open a thread: a worktree per repository on branch NAME, a window
                             group named NAME, and an agent given MESSAGE as its first prompt
                             --later plans it instead: the name, MESSAGE as its prompt, the
                             repositories and profile, and nothing else until it starts
-  eg thread start THREAD    open a planned thread: its worktrees, branch, and agent with its prompt
-  eg thread resume THREAD   start its workspace if it is stopped and resume its agent's conversation
-  eg thread ls [-a]         open threads with their rolled-up state (-a: archived ones too)
-  eg thread show THREAD     one thread in detail, with its windows
-  eg thread log THREAD [N] [-a]  the last N entries of its agent's conversation (default 40)
-  eg thread settle THREAD   its work is done: its windows close and its services stop; the worktrees,
+  lzr thread start THREAD    open a planned thread: its worktrees, branch, and agent with its prompt
+  lzr thread resume THREAD   start its workspace if it is stopped and resume its agent's conversation
+  lzr thread ls [-a]         open threads with their rolled-up state (-a: archived ones too)
+  lzr thread show THREAD     one thread in detail, with its windows
+  lzr thread log THREAD [N] [-a]  the last N entries of its agent's conversation (default 40)
+  lzr thread settle THREAD   its work is done: its windows close and its services stop; the worktrees,
                             branch, and cloned databases stay to review and push; resume wakes it
-  eg thread archive THREAD  put it away, settled or not: its windows, services, cloned databases,
+  lzr thread archive THREAD  put it away, settled or not: its windows, services, cloned databases,
                             and worktrees go, the branch and transcript stay, and the lists leave it out
-  eg thread rename THREAD NAME
+  lzr thread rename THREAD NAME
                             call it NAME: the lists, refs, and its windows (NAME/claude) take the
                             name; its branch, worktree directory, and databases keep the old one
-  eg thread pr THREAD       in each repository its branch changed, push the branch and open a draft
+  lzr thread pr THREAD       in each repository its branch changed, push the branch and open a draft
                             pull request with gh against the default branch, titled THREAD, the
                             agent's last message as the body; the URLs stay on the thread
-  eg thread shell THREAD  open the thread's shell, THREAD/shell, in its first worktree, or find it;
+  lzr thread shell THREAD  open the thread's shell, THREAD/shell, in its first worktree, or find it;
                           with the ports and database URLs of the services the thread owns
-  eg thread serve THREAD [COMPONENT...] [--wait SECONDS]
+  lzr thread serve THREAD [COMPONENT...] [--wait SECONDS]
                             run the thread's own copy of each service of the recipe it has a
                             worktree of (or the ones named): the component's run, not its setup, in
                             the worktree, in a window THREAD-COMPONENT, on a port from the counter,
                             with each database its env names cloned from <db>_template as
                             <db>_THREAD. close stops them and drops the clones
-  eg thread files THREAD [-l]
+  lzr thread files THREAD [-l]
                             the files its agents touched, then the rest of its diff, newest first,
                             one absolute path a line (-l: what was done to each); e opens one in the TUI
-  eg thread diff THREAD [--full]
+  lzr thread diff THREAD [--full]
                             its diff since you last reviewed it (--full: against main), every
                             repository's paths under its name, uncommitted changes included
-  eg thread comment THREAD [FILE:LINE] TEXT...
+  lzr thread comment THREAD [FILE:LINE] TEXT...
                             send a review comment to its agent; the diff counts as reviewed
-  eg thread hold THREAD [NOTE...]
+  lzr thread hold THREAD [NOTE...]
                             keep it in review with a note; the diff counts as reviewed
 
 -r names a repository in the workspace folder; without it a thread takes every repository
@@ -2296,99 +2300,99 @@ workspace, -c names recipe components (default: all of them). THREAD is an id, a
 workspace/name.
 `
 
-const workspaceUsage = `eg workspace: a folder of repositories with a tmux session of its name, on a host
+const workspaceUsage = `lzr workspace: a folder of repositories with a tmux session of its name, on a host
 
-  eg workspace new NAME [--dir DIR] [URL|PATH...]
+  lzr workspace new NAME [--dir DIR] [URL|PATH...]
                             make the folder (default ~/work/NAME), clone each URL into it as a
                             repository named after the URL, link each PATH to an existing checkout
                             in, and open the session with only its hidden hold window: no shell, no agent.
-  eg workspace adopt NAME REPO...
+  lzr workspace adopt NAME REPO...
                             the same from checkouts that exist on the host, nothing cloned: a bare
                             REPO is a checkout under the host's [paths] projects (the box's
                             ~/projects), a path is one on the host. Windows already open on those
                             checkouts stay where they are.
-  eg workspace ls           every workspace: name, running or stopped, folder
-  eg workspace start NAME   open the session again at the folder
-  eg workspace stop NAME    kill the session and its services, stop its Postgres; the folder and
+  lzr workspace ls           every workspace: name, running or stopped, folder
+  lzr workspace start NAME   open the session again at the folder
+  lzr workspace stop NAME    kill the session and its services, stop its Postgres; the folder and
                             the record stay
-  eg workspace rm NAME      stop it and forget the record, remove its Postgres container; the folder
+  lzr workspace rm NAME      stop it and forget the record, remove its Postgres container; the folder
                             and the database volume stay
-  eg workspace up NAME [COMPONENT...] [--wait SECONDS]
-                            run each component of NAME's egdir.json that has a run command (or the
+  lzr workspace up NAME [COMPONENT...] [--wait SECONDS]
+                            run each component of NAME's lazersword.json that has a run command (or the
                             ones named) in a window named after it, on a port from [ports] base up,
                             with its databases on the workspace's Postgres; waits for ready
-  eg workspace down NAME [COMPONENT...]
+  lzr workspace down NAME [COMPONENT...]
                             stop them; with none named, every service and the Postgres container
                             (kept while a thread's own copy still runs on it)
-  eg workspace snapshot NAME
+  lzr workspace snapshot NAME
                             refresh each <db>_template from the live database, which threads clone
                             from; the workspace's services stop for the seconds the copy takes
 
-eg new is eg workspace new. A workspace is remembered until rm, and listed stopped while its
-session is gone; eg never deletes the folder. Every tmux session on the host is a workspace.
+lzr new is lzr workspace new. A workspace is remembered until rm, and listed stopped while its
+session is gone; lzr never deletes the folder. Every tmux session on the host is a workspace.
 `
 
-const usage = `eg: egdir's agent harness
+const usage = `lzr: lazersword's agent harness
 
-  eg                      open the TUI
-  eg daemon               run the supervisor in the foreground
-  eg ls [-a] [--json]     workspaces, threads, and windows with state (-a: every host)
-  eg show AGENT           one agent in detail, with recent events
-  eg log AGENT [N] [-a]   the last N entries of the agent's conversation (default 40);
+  lzr                      open the TUI
+  lzr daemon               run the supervisor in the foreground
+  lzr ls [-a] [--json]     workspaces, threads, and windows with state (-a: every host)
+  lzr show AGENT           one agent in detail, with recent events
+  lzr log AGENT [N] [-a]   the last N entries of the agent's conversation (default 40);
                           a subagent's lines fold under its call, -a prints them
-  eg attention            threads and agents that need a person
-  eg focus AGENT          hand this terminal (or tmux client) to the agent
-  eg back [TTY]           return a tmux client to its overview (prefix+g); on the desk, to eg's pane
-  eg desk pull AGENT      pull the agent's pane onto the desk in this window, beside eg
-  eg desk release AGENT   give the pane its own window back; eg desk clear releases them all
-  eg desk diff THREAD     the thread's diff in a pane on the desk, through [defaults] pager
-  eg launch THREAD [-p PROFILE] [-m MODEL] [-- extra args]
+  lzr attention            threads and agents that need a person
+  lzr focus AGENT          hand this terminal (or tmux client) to the agent
+  lzr back [TTY]           return a tmux client to its overview (prefix+g); on the desk, to lzr's pane
+  lzr desk pull AGENT      pull the agent's pane onto the desk in this window, beside lzr
+  lzr desk release AGENT   give the pane its own window back; lzr desk clear releases them all
+  lzr desk diff THREAD     the thread's diff in a pane on the desk, through [defaults] pager
+  lzr launch THREAD [-p PROFILE] [-m MODEL] [-- extra args]
                           an agent in the thread, in its first worktree; a second one is <thread>-2
-  eg launch NAME -w main [-p PROFILE] [-d DIR]
+  lzr launch NAME -w main [-p PROFILE] [-d DIR]
                           a window outside any thread, on the box's main only (a shell anywhere)
-  eg resume NAME          launch NAME again, continuing its last session
-  eg workspace new NAME [--dir DIR] [URL|PATH...]
-                          a folder of repositories with a tmux session of its name (eg new is the same)
-  eg workspace adopt NAME REPO...
+  lzr resume NAME          launch NAME again, continuing its last session
+  lzr workspace new NAME [--dir DIR] [URL|PATH...]
+                          a folder of repositories with a tmux session of its name (lzr new is the same)
+  lzr workspace adopt NAME REPO...
                           the same from checkouts on the host: a name under its [paths] projects, or a path
-  eg workspace ls         every workspace: name, running or stopped, folder
-  eg workspace start|stop|rm NAME
-                          open its session again, kill it, or forget it (eg workspace for more)
-  eg interrupt AGENT      send the profile's interrupt key to the agent's pane
-  eg send AGENT TEXT...   type a line into the agent
-  eg peek AGENT [LINES]   the agent's screen
-  eg ack AGENT            clear the agent's attention
-  eg forget AGENT         drop the record of an agent whose window is gone
-  eg kill AGENT           close the agent's window
-  eg rename AGENT NAME    rename the agent's window
-  eg move AGENT DELTA     move the window DELTA places along its session (-1 up, 1 down)
-  eg reset AGENT          discard its recorded state (shows unknown until it reports)
-  eg event WINDOW EVENT [--state S] [--message M] [--workspace W]
-  eg config               the effective configuration
-  eg hooks                install the Claude Code hook (and rude's, with ~/.rude) here, so local sessions report state
-  eg stop                 stop this machine's on-demand supervisor (it also leaves by itself after idle_exit)
-  eg host [ls]            the configured hosts, on or off
-  eg host off|on NAME     stop or start dialing a host; an off one is not shown or warned about (remembered)
-  eg thread new NAME [-w WORKSPACE] [-r REPO]... [-c COMPONENT]... [-m MESSAGE] [--profile P] [--later]
+  lzr workspace ls         every workspace: name, running or stopped, folder
+  lzr workspace start|stop|rm NAME
+                          open its session again, kill it, or forget it (lzr workspace for more)
+  lzr interrupt AGENT      send the profile's interrupt key to the agent's pane
+  lzr send AGENT TEXT...   type a line into the agent
+  lzr peek AGENT [LINES]   the agent's screen
+  lzr ack AGENT            clear the agent's attention
+  lzr forget AGENT         drop the record of an agent whose window is gone
+  lzr kill AGENT           close the agent's window
+  lzr rename AGENT NAME    rename the agent's window
+  lzr move AGENT DELTA     move the window DELTA places along its session (-1 up, 1 down)
+  lzr reset AGENT          discard its recorded state (shows unknown until it reports)
+  lzr event WINDOW EVENT [--state S] [--message M] [--workspace W]
+  lzr config               the effective configuration
+  lzr hooks                install the Claude Code hook (and rude's, with ~/.rude) here, so local sessions report state
+  lzr stop                 stop this machine's on-demand supervisor (it also leaves by itself after idle_exit)
+  lzr host [ls]            the configured hosts, on or off
+  lzr host off|on NAME     stop or start dialing a host; an off one is not shown or warned about (remembered)
+  lzr thread new NAME [-w WORKSPACE] [-r REPO]... [-c COMPONENT]... [-m MESSAGE] [--profile P] [--later]
                           worktrees on branch NAME and its shell, NAME/shell; with -m or --profile, its agent, NAME/PROFILE
-  eg thread start THREAD  open a planned thread (--later) with its prompt
-  eg thread resume THREAD start its workspace if stopped and resume every agent it had
-  eg thread ls [-a]       open threads with their rolled-up state
-  eg thread show THREAD   one thread in detail, with its windows
-  eg thread log THREAD [N]
-  eg thread settle THREAD its work is done: windows and services stop, the worktrees stay
-  eg thread archive THREAD
-                          put it away: its worktrees go; the branch stays (eg thread for more)
-  eg thread pr THREAD     push its branch and open a draft pull request per repository it changed
-  eg thread shell THREAD  open the thread's shell, THREAD/shell, in its first worktree, or find it;
+  lzr thread start THREAD  open a planned thread (--later) with its prompt
+  lzr thread resume THREAD start its workspace if stopped and resume every agent it had
+  lzr thread ls [-a]       open threads with their rolled-up state
+  lzr thread show THREAD   one thread in detail, with its windows
+  lzr thread log THREAD [N]
+  lzr thread settle THREAD its work is done: windows and services stop, the worktrees stay
+  lzr thread archive THREAD
+                          put it away: its worktrees go; the branch stays (lzr thread for more)
+  lzr thread pr THREAD     push its branch and open a draft pull request per repository it changed
+  lzr thread shell THREAD  open the thread's shell, THREAD/shell, in its first worktree, or find it;
                           with the ports and database URLs of the services the thread owns
-  eg thread serve THREAD [COMPONENT...]
+  lzr thread serve THREAD [COMPONENT...]
                           run the thread's own copy of services, on its own port and cloned databases
-  eg tunnel WORKSPACE/COMPONENT | THREAD
+  lzr tunnel WORKSPACE/COMPONENT | THREAD
                           ssh -L a service's port on its host to a port here, until ctrl-c
 
-AGENT is an id, workspace/name, or a window name; THREAD is a thread id, workspace/name, or name. Config: ~/.config/egdir/eg.toml ($EG_CONFIG).
+AGENT is an id, workspace/name, or a window name; THREAD is a thread id, workspace/name, or name. Config: ~/.config/lazersword/lzr.toml ($LZR_CONFIG).
 Hosts are [hosts.NAME] tables: this machine (no ssh =) and boxes (ssh = "user@host"). Each runs
-its own supervisor; the TUI shows them all. The commands above talk to $EG_HOST, else
-[defaults] host, else this machine; $EG_HOST may also be a user@host not in the file.
+its own supervisor; the TUI shows them all. The commands above talk to $LZR_HOST, else
+[defaults] host, else this machine; $LZR_HOST may also be a user@host not in the file.
 `

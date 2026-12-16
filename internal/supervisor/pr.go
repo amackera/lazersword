@@ -1,6 +1,6 @@
 package supervisor
 
-// Export as pull requests: `eg thread pr`. In each repository whose branch
+// Export as pull requests: `lzr thread pr`. In each repository whose branch
 // has commits its default branch lacks, the thread's branch is pushed and
 // one draft pull request opened with gh, titled after the thread, the
 // agent's last message as its body for the person to edit. The URLs are
@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
 )
 
 // ThreadPR pushes the thread's branch and opens a draft pull request in
@@ -36,7 +36,7 @@ func (s *Service) ThreadPR(ctx context.Context, p proto.ThreadPRParams) (proto.T
 	}
 	if t.Planned {
 		s.mu.Unlock()
-		return proto.ThreadView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is planned and has no branch yet; eg thread start %s", t.Name, t.Name)}
+		return proto.ThreadView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("thread %s is planned and has no branch yet; lzr thread start %s", t.Name, t.Name)}
 	}
 	if len(t.Components) == 0 {
 		s.mu.Unlock()

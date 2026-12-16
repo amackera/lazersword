@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "smoke",
-  "image": "egdir-workspace:dev",
+  "image": "lazersword-workspace:dev",
   "dockerfile": "Dockerfile",
   "databases": ["workspace"],
   "components": {

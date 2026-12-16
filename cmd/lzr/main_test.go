@@ -15,13 +15,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/egdir/internal/client"
-	"github.com/nornscode/egdir/internal/config"
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/store"
-	"github.com/nornscode/egdir/internal/supervisor"
-	"github.com/nornscode/egdir/internal/tmux"
+	"github.com/nornscode/lazersword/internal/client"
+	"github.com/nornscode/lazersword/internal/config"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/store"
+	"github.com/nornscode/lazersword/internal/supervisor"
+	"github.com/nornscode/lazersword/internal/tmux"
 )
 
 // t0 is "now" for every listing in these tests, so ages are fixed.
@@ -47,10 +47,10 @@ func fakeState() proto.State {
 		Host: "box",
 		Workspaces: []model.Workspace{
 			{ID: "main", Name: "main", Kind: "host", Session: "main", Location: "/home/a/projects", Running: true},
-			{ID: "ws1", Name: "orion-dev", Kind: "managed", State: "ready", Session: "work", Container: "egdir-orion-dev"},
+			{ID: "ws1", Name: "orion-dev", Kind: "managed", State: "ready", Session: "work", Container: "lazersword-orion-dev"},
 		},
 		Threads: []proto.ThreadView{
-			{Thread: model.Thread{ID: "th_fix", WorkspaceID: "main", Name: "fix-login", Branch: "fix-login", Dir: "/home/a/threads/fix-login", Components: []string{"egdir"}, CreatedAt: t0.Add(-2 * time.Hour)},
+			{Thread: model.Thread{ID: "th_fix", WorkspaceID: "main", Name: "fix-login", Branch: "fix-login", Dir: "/home/a/threads/fix-login", Components: []string{"lazersword"}, CreatedAt: t0.Add(-2 * time.Hour)},
 				Workspace: "main", Activity: model.ActivityWorking, Agents: 2},
 			{Thread: model.Thread{ID: "th_mig", WorkspaceID: "ws1", Name: "migrate", Branch: "migrate", Dir: "/work/threads/migrate", Components: []string{"orion", "web"}, CreatedAt: t0.Add(-30 * time.Minute)},
 				Workspace: "orion-dev", Activity: model.ActivityWaiting, Attention: model.AttentionWaiting, Agents: 1, Waiting: "Claude needs your permission to use Bash", Ask: ask},
@@ -58,11 +58,11 @@ func fakeState() proto.State {
 				Workspace: "main", Activity: model.ActivityDone},
 		},
 		Agents: []proto.AgentView{
-			{Agent: model.Agent{ID: "a1", WorkspaceID: "main", Name: "claude", Profile: "claude", Dir: "/home/a/projects/egdir", Lifecycle: model.LifecycleLive, Observation: hook(model.ActivityWorking, 3*time.Minute)},
+			{Agent: model.Agent{ID: "a1", WorkspaceID: "main", Name: "claude", Profile: "claude", Dir: "/home/a/projects/lazersword", Lifecycle: model.LifecycleLive, Observation: hook(model.ActivityWorking, 3*time.Minute)},
 				Workspace: "main", Activity: model.ActivityWorking},
-			{Agent: model.Agent{ID: "a2", WorkspaceID: "main", ThreadID: "th_fix", Name: "fix-login", Profile: "claude", Dir: "/home/a/threads/fix-login/egdir", Lifecycle: model.LifecycleLive, Observation: hook(model.ActivityWorking, 5*time.Minute)},
+			{Agent: model.Agent{ID: "a2", WorkspaceID: "main", ThreadID: "th_fix", Name: "fix-login", Profile: "claude", Dir: "/home/a/threads/fix-login/lazersword", Lifecycle: model.LifecycleLive, Observation: hook(model.ActivityWorking, 5*time.Minute)},
 				Workspace: "main", Activity: model.ActivityWorking},
-			{Agent: model.Agent{ID: "a3", WorkspaceID: "main", ThreadID: "th_fix", Name: "fix-login-sh", Dir: "/home/a/threads/fix-login/egdir", Lifecycle: model.LifecycleShell},
+			{Agent: model.Agent{ID: "a3", WorkspaceID: "main", ThreadID: "th_fix", Name: "fix-login-sh", Dir: "/home/a/threads/fix-login/lazersword", Lifecycle: model.LifecycleShell},
 				Workspace: "main", Activity: model.ActivityUnknown, Inferred: true},
 			{Agent: model.Agent{ID: "a4", WorkspaceID: "ws1", ThreadID: "th_mig", Name: "migrate", Profile: "claude", Dir: "/work/threads/migrate/orion", Lifecycle: model.LifecycleLive, Observation: hook(model.ActivityWaiting, 10*time.Minute)},
 				Workspace: "orion-dev", Activity: model.ActivityWaiting, Attention: model.AttentionWaiting, Ask: ask},
@@ -95,10 +95,10 @@ func TestLsGroupsByWorkspaceThreadWindow(t *testing.T) {
 		"NAME              STATE    SINCE  ATTENTION  LIFECYCLE  DIR",
 		"main                                         workspace  /home/a/projects",
 		"  fix-login       working  2h                thread     /home/a/threads/fix-login",
-		"    fix-login     working  5m                live       /home/a/threads/fix-login/egdir",
-		"    fix-login-sh  unknown  -                 shell      /home/a/threads/fix-login/egdir",
-		"  claude          working  3m                live       /home/a/projects/egdir",
-		"orion-dev         ready                      workspace  egdir-orion-dev",
+		"    fix-login     working  5m                live       /home/a/threads/fix-login/lazersword",
+		"    fix-login-sh  unknown  -                 shell      /home/a/threads/fix-login/lazersword",
+		"  claude          working  3m                live       /home/a/projects/lazersword",
+		"orion-dev         ready                      workspace  lazersword-orion-dev",
 		"  migrate         waiting  30m    waiting    thread     /work/threads/migrate",
 		"    migrate       waiting  10m    waiting    live       /work/threads/migrate/orion",
 		"  orion           idle     1h                live       /work/orion",
@@ -337,11 +337,11 @@ func TestThreadAgent(t *testing.T) {
 
 func TestThreadNewParams(t *testing.T) {
 	var warn bytes.Buffer
-	p, err := threadNewParams([]string{"fix-login", "-w", "orion-dev", "-r", "egdir", "-r", "orion,web", "-c", "api", "-m", "fix the login flow", "--profile", "claude"}, &warn)
+	p, err := threadNewParams([]string{"fix-login", "-w", "orion-dev", "-r", "lazersword", "-r", "orion,web", "-c", "api", "-m", "fix the login flow", "--profile", "claude"}, &warn)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := proto.ThreadNewParams{Workspace: "orion-dev", Name: "fix-login", Projects: []string{"egdir", "orion", "web"}, Components: []string{"api"}, Profile: "claude", Message: "fix the login flow"}
+	want := proto.ThreadNewParams{Workspace: "orion-dev", Name: "fix-login", Projects: []string{"lazersword", "orion", "web"}, Components: []string{"api"}, Profile: "claude", Message: "fix the login flow"}
 	if strings.Join(p.Projects, ",") != strings.Join(want.Projects, ",") || strings.Join(p.Components, ",") != "api" ||
 		p.Workspace != want.Workspace || p.Name != want.Name || p.Profile != want.Profile || p.Message != want.Message {
 		t.Fatalf("got %+v, want %+v", p, want)
@@ -354,15 +354,15 @@ func TestThreadNewParams(t *testing.T) {
 		t.Fatalf("flags before the name, no repository: %+v %v", p, err)
 	}
 	// -p still works, says so once, and lands with -r.
-	p, err = threadNewParams([]string{"fix", "-p", "egdir", "-r", "orion"}, &warn)
-	if err != nil || strings.Join(p.Projects, ",") != "orion,egdir" {
+	p, err = threadNewParams([]string{"fix", "-p", "lazersword", "-r", "orion"}, &warn)
+	if err != nil || strings.Join(p.Projects, ",") != "orion,lazersword" {
 		t.Fatalf("-p: %+v %v", p, err)
 	}
 	if got := warn.String(); !strings.Contains(got, "-p is now -r") || strings.Count(got, "\n") != 1 {
 		t.Fatalf("warning: %q", got)
 	}
 	for _, args := range [][]string{{}, {"a", "b"}} {
-		if _, err := threadNewParams(args, io.Discard); err == nil || !strings.Contains(err.Error(), "usage: eg thread new") {
+		if _, err := threadNewParams(args, io.Discard); err == nil || !strings.Contains(err.Error(), "usage: lzr thread new") {
 			t.Fatalf("%v: %v", args, err)
 		}
 	}
@@ -370,14 +370,14 @@ func TestThreadNewParams(t *testing.T) {
 
 func TestWorkspaceNewParams(t *testing.T) {
 	cwd, _ := os.Getwd()
-	p, err := workspaceNewParams([]string{"stack", "--dir", "work/stack", "https://github.com/nornscode/egdir.git", "git@github.com:nornscode/orion.git", "box:repos/web.git", "../elsewhere/gamma", "/abs/delta"}, true)
+	p, err := workspaceNewParams([]string{"stack", "--dir", "work/stack", "https://github.com/nornscode/lazersword.git", "git@github.com:nornscode/orion.git", "box:repos/web.git", "../elsewhere/gamma", "/abs/delta"}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if p.Name != "stack" || p.Dir != filepath.Join(cwd, "work", "stack") {
 		t.Fatalf("name and dir: %+v", p)
 	}
-	want := []string{"https://github.com/nornscode/egdir.git", "git@github.com:nornscode/orion.git", "box:repos/web.git", filepath.Join(filepath.Dir(cwd), "elsewhere", "gamma"), "/abs/delta"}
+	want := []string{"https://github.com/nornscode/lazersword.git", "git@github.com:nornscode/orion.git", "box:repos/web.git", filepath.Join(filepath.Dir(cwd), "elsewhere", "gamma"), "/abs/delta"}
 	if strings.Join(p.Repos, " ") != strings.Join(want, " ") {
 		t.Fatalf("repos:\n%v\nwant\n%v", p.Repos, want)
 	}
@@ -389,7 +389,7 @@ func TestWorkspaceNewParams(t *testing.T) {
 	if p, err := workspaceNewParams([]string{"solo"}, true); err != nil || p.Dir != "" || len(p.Repos) != 0 {
 		t.Fatalf("a bare name: %+v %v", p, err)
 	}
-	if _, err := workspaceNewParams(nil, true); err == nil || !strings.Contains(err.Error(), "usage: eg workspace new") {
+	if _, err := workspaceNewParams(nil, true); err == nil || !strings.Contains(err.Error(), "usage: lzr workspace new") {
 		t.Fatalf("no name: %v", err)
 	}
 	for s, want := range map[string]bool{"https://x/y.git": true, "git@x:y.git": true, "box:y.git": true, "./y.git": false, "/tmp/y.git": false, "y": false, "y.git": false} {
@@ -441,11 +441,11 @@ func TestWorkspaceAdoptParams(t *testing.T) {
 		t.Fatalf("remote: %+v %v", p, err)
 	}
 	// A URL is not adopted; new clones.
-	if _, err := workspaceAdoptParams([]string{"shop", "https://github.com/nornscode/egdir.git"}, true); err == nil || !strings.Contains(err.Error(), "eg workspace new clones") {
+	if _, err := workspaceAdoptParams([]string{"shop", "https://github.com/nornscode/lazersword.git"}, true); err == nil || !strings.Contains(err.Error(), "lzr workspace new clones") {
 		t.Fatalf("url: %v", err)
 	}
 	for _, args := range [][]string{nil, {"shop"}, {"-x", "web"}} {
-		if _, err := workspaceAdoptParams(args, true); err == nil || !strings.Contains(err.Error(), "usage: eg workspace adopt") {
+		if _, err := workspaceAdoptParams(args, true); err == nil || !strings.Contains(err.Error(), "usage: lzr workspace adopt") {
 			t.Fatalf("%v: %v", args, err)
 		}
 	}
@@ -464,7 +464,7 @@ func TestWorkspaceLs(t *testing.T) {
 	want := strings.Join([]string{
 		"NAME       STATE    FOLDER",
 		"main       running  /home/a/projects",
-		"orion-dev  ready    egdir-orion-dev",
+		"orion-dev  ready    lazersword-orion-dev",
 		"stack      stopped  /Users/a/work/stack",
 		"",
 	}, "\n")
@@ -473,7 +473,7 @@ func TestWorkspaceLs(t *testing.T) {
 	}
 	buf.Reset()
 	printWorkspaces(&buf, nil)
-	if !strings.HasPrefix(buf.String(), "no workspaces; eg workspace new") {
+	if !strings.HasPrefix(buf.String(), "no workspaces; lzr workspace new") {
 		t.Fatalf("empty: %q", buf.String())
 	}
 }
@@ -506,7 +506,7 @@ func TestEntriesOnePerLine(t *testing.T) {
 	}
 }
 
-// A subagent's lines fold under the call that started it, in eg log too;
+// A subagent's lines fold under the call that started it, in lzr log too;
 // -a prints them there, set in.
 func TestLogFoldsSubagents(t *testing.T) {
 	entries := []proto.Entry{
@@ -535,38 +535,38 @@ func TestLogFoldsSubagents(t *testing.T) {
 	if got := buf.String(); !strings.Contains(got, "      ▾ Explore\n      │ --:-- user  Search for the dedupe key.\n      │ --:-- tool  Grep dedupe\n") {
 		t.Fatalf("open:\n%s", got)
 	}
-	if args, ok := cutFlag([]string{"-a", "egdir", "5"}, "-a"); !ok || len(args) != 2 {
+	if args, ok := cutFlag([]string{"-a", "lazersword", "5"}, "-a"); !ok || len(args) != 2 {
 		t.Fatalf("cutFlag: %v %v", args, ok)
 	}
 }
 
 func TestLimitArg(t *testing.T) {
-	if n, err := limitArg([]string{"egdir"}, 1); err != nil || n != logDefault {
+	if n, err := limitArg([]string{"lazersword"}, 1); err != nil || n != logDefault {
 		t.Fatalf("default: %d %v", n, err)
 	}
-	if n, err := limitArg([]string{"egdir", "7"}, 1); err != nil || n != 7 {
+	if n, err := limitArg([]string{"lazersword", "7"}, 1); err != nil || n != 7 {
 		t.Fatalf("given: %d %v", n, err)
 	}
-	if _, err := limitArg([]string{"egdir", "lots"}, 1); err == nil {
+	if _, err := limitArg([]string{"lazersword", "lots"}, 1); err == nil {
 		t.Fatal("garbage accepted")
 	}
 }
 
 func TestUsageMentionsThreadsAndWorkspaces(t *testing.T) {
-	for _, want := range []string{"eg thread new NAME [-w WORKSPACE] [-r REPO]...", "eg thread resume THREAD", "eg thread ls", "eg thread show THREAD", "eg thread log THREAD [N]", "eg thread settle THREAD", "eg thread archive THREAD", "eg log AGENT [N]"} {
+	for _, want := range []string{"lzr thread new NAME [-w WORKSPACE] [-r REPO]...", "lzr thread resume THREAD", "lzr thread ls", "lzr thread show THREAD", "lzr thread log THREAD [N]", "lzr thread settle THREAD", "lzr thread archive THREAD", "lzr log AGENT [N]"} {
 		if !strings.Contains(usage, want) {
 			t.Errorf("usage lacks %q", want)
 		}
-		if !strings.HasPrefix(want, "eg log") && !strings.Contains(threadUsage, want) {
+		if !strings.HasPrefix(want, "lzr log") && !strings.Contains(threadUsage, want) {
 			t.Errorf("thread usage lacks %q", want)
 		}
 	}
-	for _, want := range []string{"eg workspace new NAME [--dir DIR] [URL|PATH...]", "eg workspace adopt NAME REPO...", "eg workspace ls", "eg workspace start|stop|rm NAME"} {
+	for _, want := range []string{"lzr workspace new NAME [--dir DIR] [URL|PATH...]", "lzr workspace adopt NAME REPO...", "lzr workspace ls", "lzr workspace start|stop|rm NAME"} {
 		if !strings.Contains(usage, want) {
 			t.Errorf("usage lacks %q", want)
 		}
 	}
-	for _, want := range []string{"eg workspace new NAME [--dir DIR] [URL|PATH...]", "eg workspace adopt NAME REPO...", "eg workspace ls", "eg workspace start NAME", "eg workspace stop NAME", "eg workspace rm NAME"} {
+	for _, want := range []string{"lzr workspace new NAME [--dir DIR] [URL|PATH...]", "lzr workspace adopt NAME REPO...", "lzr workspace ls", "lzr workspace start NAME", "lzr workspace stop NAME", "lzr workspace rm NAME"} {
 		if !strings.Contains(workspaceUsage, want) {
 			t.Errorf("workspace usage lacks %q", want)
 		}
@@ -576,37 +576,37 @@ func TestUsageMentionsThreadsAndWorkspaces(t *testing.T) {
 			t.Errorf("usage still says %q", gone)
 		}
 	}
-	if !strings.Contains(usage, "eg new is the same") || !strings.Contains(workspaceUsage, "eg new is eg workspace new") {
-		t.Error("usage does not say eg new is eg workspace new")
+	if !strings.Contains(usage, "lzr new is the same") || !strings.Contains(workspaceUsage, "lzr new is lzr workspace new") {
+		t.Error("usage does not say lzr new is lzr workspace new")
 	}
 }
 
 func TestCLIHostDefaultsToThisMachine(t *testing.T) {
 	cfg := config.Default()
 	cfg.Hosts = map[string]config.Host{"local": {}, "box": {SSH: "me@box"}}
-	t.Setenv("EG_HOST", "")
-	t.Setenv("EG_ENV", "")
+	t.Setenv("LZR_HOST", "")
+	t.Setenv("LZR_ENV", "")
 	if h, err := cliHost(cfg); err != nil || h.Name != "local" || box(cfg) != nil {
 		t.Fatal(h, err)
 	}
-	t.Setenv("EG_HOST", "box")
+	t.Setenv("LZR_HOST", "box")
 	if h, err := cliHost(cfg); err != nil || h.Name != "box" || box(cfg) == nil || box(cfg).Host != "me@box" {
 		t.Fatal(h, err)
 	}
-	t.Setenv("EG_HOST", "other@cloud")
+	t.Setenv("LZR_HOST", "other@cloud")
 	if h, err := cliHost(cfg); err != nil || h.SSH != "other@cloud" {
 		t.Fatal(h, err)
 	}
-	t.Setenv("EG_HOST", "cloud")
+	t.Setenv("LZR_HOST", "cloud")
 	if _, err := cliHost(cfg); err == nil {
 		t.Fatal("an unknown host name should be an error")
 	}
-	t.Setenv("EG_HOST", "")
-	t.Setenv("EG_ENV", "box")
+	t.Setenv("LZR_HOST", "")
+	t.Setenv("LZR_ENV", "box")
 	if h, err := cliHost(cfg); err != nil || h.Name != "box" {
-		t.Fatal("EG_ENV should still pick a host:", h, err)
+		t.Fatal("LZR_ENV should still pick a host:", h, err)
 	}
-	t.Setenv("EG_ENV", "")
+	t.Setenv("LZR_ENV", "")
 	cfg.Defaults.Host = "box"
 	if h, err := cliHost(cfg); err != nil || h.Name != "box" {
 		t.Fatal("[defaults] host should pick a host:", h, err)
@@ -649,14 +649,14 @@ func TestCommandsAgainstDaemon(t *testing.T) {
 	cfg := config.Default()
 	cfg.Hosts = map[string]config.Host{"here": {}}
 	cfg.Tmux.SocketName = srv.SocketName
-	cfg.Paths.Socket = filepath.Join(dir, "eg.sock")
+	cfg.Paths.Socket = filepath.Join(dir, "lzr.sock")
 	cfg.Paths.Events = filepath.Join(dir, "events")
 	cfg.Paths.Workspaces = filepath.Join(dir, "workspaces")
 	cfg.Paths.Projects = filepath.Join(dir, "projects")
 	cfg.Paths.Threads = filepath.Join(dir, "threads")
 	cfg.Paths.Work = filepath.Join(dir, "work")
 	cfg.Profiles["sleeper"] = config.Profile{Command: []string{"sleep", "300"}, Resume: []string{"sleep", "300"}, Interrupt: []string{"C-c"}}
-	st, err := store.Open(filepath.Join(dir, "eg.db"))
+	st, err := store.Open(filepath.Join(dir, "lzr.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -790,7 +790,7 @@ func TestCommandsAgainstDaemon(t *testing.T) {
 	got = out(func() error {
 		return cmdWorkspace(ctx, cfg, c, []string{"adopt", "shop", "web", filepath.Join(cfg.Paths.Projects, "api")})
 	})
-	want := "shop adopted at " + shop + "\n  web -> " + filepath.Join(cfg.Paths.Projects, "web") + "\n  api -> " + filepath.Join(cfg.Paths.Projects, "api") + "\neg thread new NAME -w shop"
+	want := "shop adopted at " + shop + "\n  web -> " + filepath.Join(cfg.Paths.Projects, "web") + "\n  api -> " + filepath.Join(cfg.Paths.Projects, "api") + "\nlzr thread new NAME -w shop"
 	if !strings.HasPrefix(got, want) {
 		t.Fatalf("adopt:\n%s\nwant prefix:\n%s", got, want)
 	}
@@ -799,7 +799,7 @@ func TestCommandsAgainstDaemon(t *testing.T) {
 			t.Fatalf("%s not linked: %q %v", name, target, err)
 		}
 	}
-	if data, err := os.ReadFile(filepath.Join(shop, "egdir.json")); err != nil || !strings.Contains(string(data), `"web"`) || !strings.Contains(string(data), `"api"`) {
+	if data, err := os.ReadFile(filepath.Join(shop, "lazersword.json")); err != nil || !strings.Contains(string(data), `"web"`) || !strings.Contains(string(data), `"api"`) {
 		t.Fatalf("recipe skeleton: %v\n%s", err, data)
 	}
 	got = out(func() error { return cmdWorkspaceLs(ctx, c, nil) })
@@ -837,7 +837,7 @@ func gitIn(t *testing.T, dir string, args ...string) {
 	}
 	cmd := exec.Command("git", args...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=eg", "GIT_AUTHOR_EMAIL=eg@test", "GIT_COMMITTER_NAME=eg", "GIT_COMMITTER_EMAIL=eg@test", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
+	cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=lzr", "GIT_AUTHOR_EMAIL=lzr@test", "GIT_COMMITTER_NAME=lzr", "GIT_COMMITTER_EMAIL=lzr@test", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("git %s: %v\n%s", strings.Join(args, " "), err, out)
 	}
@@ -862,7 +862,7 @@ func TestWorkspaceRmNamesTheKeptVolume(t *testing.T) {
 		if json.NewDecoder(conn).Decode(&req) != nil || req.Method != "workspace.rm" {
 			return
 		}
-		res, _ := json.Marshal(proto.WorkspaceRemoved{Workspace: model.Workspace{Name: "shop", Location: "/w/shop"}, Volume: "egdir-ws-shop-db"})
+		res, _ := json.Marshal(proto.WorkspaceRemoved{Workspace: model.Workspace{Name: "shop", Location: "/w/shop"}, Volume: "lazersword-ws-shop-db"})
 		_ = json.NewEncoder(conn).Encode(proto.Response{V: 1, ID: req.ID, Result: res})
 	}()
 	c, err := client.Dial(sock)
@@ -877,7 +877,7 @@ func TestWorkspaceRmNamesTheKeptVolume(t *testing.T) {
 	if err := cmdWorkspace(context.Background(), config.Config{}, c, []string{"rm", "shop"}); err != nil {
 		t.Fatal(err)
 	}
-	want := "shop forgotten; /w/shop is kept\nits databases are kept in volume egdir-ws-shop-db; docker volume rm egdir-ws-shop-db drops them\n"
+	want := "shop forgotten; /w/shop is kept\nits databases are kept in volume lazersword-ws-shop-db; docker volume rm lazersword-ws-shop-db drops them\n"
 	if buf.String() != want {
 		t.Fatalf("rm printed %q", buf.String())
 	}
@@ -915,7 +915,7 @@ func TestCommentParams(t *testing.T) {
 }
 
 func TestThreadNewLater(t *testing.T) {
-	p, err := threadNewParams([]string{"tidy", "--later", "-r", "egdir", "-m", "tidy the store"}, io.Discard)
+	p, err := threadNewParams([]string{"tidy", "--later", "-r", "lazersword", "-m", "tidy the store"}, io.Discard)
 	if err != nil || !p.Later || p.Message != "tidy the store" || p.Name != "tidy" {
 		t.Fatalf("%+v %v", p, err)
 	}

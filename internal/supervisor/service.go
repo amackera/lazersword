@@ -16,11 +16,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nornscode/egdir/internal/config"
-	"github.com/nornscode/egdir/internal/model"
-	"github.com/nornscode/egdir/internal/proto"
-	"github.com/nornscode/egdir/internal/store"
-	"github.com/nornscode/egdir/internal/tmux"
+	"github.com/nornscode/lazersword/internal/config"
+	"github.com/nornscode/lazersword/internal/model"
+	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/nornscode/lazersword/internal/store"
+	"github.com/nornscode/lazersword/internal/tmux"
 )
 
 // Service is the supervisor's application core. Every method is safe for
@@ -43,7 +43,7 @@ type Service struct {
 	now         func() time.Time
 	skipCmd     string // pane command that is this program (the TUI's own window)
 	// stageCmd is the stage's command line; with then, it follows another
-	// command and keeps the pane only as the last one beside eg.
+	// command and keeps the pane only as the last one beside lzr.
 	stageCmd func(then bool) string
 	sockOnce sync.Once
 	sockPath string
@@ -229,8 +229,8 @@ func (s *Service) loop(ctx context.Context) {
 	}
 }
 
-// SetStageCommand replaces the stage's command line, which is eg itself:
-// for a test in another package, whose binary is not eg.
+// SetStageCommand replaces the stage's command line, which is lzr itself:
+// for a test in another package, whose binary is not lzr.
 func (s *Service) SetStageCommand(cmd func(then bool) string) { s.stageCmd = cmd }
 
 // Reconcile reads every tmux server once.
@@ -529,7 +529,7 @@ func (s *Service) resolve(ref string) (*model.Agent, *proto.Error) {
 	case 1:
 		return found[0], nil
 	case 0:
-		return nil, &proto.Error{Code: proto.ErrNotFound, Message: fmt.Sprintf("no agent %q; `eg ls` shows them", ref)}
+		return nil, &proto.Error{Code: proto.ErrNotFound, Message: fmt.Sprintf("no agent %q; `lzr ls` shows them", ref)}
 	}
 	names := make([]string, len(found))
 	for i, a := range found {
