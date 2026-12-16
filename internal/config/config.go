@@ -96,6 +96,12 @@ type Profile struct {
 	// the agent as --model; the first is the default. Empty asks nothing
 	// and passes nothing, as a config from before models did.
 	Models []string `toml:"models"`
+	// Efforts are the thinking levels the new-thread form offers, passed to
+	// the agent as EffortArgs with {effort} replaced. Empty offers none.
+	Efforts    []string `toml:"efforts"`
+	EffortArgs []string `toml:"effort_args"`
+	// PlanArgs start the agent in plan mode; empty offers no plan mode.
+	PlanArgs []string `toml:"plan_args"`
 }
 
 // DefaultModel is the profile's first model, "" when it names none.
@@ -194,7 +200,9 @@ func Default() Config {
 		Hosts:      map[string]Host{},
 		Profiles: map[string]Profile{
 			"claude": {Command: []string{"claude"}, Resume: []string{"claude", "--continue"}, ResumeSession: []string{"claude", "--resume", "{session}"}, Interrupt: []string{"Escape"},
-				Models: []string{"claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-5-5", "claude-haiku-5-5"}},
+				Models:  []string{"claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-5-5", "claude-haiku-5-5"},
+				Efforts: []string{"low", "medium", "high", "xhigh", "max"}, EffortArgs: []string{"--effort", "{effort}"},
+				PlanArgs: []string{"--permission-mode", "plan"}},
 			// --no-daemon: Codex otherwise runs turns, and its hooks, in a shared
 			// background server with the environment of whichever pane started it,
 			// so lazersword-notify could not tell which window a hook is for.
@@ -485,6 +493,12 @@ func (c Config) Validate() error {
 	for name, p := range c.Profiles {
 		if len(p.Models) > 0 && len(p.Command) == 0 {
 			return fmt.Errorf("[profiles.%s] models needs a command to pass --model to", name)
+		}
+		if len(p.Efforts) > 0 && len(p.EffortArgs) == 0 {
+			return fmt.Errorf("[profiles.%s] efforts needs effort_args to pass them, e.g. [\"--effort\", \"{effort}\"]", name)
+		}
+		if (len(p.EffortArgs) > 0 || len(p.PlanArgs) > 0) && len(p.Command) == 0 {
+			return fmt.Errorf("[profiles.%s] effort_args and plan_args need a command to pass them to", name)
 		}
 		for _, m := range p.Models {
 			if strings.TrimSpace(m) == "" || strings.ContainsAny(m, " \t") {

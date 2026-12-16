@@ -180,3 +180,22 @@ func TestLaunchPassesTheModel(t *testing.T) {
 		t.Fatalf("a model for a shell: %v", perr)
 	}
 }
+
+// A thinking level and plan mode reach the agent as its profile's
+// effort_args and plan_args, after the model and before the first message.
+func TestLaunchPassesEffortAndPlan(t *testing.T) {
+	_, svc, st, dir := threadFixture(t)
+	defer st.Close()
+	ctx := context.Background()
+	argv := filepath.Join(dir, "argv")
+	svc.cfg.Profiles["rec"] = config.Profile{Command: []string{"sh", "-c", `echo "[$*]" >> ` + argv + `; exec sleep 300`, "sh"},
+		EffortArgs: []string{"--effort", "{effort}"}, PlanArgs: []string{"--permission-mode", "plan"}}
+	if _, perr := svc.ThreadNew(ctx, proto.ThreadNewParams{Name: "think", Projects: []string{"demo"}, Profile: "rec", Model: "m1", Effort: "high", Plan: true, Message: "go"}); perr != nil {
+		t.Fatal(perr)
+	}
+	waitFile(t, argv, "[--model m1 --effort high --permission-mode plan go]")
+	svc.cfg.Profiles["bare"] = config.Profile{Command: []string{"sleep", "300"}}
+	if _, perr := svc.launchInThread(ctx, proto.LaunchParams{Thread: "think", Profile: "bare", Plan: true}); perr == nil || !strings.Contains(perr.Message, "plan_args") {
+		t.Fatalf("plan mode for a profile without plan_args: %v", perr)
+	}
+}

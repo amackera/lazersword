@@ -90,10 +90,12 @@ comment THREAD [FILE:LINE] TEXT` and `lzr thread hold THREAD [NOTE]` answer
 it. `lzr` alone is the TUI; `prefix g`
 returns from an agent to it, with no supervisor needed. The TUI is the
 list and the footer; there is no prompt line and no conversation panel.
-`t` opens the new-thread launcher with a prompt first, then workspace and
-one combined profile/model picker (on `main`, repositories before the model).
+`t` opens the new-thread form: the prompt, and under it the workspace, the
+repositories (on `main`), the model, the thinking level and plan mode, each
+already filled in from the selected thread and the last choices; tab and the
+arrows change them and enter creates the thread and starts its agent.
 The name comes from the prompt's first three meaningful words, with a numeric
-suffix if needed; choosing the model creates the thread and starts its agent.
+suffix if needed.
 Inside
 tmux its window is a desk: Enter on an agent or shell pulls its real pane
 beside `lzr` with the keys (a box's, from a laptop, as a pane running the

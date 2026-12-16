@@ -37,6 +37,7 @@ type popupReq struct {
 	Items  []popupItem  // palette
 	Text   string       // confirm: what follows a yes
 	Steps  []launchStep // launcher: its questions, in order; Prompt is its title
+	Fields []formField  // the new-thread form: its choices under the prompt; Prompt is its title
 }
 
 // popupResult is how it closed. A palette with no ID was dismissed.
@@ -106,6 +107,7 @@ type modal struct {
 	width, height int
 	closed        bool
 	ls            *launchStepper // the launcher's steps (launcher.go)
+	tf            *threadForm    // the new-thread form (threadform.go)
 }
 
 func loadModal(dir string) (*modal, error) {
@@ -118,6 +120,10 @@ func loadModal(dir string) (*modal, error) {
 		return nil, err
 	}
 	ahead, _ := os.ReadFile(filepath.Join(dir, "ahead"))
+	if p.req.Kind == popupThread {
+		p.startThreadForm(string(ahead))
+		return p, nil
+	}
 	if p.req.Kind == popupLauncher {
 		if len(p.req.Steps) == 0 {
 			return nil, fmt.Errorf("a launcher with no steps")
@@ -163,11 +169,18 @@ func (p *modal) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			p.sizeLauncher()
 			return p, nil
 		}
+		if p.tf != nil {
+			p.sizeThreadForm()
+			return p, nil
+		}
 		p.filter.SetWidth(max(10, p.width-ansi.StringWidth(p.req.Prompt)-1))
 		p.keepVisible()
 		return p, nil
 	case tea.PasteMsg:
 		msg.Content = strings.ReplaceAll(msg.Content, "\n", " ")
+		if p.tf != nil {
+			return p.threadFormPaste(msg)
+		}
 		var cmd tea.Cmd
 		if p.ls != nil {
 			if p.req.Steps[p.ls.idx].choice() {
@@ -187,6 +200,9 @@ func (p *modal) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if p.ls != nil {
 			return p.launcherKey(msg)
+		}
+		if p.tf != nil {
+			return p.threadFormKey(msg)
 		}
 		return p.paletteKey(msg)
 	}
@@ -264,6 +280,9 @@ func (p *modal) View() tea.View {
 	}
 	if p.ls != nil {
 		return p.launcherView(v)
+	}
+	if p.tf != nil {
+		return p.threadFormView(v)
 	}
 	if p.req.Kind == popupConfirm {
 		return p.confirmView(v)

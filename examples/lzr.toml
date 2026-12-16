@@ -104,13 +104,19 @@ base = 4000
 # resumes a known session id ({session} is replaced). interrupt is the tmux key
 # sent by agent.interrupt, to that pane only. models are what the launcher
 # (A) offers after the profile, passed to the agent as --model, the first the
-# default; a profile without models asks nothing and passes nothing.
+# default; a profile without models asks nothing and passes nothing. efforts
+# are the thinking levels the new-thread form (t) offers, passed as
+# effort_args with {effort} replaced; plan_args start the agent in plan mode.
+# A profile without them offers neither.
 [profiles.claude]
 command        = ["claude"]
 resume         = ["claude", "--continue"]
 resume_session = ["claude", "--resume", "{session}"]
 interrupt      = ["Escape"]
 models         = ["claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-5-5", "claude-haiku-5-5"]
+efforts        = ["low", "medium", "high", "xhigh", "max"]
+effort_args    = ["--effort", "{effort}"]
+plan_args      = ["--permission-mode", "plan"]
 
 # --no-daemon keeps Codex's hooks in its own pane, where lazersword-notify can see
 # which window it is; the shared background server has some other pane's env.

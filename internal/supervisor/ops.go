@@ -600,6 +600,22 @@ func (s *Service) Launch(ctx context.Context, p proto.LaunchParams) (proto.Agent
 		}
 		argv = append(argv, "--model", p.Model)
 	}
+	if p.Effort != "" {
+		if len(argv) == 0 || len(profile.EffortArgs) == 0 {
+			s.mu.Unlock()
+			return proto.AgentView{}, &proto.Error{Code: proto.ErrBadRequest, Message: fmt.Sprintf("profile %s has no effort_args to pass a thinking level with", profileName)}
+		}
+		for _, a := range profile.EffortArgs {
+			argv = append(argv, strings.ReplaceAll(a, "{effort}", p.Effort))
+		}
+	}
+	if p.Plan {
+		if len(argv) == 0 || len(profile.PlanArgs) == 0 {
+			s.mu.Unlock()
+			return proto.AgentView{}, &proto.Error{Code: proto.ErrBadRequest, Message: fmt.Sprintf("profile %s has no plan_args to start it in plan mode", profileName)}
+		}
+		argv = append(argv, profile.PlanArgs...)
+	}
 	argv = append(argv, p.Extra...)
 	env := map[string]string{"LAZERSWORD_WINDOW": p.Name}
 	for k, v := range profile.Env {
