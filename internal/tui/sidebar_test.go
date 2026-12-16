@@ -149,7 +149,7 @@ func TestWaitingCard(t *testing.T) {
 	if strings.Contains(text, "Needs you") {
 		t.Fatalf("a group has no heading:\n%s", text)
 	}
-	for _, want := range []string{"◆ waiting", "fix-login", "⑂ fix-login", "+12 −3", "✳❯", "run make migrate?", "▎"} {
+	for _, want := range []string{"◆ waiting", "fix-login", "+12 −3", "✳❯", "run make migrate?", "▎"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("no %q in\n%s", want, text)
 		}

@@ -221,7 +221,7 @@ func (m *Model) renderMiniGroup(r row, w int) string {
 // The lines of a card after its first.
 const (
 	partName = "name" // the thread's name
-	partMeta = "meta" // its branch, how far it moved, who works in it
+	partMeta = "meta" // how far it moved, who works in it
 	partNote = "note" // what it waits on, for one that needs you
 )
 
@@ -346,15 +346,11 @@ func (m *Model) renderCardPart(r row, w int) string {
 		}
 		return m.cardLine(r.env, th, " "+st.Render(name), "", w)
 	case partMeta:
-		branch := ""
-		if th.Branch != "" {
-			branch = "⑂ " + th.Branch
-		}
 		right := strings.TrimSpace(m.cardDiff(r.env, th) + " " + m.cardAgents(r.env, th))
 		if right != "" {
 			right += " "
 		}
-		return m.cardLine(r.env, th, " "+dim.Render(ansi.Truncate(branch, max(4, w/2), "…")), right, w)
+		return m.cardLine(r.env, th, "", right, w)
 	case partNote:
 		_, st := cardState(th)
 		return m.cardLine(r.env, th, " "+st.UnsetBold().Render(cardNote(th)), "", w)
