@@ -667,7 +667,13 @@ func (s *Service) threadView(t *model.Thread) proto.ThreadView {
 	v.Activity, v.Attention = model.Rollup(agents, now, stale)
 	if !t.Open() || t.Settled() {
 		v.Activity, v.Attention = model.ActivityDone, model.AttentionNone
+		v.Since = t.SettledAt
 		return v
+	}
+	for _, a := range agents {
+		if model.Describe(a, now, stale).Activity == v.Activity && a.Observation.At.After(v.Since) {
+			v.Since = a.Observation.At
+		}
 	}
 	// An owned service whose ready stopped answering fails the thread, below
 	// only an agent that waits on a person.

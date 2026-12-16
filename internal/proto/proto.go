@@ -116,6 +116,9 @@ type ThreadView struct {
 	// Opening is a thread still being made: its row is there, its worktrees
 	// and first window are not yet.
 	Opening bool `json:"opening,omitempty"`
+	// Since is when the thread came to its state: the newest report of the
+	// agents in that state, or when it was settled; zero when nothing says.
+	Since time.Time `json:"since,omitempty"`
 }
 
 // Entry is one line of an agent's conversation, normalized from its
