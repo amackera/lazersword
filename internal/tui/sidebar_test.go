@@ -137,6 +137,7 @@ func TestWaitingCard(t *testing.T) {
 	st.Threads[0].Activity = model.ActivityWaiting
 	st.Threads[0].Attention = model.AttentionWaiting
 	st.Threads[0].Waiting = "run make migrate?"
+	st.Agents[0].Model, st.Agents[0].Context = "claude-opus-5-5", 142_300
 	m, _ := testModel(st)
 	m.width, m.height = stateWidth, 30
 	m.stats = map[string]statEntry{"box/th1": {at: time.Now(), repos: []proto.RepoStat{{Name: "lazersword", Added: 12, Removed: 3}}, ok: true}}
@@ -149,7 +150,7 @@ func TestWaitingCard(t *testing.T) {
 	if strings.Contains(text, "Needs you") {
 		t.Fatalf("a group has no heading:\n%s", text)
 	}
-	for _, want := range []string{"◆ waiting", "fix-login", "+12 −3", "✳❯", "run make migrate?", "▎"} {
+	for _, want := range []string{"◆ waiting", "fix-login", "opus 5.5 · 142k", "+12 −3", "✳❯", "run make migrate?", "▎"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("no %q in\n%s", want, text)
 		}
@@ -341,6 +342,20 @@ func TestStripFoldsThreadsToMarks(t *testing.T) {
 	for _, l := range strings.Split(text, "\n") {
 		if ansi.StringWidth(l) > w {
 			t.Fatalf("line %q is wider than %d", l, w)
+		}
+	}
+}
+
+// A model id is said short, and a context size in thousands or millions.
+func TestCardUsageWords(t *testing.T) {
+	for id, want := range map[string]string{"claude-opus-5-5": "opus 5.5", "claude-sonnet-4-5-20250929": "sonnet 4.5", "claude-fable-5-2": "fable 5.2", "opus": "opus"} {
+		if got := modelName(id); got != want {
+			t.Errorf("modelName(%q) = %q, want %q", id, got, want)
+		}
+	}
+	for n, want := range map[int]string{800: "1k", 142_300: "142k", 1_260_000: "1.3M"} {
+		if got := tokens(n); got != want {
+			t.Errorf("tokens(%d) = %q, want %q", n, got, want)
 		}
 	}
 }

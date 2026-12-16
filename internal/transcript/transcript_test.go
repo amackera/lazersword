@@ -313,3 +313,21 @@ func TestOpenedPairsCallAndResult(t *testing.T) {
 		t.Fatalf("opened: %q", got)
 	}
 }
+
+// The last main-line reply says the model and the context size: its input,
+// cache reads, and cache writes. A subagent's reply and one Claude Code
+// wrote itself do not count.
+func TestUsage(t *testing.T) {
+	data := []byte(`{"type":"assistant","uuid":"a","message":{"role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"one"}],"usage":{"input_tokens":2,"cache_read_input_tokens":90000,"cache_creation_input_tokens":8000}}}
+{"type":"assistant","uuid":"b","isSidechain":true,"agentId":"s1","message":{"role":"assistant","model":"claude-haiku-5-5","content":[{"type":"text","text":"sub"}],"usage":{"input_tokens":5,"cache_read_input_tokens":4000}}}
+{"type":"assistant","uuid":"c","isApiErrorMessage":true,"message":{"role":"assistant","model":"<synthetic>","content":[{"type":"text","text":"overloaded"}],"usage":{"input_tokens":0}}}
+`)
+	entries, _ := Parse(data, 0)
+	model, size, ok := Usage(entries)
+	if !ok || model != "claude-opus-5-5" || size != 98002 {
+		t.Fatalf("Usage = %q, %d, %v", model, size, ok)
+	}
+	if _, _, ok := Usage(entries[1:]); ok {
+		t.Fatal("a subagent's or a synthetic reply gave a usage")
+	}
+}

@@ -144,6 +144,10 @@ type Entry struct {
 	// And the reason, when the entry is the one Claude Code writes as a
 	// turn dies on an API error: its error value and its text.
 	APIError string `json:"-"`
+	// And on an assistant line, the model that wrote it and the tokens it
+	// read: the conversation's size at that point.
+	Model   string `json:"-"`
+	Context int    `json:"-"`
 }
 
 // ProcStats is an agent's process tree.

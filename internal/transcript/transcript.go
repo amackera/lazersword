@@ -221,6 +221,17 @@ func parse(data []byte, offset int64) (entries []proto.Entry, next int64, spawns
 	return entries, next, spawns
 }
 
+// Usage is the model and context size of the last reply in entries that
+// says them, leaving out subagents'; ok is false when none does.
+func Usage(entries []proto.Entry) (model string, context int, ok bool) {
+	for i := len(entries) - 1; i >= 0; i-- {
+		if e := entries[i]; e.Side == "" && e.Model != "" && e.Context > 0 {
+			return e.Model, e.Context, true
+		}
+	}
+	return "", 0, false
+}
+
 // MarkAsk flips a final assistant text that ends in a question mark to an
 // ask. It is a guess from the text; the hooks are the reliable signal, so
 // the supervisor undoes it when the conversation moves on.
@@ -265,8 +276,18 @@ type line struct {
 
 type message struct {
 	Role    string          `json:"role"`
+	Model   string          `json:"model"`
 	Content json.RawMessage `json:"content"` // a string, or a list of blocks
+	Usage   struct {
+		Input       int `json:"input_tokens"`
+		CacheRead   int `json:"cache_read_input_tokens"`
+		CacheCreate int `json:"cache_creation_input_tokens"`
+	} `json:"usage"`
 }
+
+// synthetic is the model Claude Code names on the entries it writes itself,
+// such as an API error.
+const synthetic = "<synthetic>"
 
 type block struct {
 	Type      string          `json:"type"`
@@ -336,6 +357,10 @@ func lineEntries(raw []byte) ([]proto.Entry, spawn) {
 		e.Side = side
 		if l.IsAPIError && e.Role == RoleAssistant {
 			e.APIError = apiError(l.Error, e.Text)
+		}
+		if l.Type == "assistant" && m.Model != synthetic {
+			e.Model = m.Model
+			e.Context = m.Usage.Input + m.Usage.CacheRead + m.Usage.CacheCreate
 		}
 		out = append(out, e)
 	}
