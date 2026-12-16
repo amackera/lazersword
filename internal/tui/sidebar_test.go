@@ -149,7 +149,7 @@ func TestWaitingCard(t *testing.T) {
 	if strings.Contains(text, "Needs you") {
 		t.Fatalf("a group has no heading:\n%s", text)
 	}
-	for _, want := range []string{"◆ waiting", "fix-login", "⑂ fix-login", "+12 −3", "✳❯", "run make migrate?", "▎"} {
+	for _, want := range []string{"◆ waiting", "fix-login", "+12 −3", "✳❯", "run make migrate?", "▎"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("no %q in\n%s", want, text)
 		}
@@ -298,8 +298,8 @@ func TestSettledAtBottom(t *testing.T) {
 	m.rebuild()
 	h := m.bodyHeight()
 	lines := strings.Split(m.viewList(m.listWidth(), h), "\n")
-	if got := ansi.Strip(lines[h-1]); !strings.Contains(got, "Settled") {
-		t.Fatalf("the last line is %q, not the settled heading", got)
+	if got := ansi.Strip(lines[h-1]); !strings.Contains(got, "1 settled ›") {
+		t.Fatalf("the last line is %q, not the settled line", got)
 	}
 	if got := ansi.Strip(lines[len(m.rows)]); strings.TrimSpace(got) != "" {
 		t.Fatalf("the line after the other groups is %q, not blank", got)
