@@ -314,7 +314,8 @@ func (m *Model) cardLine(e *env, th *proto.ThreadView, l, r string, w int) strin
 }
 
 // renderCard is a card's first line: its workspace, and its state with how
-// long the thread has been open.
+// long it has been in it, or, when nothing says, how long the thread has
+// been open.
 func (m *Model) renderCard(r row, w int, _ bool) string {
 	th := r.thread
 	where := th.Workspace
@@ -322,13 +323,22 @@ func (m *Model) renderCard(r row, w int, _ bool) string {
 		where += " · " + r.env.Name
 	}
 	state, st := cardState(th)
-	if !th.CreatedAt.IsZero() {
-		state += " " + model.FormatAge(time.Since(th.CreatedAt))
+	if since := cardSince(th); !since.IsZero() {
+		state += " " + model.FormatAge(time.Since(since))
 	}
 	if r.dim {
 		st = dim
 	}
 	return m.cardLine(r.env, th, " "+dim.Render(where), st.Render(state)+" ", w)
+}
+
+// cardSince is when a card's state began, for its age: a planned or opening
+// thread counts from when it was made.
+func cardSince(th *proto.ThreadView) time.Time {
+	if th.Since.IsZero() || th.Planned || th.Opening {
+		return th.CreatedAt
+	}
+	return th.Since
 }
 
 // renderCardPart is one of a card's lines after its first.
