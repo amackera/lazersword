@@ -16,7 +16,7 @@ import (
 
 // The list is threads as cards, and a window outside any thread as a row
 // of its own only while it needs you or works; an idle thread is in Idle,
-// and one you settled in Settled, folded behind its count until it is opened.
+// and one you settled in Settled, folded to its count on the footer until it is opened.
 func TestSidebarByState(t *testing.T) {
 	st := mixedState()
 	st.Threads = append(st.Threads,
@@ -40,7 +40,7 @@ func TestSidebarByState(t *testing.T) {
 		}
 		return strings.Join(out, " ")
 	}
-	want := "agent:a4 spacer spacer agent:a3 spacer thread:box/th1 card:name card:meta spacer spacer thread:box/th3 card:name card:meta spacer spacer group:settled"
+	want := "agent:a4 spacer spacer agent:a3 spacer thread:box/th1 card:name card:meta spacer spacer thread:box/th3 card:name card:meta spacer"
 	if got := keys(); got != want {
 		t.Fatalf("rows\n got %s\nwant %s", got, want)
 	}
@@ -52,7 +52,7 @@ func TestSidebarByState(t *testing.T) {
 	// z shows the settled threads from wherever the cursor is, and hides
 	// them again; one under the cursor gives it to the thread above.
 	press(m, "z")
-	if got := keys(); got != want+" thread:box/th2 card:name card:meta spacer" {
+	if got := keys(); got != want+" spacer group:settled thread:box/th2 card:name card:meta spacer" {
 		t.Fatalf("settled did not open to its threads alone: %s", got)
 	}
 	selectRow(t, m, "thread:box/th2")
@@ -287,8 +287,9 @@ func TestStopKeepsDiffWhileReread(t *testing.T) {
 	}
 }
 
-// The settled group sits at the bottom of the list, below the space the
-// other groups leave, and a click on its heading still opens it.
+// Folded, the settled count is on the footer line, and a click on it opens
+// the group; open, its heading sits at the bottom of the list, below the
+// space the other groups leave, and a click on it folds the group again.
 func TestSettledAtBottom(t *testing.T) {
 	st := mixedState()
 	st.Threads = append(st.Threads,
@@ -296,17 +297,29 @@ func TestSettledAtBottom(t *testing.T) {
 	m, _ := testModel(st)
 	m.opened = nil
 	m.rebuild()
-	h := m.bodyHeight()
-	lines := strings.Split(m.viewList(m.listWidth(), h), "\n")
-	if got := ansi.Strip(lines[h-1]); !strings.Contains(got, "1 settled ›") {
-		t.Fatalf("the last line is %q, not the settled line", got)
+	foot := ansi.Strip(m.viewFooter())
+	if !strings.HasSuffix(foot, "1 settled ›") {
+		t.Fatalf("the footer is %q, without the settled count", foot)
 	}
-	if got := ansi.Strip(lines[len(m.rows)]); strings.TrimSpace(got) != "" {
-		t.Fatalf("the line after the other groups is %q, not blank", got)
-	}
-	m.click(tea.Mouse{Button: tea.MouseLeft, Y: h - 1})
+	m.click(tea.Mouse{Button: tea.MouseLeft, X: len([]rune(foot)) - 2, Y: m.height - 1})
 	if !m.settledOpen() {
-		t.Fatal("a click on the settled heading did not open it")
+		t.Fatal("a click on the settled count did not open it")
+	}
+	if foot := ansi.Strip(m.viewFooter()); strings.Contains(foot, "settled") {
+		t.Fatalf("open, the footer still counts settled: %q", foot)
+	}
+	h := m.bodyHeight()
+	if len(m.rows) >= h {
+		t.Skip("the list is too tall to leave a gap")
+	}
+	lines := strings.Split(m.viewList(m.listWidth(), h), "\n")
+	at, gap := m.settledGap(h)
+	if got := ansi.Strip(lines[at+gap]); !strings.Contains(got, "1 settled") {
+		t.Fatalf("the settled heading is not below the gap: %q", got)
+	}
+	m.click(tea.Mouse{Button: tea.MouseLeft, Y: at + gap})
+	if m.settledOpen() {
+		t.Fatal("a click on the settled heading did not fold it")
 	}
 }
 

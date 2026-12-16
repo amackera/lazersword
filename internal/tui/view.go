@@ -517,10 +517,35 @@ func (m *Model) viewFooter() string {
 	if m.filter != "" {
 		parts = append(parts, dim.Render("/"+m.filter))
 	}
+	if label := m.settledLabel(); label != "" {
+		parts = append(parts, dim.Render(label))
+	}
 	if len(parts) == 0 {
 		return ""
 	}
 	return ansi.Truncate(" "+strings.Join(parts, dim.Render(" · ")), m.width, "…")
+}
+
+// settledLabel is the folded settled threads' count on the footer, or
+// nothing when none are folded away.
+func (m *Model) settledLabel() string {
+	if m.settledFolded == 0 || m.mode != modeNav || m.pendingKey != "" {
+		return ""
+	}
+	if m.column {
+		return fmt.Sprintf("%d›", m.settledFolded)
+	}
+	return fmt.Sprintf("%d settled ›", m.settledFolded)
+}
+
+// onSettledCount says whether column x of the footer is on its settled count.
+func (m *Model) onSettledCount(x int) bool {
+	label := m.settledLabel()
+	if label == "" {
+		return false
+	}
+	w := ansi.StringWidth(ansi.Strip(m.viewFooter()))
+	return x >= w-ansi.StringWidth(label) && x < w
 }
 
 // viewPending is the footer while a key waits for its second: the prefix,
