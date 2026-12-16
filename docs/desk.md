@@ -635,7 +635,9 @@ list by place is gone, and `[tmux] sidebar` is read and ignored.
   one group off from the next; each card says its own state.
   A thread is a card: its workspace (and host, when there are two) with
   its state as a rune and a word and its age; its name, with ↗ for a PR;
-  lines added and removed against main (read once per card,
+  the model and context size of its Claude agent with the most context,
+  from its transcript's last reply (`opus 5.5 · 142k`), lines added and
+  removed against main (read once per card,
   dropped on a Stop), and a mark per window (✳ Claude, ◈ Codex, ❯ a
   shell); and for one that needs you, what it waits on. Only the selected
   card is filled; one that needs you has a rail in its state's colour.

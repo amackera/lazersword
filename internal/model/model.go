@@ -199,8 +199,10 @@ type Agent struct {
 	Lifecycle       Lifecycle   `json:"lifecycle"`
 	LastActivityAt  time.Time   `json:"last_activity_at"` // tmux window activity, for idle time
 	Observation     Observation `json:"observation"`
-	Children        Children    `json:"children"` // its subagents and background shells, as its hooks last counted them
-	HeartbeatAt     time.Time   `json:"-"`        // the agent's last heartbeat; the stuck rule reads it and nothing else, and it is reread from the hook's file after a restart, never stored
+	Children        Children    `json:"children"`          // its subagents and background shells, as its hooks last counted them
+	Model           string      `json:"model,omitempty"`   // the model of its last reply, from its transcript; never stored
+	Context         int         `json:"context,omitempty"` // tokens its last reply read, its context's size; from its transcript, never stored
+	HeartbeatAt     time.Time   `json:"-"`                 // the agent's last heartbeat; the stuck rule reads it and nothing else, and it is reread from the hook's file after a restart, never stored
 	AckAt           time.Time   `json:"ack_at"`
 	CreatedAt       time.Time   `json:"created_at"`
 	UpdatedAt       time.Time   `json:"updated_at"`

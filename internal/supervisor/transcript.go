@@ -171,6 +171,7 @@ func (s *Service) pollTranscripts(ctx context.Context) {
 		cur.primed = true
 		t.mu.Unlock()
 		s.failOnAPIError(ctx, j.id, entries)
+		s.noteUsage(j.id, entries)
 		if len(opened) > 0 {
 			s.recordOpened(ctx, j.id, opened)
 		}
@@ -180,6 +181,24 @@ func (s *Service) pollTranscripts(ctx context.Context) {
 				Entries: entries})
 		}
 	}
+}
+
+// noteUsage keeps on the agent the model and context size of its last
+// reply, for its thread's card. They are read again from the file after a
+// restart, so they are not stored.
+func (s *Service) noteUsage(agentID string, entries []proto.Entry) {
+	model, size, ok := transcript.Usage(entries)
+	if !ok {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a := s.agents[agentID]
+	if a == nil || (a.Model == model && a.Context == size) {
+		return
+	}
+	a.Model, a.Context = model, size
+	s.publishAgent(a)
 }
 
 // apiErrorEvent is the event a transcript-read failure's observation names.

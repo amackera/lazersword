@@ -15,6 +15,7 @@ package tui
 import (
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -221,7 +222,7 @@ func (m *Model) renderMiniGroup(r row, w int) string {
 // The lines of a card after its first.
 const (
 	partName = "name" // the thread's name
-	partMeta = "meta" // how far it moved, who works in it
+	partMeta = "meta" // its model and context, how far it moved, who works in it
 	partNote = "note" // what it waits on, for one that needs you
 )
 
@@ -360,7 +361,11 @@ func (m *Model) renderCardPart(r row, w int) string {
 		if right != "" {
 			right += " "
 		}
-		return m.cardLine(r.env, th, "", right, w)
+		left := ""
+		if u := cardUsage(r.env, th); u != "" {
+			left = " " + dim.Render(ansi.Truncate(u, max(4, w/2), "…"))
+		}
+		return m.cardLine(r.env, th, left, right, w)
 	case partNote:
 		_, st := cardState(th)
 		return m.cardLine(r.env, th, " "+st.UnsetBold().Render(cardNote(th)), "", w)
@@ -383,6 +388,48 @@ func (m *Model) cardDiff(e *env, th *proto.ThreadView) string {
 		return ""
 	}
 	return addSt.Render(fmt.Sprintf("+%d", add)) + " " + delSt.Render(fmt.Sprintf("−%d", del))
+}
+
+// cardUsage is the model and context size of the thread's agent with the
+// most context, as its transcript last said them: "opus 5.5 · 142k".
+func cardUsage(e *env, th *proto.ThreadView) string {
+	var top *proto.AgentView
+	for i := range e.state.Agents {
+		a := &e.state.Agents[i]
+		if a.ThreadID != th.ID || a.Lifecycle == model.LifecycleGone || a.Context <= 0 {
+			continue
+		}
+		if top == nil || a.Context > top.Context {
+			top = a
+		}
+	}
+	if top == nil {
+		return ""
+	}
+	return modelName(top.Model) + " · " + tokens(top.Context)
+}
+
+// modelName is a model id said short: claude-opus-5-5 is "opus 5.5", and
+// a dated id drops its date.
+func modelName(id string) string {
+	parts := strings.Split(strings.TrimPrefix(id, "claude-"), "-")
+	if n := len(parts); n > 1 && len(parts[n-1]) == 8 {
+		if _, err := strconv.Atoi(parts[n-1]); err == nil {
+			parts = parts[:n-1]
+		}
+	}
+	if len(parts) < 2 {
+		return strings.Join(parts, "-")
+	}
+	return parts[0] + " " + strings.Join(parts[1:], ".")
+}
+
+// tokens is a token count in thousands, or millions from a million up.
+func tokens(n int) string {
+	if n >= 1_000_000 {
+		return strconv.FormatFloat(float64(n)/1e6, 'f', 1, 64) + "M"
+	}
+	return strconv.Itoa((n+500)/1000) + "k"
 }
 
 // cardAgents is a mark for each window in the thread: ✳ Claude, ◈ Codex,
