@@ -89,6 +89,15 @@ func (m *Model) popupClosed(msg popupDone) tea.Cmd {
 	if msg.req.Kind == popupLauncher || msg.req.Kind == popupThread {
 		return m.launcherClosed(msg)
 	}
+	if msg.req.Kind == popupText {
+		if !msg.ok {
+			return m.promptHere(m.prompt) // the popup never opened: ask on the footer
+		}
+		if msg.res.Submit {
+			return m.submitPrompt(msg.res.Text)
+		}
+		return nil
+	}
 	if msg.req.Kind == popupConfirm {
 		if !msg.ok {
 			return m.promptHere(m.prompt) // the popup never opened: ask on the footer
@@ -183,7 +192,7 @@ func modalTmux(socket string) func(client proto.ClientInfo, kind, dir string) er
 		}
 		tall, wide := 26, popupWidth
 		switch kind {
-		case popupConfirm:
+		case popupConfirm, popupText:
 			tall = 8
 			wide = func(cw int) int { return min(60, popupWidth(cw)) }
 		case popupLauncher:

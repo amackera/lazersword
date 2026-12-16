@@ -36,7 +36,7 @@ const (
 	modeNav     mode = iota // the list and the panel share the screen
 	modeFilter              // the footer line edits the filter
 	modePalette             // the body is the palette
-	modePrompt              // the footer line asks one question (a name, a confirm)
+	modePrompt              // the footer line asks one question, where no popup can open
 	modeHelp
 )
 
@@ -1868,12 +1868,35 @@ func (m *Model) confirmFor(kind promptKind) (ask, what, verb string, ok bool) {
 	return "", "", "", false
 }
 
-// openPrompt asks for kind: a yes or no in a popup over the desk where
-// one can open, anything else on the footer line.
+// textFor is a question answered with a line of text in a popup: what it
+// asks, the value it opens with, a hint, and what enter does. ok is false
+// for a yes or no.
+func (m *Model) textFor(kind promptKind) (ask, value, hint, verb string, ok bool) {
+	switch kind {
+	case promptRename:
+		name := m.selected().Name
+		return "rename window " + name, name, "a tmux window name.", "renames it", true
+	case promptComment:
+		return "comment on " + m.reviewThread().Name, "", "[file:line] what to change, e.g. demo/store.go:42 keep the old name", "sends it", true
+	case promptHold:
+		return "hold " + m.reviewThread().Name + " in review", "", "a note for when you come back", "holds it", true
+	case promptRenameThread:
+		th := m.selectedThread()
+		return "rename thread " + th.Name, th.Name, "its windows follow; its branch and worktrees keep their names.", "renames it", true
+	}
+	return "", "", "", "", false
+}
+
+// openPrompt asks for kind in a popup over the desk where one can open:
+// a yes or no, or a line of text. Without one it asks on the footer line.
 func (m *Model) openPrompt(kind promptKind) tea.Cmd {
 	if ask, what, verb, ok := m.confirmFor(kind); ok && m.canPopup() {
 		m.prompt = kind
 		return m.startModal(popupReq{Kind: popupConfirm, Prompt: ask, Text: what, Query: verb}, nil)
+	}
+	if ask, value, hint, verb, ok := m.textFor(kind); ok && m.canPopup() {
+		m.prompt = kind
+		return m.startModal(popupReq{Kind: popupText, Prompt: ask, Query: value, Text: hint, Verb: verb}, nil)
 	}
 	return m.promptHere(kind)
 }
@@ -1891,9 +1914,13 @@ func (m *Model) promptHere(kind promptKind) tea.Cmd {
 	case promptRename:
 		m.input.Prompt = "rename " + m.selected().Name + " to: "
 		m.input.Placeholder = "a tmux window name"
+		m.input.SetValue(m.selected().Name)
+		m.input.CursorEnd()
 	case promptRenameThread:
 		m.input.Prompt = "rename thread " + m.selectedThread().Name + " to: "
 		m.input.Placeholder = "a new name; its branch and worktrees keep theirs"
+		m.input.SetValue(m.selectedThread().Name)
+		m.input.CursorEnd()
 	case promptComment:
 		m.input.Prompt = "comment on " + m.reviewThread().Name + ": "
 		m.input.Placeholder = "[file:line] what to change    e.g. demo/store.go:42 keep the old name"
@@ -1917,6 +1944,9 @@ func (m *Model) submitPrompt(text string) tea.Cmd {
 	e := m.env()
 	switch m.prompt {
 	case promptRename:
+		if f[0] == m.selected().Name {
+			return nil
+		}
 		return m.call(e, "window.rename", proto.RenameParams{AgentRef: m.selectedRef(), Name: f[0]}, nil, "renamed to "+f[0])
 	case promptKill:
 		if !yes {
@@ -1960,7 +1990,7 @@ func (m *Model) submitPrompt(text string) tea.Cmd {
 		return nil
 	case promptRenameThread:
 		th := m.selectedThread()
-		if th == nil {
+		if th == nil || f[0] == th.Name {
 			return nil
 		}
 		return m.call(e, "thread.rename", proto.ThreadRenameParams{ThreadRef: proto.ThreadRef{Thread: th.ID}, Name: f[0]}, nil, th.Name+" renamed to "+f[0])

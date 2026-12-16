@@ -16,7 +16,13 @@ import (
 // by script instead of tmux: the request and result files are the real ones.
 func popupModel(t *testing.T, script func(p *modal)) (*Model, *fake) {
 	t.Helper()
-	m, f := testModel(mixedState())
+	return popupModelOf(t, mixedState(), script)
+}
+
+// popupModelOf is popupModel on another state.
+func popupModelOf(t *testing.T, st proto.State, script func(p *modal)) (*Model, *fake) {
+	t.Helper()
+	m, f := testModel(st)
 	m.width = 48
 	m.envs[0].client = proto.ClientInfo{TTY: "/dev/pts/1", Overview: "@1", Pane: "%1"}
 	m.modal = func(c proto.ClientInfo, kind, dir string) error {
@@ -295,5 +301,119 @@ func TestConfirmInAPopup(t *testing.T) {
 		if _, closed := f.last("thread.archive"); closed != (key == "y") {
 			t.Fatalf("%s: thread.archive called %v: %v", key, closed, f.methods())
 		}
+	}
+}
+
+// Renaming a thread asks in a small popup over the desk, the line holding
+// its name to edit: enter renames, esc keeps it, and an unchanged name
+// calls nothing.
+func TestRenameThreadInAPopup(t *testing.T) {
+	bs := strings.Repeat("backspace ", 5)
+	for _, tc := range []struct {
+		typed, keys string
+		want        string // the new name, or "" for no call
+	}{
+		{keys: bs, typed: "auth", want: "fix-auth"},
+		{typed: "-2", keys: "esc"},
+		{},
+	} {
+		var screen []string
+		m, f := popupModel(t, func(p *modal) {
+			if p.req.Kind != popupText {
+				t.Fatalf("request: %+v", p.req)
+			}
+			screen = popupScreen(p)
+			for _, k := range strings.Fields(tc.keys) {
+				popupPress(p, k)
+			}
+			popupType(p, tc.typed)
+			if !p.closed {
+				popupPress(p, "enter")
+			}
+		})
+		for i, r := range m.rows {
+			if r.thread != nil {
+				m.cursor = i
+			}
+		}
+		run(m, m.openPrompt(promptRenameThread))
+		text := strings.Join(screen, "\n")
+		for _, want := range []string{"rename thread fix-login", "> fix-login", "branch and worktrees keep", "enter rename", "esc keep it"} {
+			if !strings.Contains(text, want) {
+				t.Fatalf("no %q in\n%s", want, text)
+			}
+		}
+		if m.mode != modeNav {
+			t.Fatalf("lzr's footer asked too: mode %v", m.mode)
+		}
+		c, called := f.last("thread.rename")
+		if called != (tc.want != "") {
+			t.Fatalf("%+v: thread.rename called %v: %v", tc, called, f.methods())
+		}
+		if called && c.params.(proto.ThreadRenameParams).Name != tc.want {
+			t.Fatalf("renamed with %+v", c.params)
+		}
+	}
+}
+
+// Renaming a window asks in the same popup, the line holding its name.
+func TestRenameWindowInAPopup(t *testing.T) {
+	var screen []string
+	m, f := popupModel(t, func(p *modal) {
+		screen = popupScreen(p)
+		popupType(p, "-2")
+		popupPress(p, "enter")
+	})
+	var name string
+	for i, r := range m.rows {
+		if r.agent != nil {
+			m.cursor, name = i, r.agent.Name
+			break
+		}
+	}
+	run(m, actionNamed(m, "window.rename").Run(m))
+	text := strings.Join(screen, "\n")
+	for _, want := range []string{"rename window " + name, "> " + name, "enter renames it"} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("no %q in\n%s", want, text)
+		}
+	}
+	c, ok := f.last("window.rename")
+	if !ok || c.params.(proto.RenameParams).Name != name+"-2" || m.mode != modeNav {
+		t.Fatalf("window.rename: %+v %v, mode %v", c, f.methods(), m.mode)
+	}
+}
+
+// A review comment and a hold note are typed in the popup too, starting
+// empty.
+func TestCommentAndHoldInAPopup(t *testing.T) {
+	var typed string
+	var screens []string
+	m, f := popupModelOf(t, reviewState(), func(p *modal) {
+		if p.req.Kind != popupText || p.filter.Value() != "" {
+			t.Fatalf("request: %+v, value %q", p.req, p.filter.Value())
+		}
+		screens = append(screens, strings.Join(popupScreen(p), "\n"))
+		popupType(p, typed)
+		popupPress(p, "enter")
+	})
+	m.selectID("a1")
+	typed = "demo/store.go:42 keep the old name"
+	run(m, actionNamed(m, "thread.comment").Run(m))
+	c, ok := f.last("thread.comment")
+	if p, _ := c.params.(proto.ThreadCommentParams); !ok || p.File != "demo/store.go" || p.Line != 42 || p.Text != "keep the old name" {
+		t.Fatalf("comment: %+v %v", c, f.methods())
+	}
+	typed = "waiting on the design"
+	run(m, actionNamed(m, "thread.hold").Run(m))
+	c, ok = f.last("thread.hold")
+	if p, _ := c.params.(proto.ThreadHoldParams); !ok || p.Note != "waiting on the design" {
+		t.Fatalf("hold: %+v %v", c, f.methods())
+	}
+	if len(screens) != 2 || !strings.Contains(screens[0], "comment on") || !strings.Contains(screens[1], "in review") {
+		t.Fatalf("screens:\n%s", strings.Join(screens, "\n---\n"))
+	}
+	if m.mode != modeNav {
+		t.Fatalf("lzr's footer asked too: mode %v", m.mode)
 	}
 }
