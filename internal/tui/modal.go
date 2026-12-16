@@ -1,6 +1,7 @@
 package tui
 
-// The popups a person types into: the palette, the launcher, and yes or no. lzr writes what the popup needs to a private directory and
+// The popups a person types into: the palette, the launcher, yes or no, and
+// one line of text (a new name). lzr writes what the popup needs to a private directory and
 // tmux runs `lzr popup DIR` over the whole window; what was chosen comes back
 // as a file there. Keys typed in the moment before the popup is up reach lzr,
 // which appends them to the directory's ahead file for the popup to start with.
@@ -21,6 +22,7 @@ import (
 const (
 	popupPalette = "palette"
 	popupConfirm = "confirm"
+	popupText    = "text"
 )
 
 // popupItem is one line of the palette.
@@ -33,9 +35,10 @@ type popupItem struct {
 type popupReq struct {
 	Kind   string
 	Prompt string
-	Query  string       // palette: the filter it opens with; confirm: the verb y stands for
+	Query  string       // palette: the filter it opens with; confirm: the verb y stands for; text: the value it opens with
 	Items  []popupItem  // palette
-	Text   string       // confirm: what follows a yes
+	Text   string       // confirm: what follows a yes; text: a hint under the line
+	Verb   string       // text: what enter does
 	Steps  []launchStep // launcher: its questions, in order; Prompt is its title
 	Fields []formField  // the new-thread form: its choices under the prompt; Prompt is its title
 }
@@ -133,6 +136,9 @@ func loadModal(dir string) (*modal, error) {
 	}
 	p.filter = textinput.New()
 	p.filter.Prompt = p.req.Prompt
+	if p.req.Kind == popupText {
+		p.filter.Prompt = "> "
+	}
 	p.filter.SetStyles(inputStyles())
 	p.filter.SetVirtualCursor(false)
 	p.filter.SetValue(p.req.Query + string(ahead))
@@ -163,6 +169,10 @@ func (p *modal) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		p.width, p.height = msg.Width, msg.Height
 		if p.req.Kind == popupConfirm {
+			return p, nil
+		}
+		if p.req.Kind == popupText {
+			p.filter.SetWidth(max(10, p.width-4))
 			return p, nil
 		}
 		if p.ls != nil {
@@ -198,6 +208,9 @@ func (p *modal) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if p.req.Kind == popupConfirm {
 			return p.confirmKey(msg)
 		}
+		if p.req.Kind == popupText {
+			return p.textKey(msg)
+		}
 		if p.ls != nil {
 			return p.launcherKey(msg)
 		}
@@ -228,6 +241,38 @@ func (p *modal) confirmView(v tea.View) tea.View {
 	}
 	out = append(out, "", " "+keySt.Render("y")+" "+p.req.Query+"   "+keySt.Render("n")+dim.Render(" keep it"))
 	v.SetContent(strings.Join(out, "\n"))
+	return v
+}
+
+// textKey: enter gives back the line, esc keeps what was there.
+func (p *modal) textKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
+	case "esc", "ctrl+c":
+		return p.finish(popupResult{})
+	case "enter":
+		return p.finish(popupResult{Text: p.filter.Value(), Submit: true})
+	}
+	var cmd tea.Cmd
+	p.filter, cmd = p.filter.Update(msg)
+	return p, cmd
+}
+
+// textView: the question, the line, the hint, and the two keys.
+func (p *modal) textView(v tea.View) tea.View {
+	w := max(10, p.width-2)
+	out := []string{"", " " + nameSt.Render(ansi.Truncate(p.req.Prompt, w, "…")), " " + p.filter.View()}
+	if p.req.Text != "" {
+		for _, l := range strings.Split(ansi.Wrap(p.req.Text, w, ""), "\n") {
+			out = append(out, " "+dim.Render(l))
+		}
+	}
+	out = append(out, "", " "+keySt.Render("enter")+" "+p.req.Verb+"   "+keySt.Render("esc")+dim.Render(" keep it"))
+	v.SetContent(strings.Join(out, "\n"))
+	if cur := p.filter.Cursor(); cur != nil {
+		cur.X++
+		cur.Y = 2
+		v.Cursor = cur
+	}
 	return v
 }
 
@@ -286,6 +331,9 @@ func (p *modal) View() tea.View {
 	}
 	if p.req.Kind == popupConfirm {
 		return p.confirmView(v)
+	}
+	if p.req.Kind == popupText {
+		return p.textView(v)
 	}
 	out := []string{p.filter.View()}
 	end := min(len(p.shown), p.top+p.rows())
