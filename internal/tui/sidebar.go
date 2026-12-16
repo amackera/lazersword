@@ -93,6 +93,9 @@ func (m *Model) stateRows(q string) []row {
 	many := len(m.envs) >= 2
 	for _, e := range m.envs {
 		for _, w := range e.state.Workspaces {
+			if !m.inScope(e, w) {
+				continue
+			}
 			body, _, _ := m.workspaceRows(e, w, q)
 			// workspaceRows lays a thread out with its windows beneath it;
 			// a card takes the thread alone. A window outside any thread is

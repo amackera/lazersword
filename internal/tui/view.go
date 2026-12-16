@@ -84,7 +84,7 @@ func (m *Model) View() tea.View {
 // viewMain is the list: lzr's pane holds nothing else. What an agent is
 // doing is its own pane, pulled beside this one.
 func (m *Model) viewMain(h int) string {
-	if len(m.rows) == 0 && m.filter == "" && !m.attentionOnly {
+	if len(m.rows) == 0 && m.filter == "" && !m.attentionOnly && m.scope == nil {
 		return fit(nil, m.width, h)
 	}
 	return fit(strings.Split(m.viewList(m.listWidth(), h), "\n"), m.width, h)
@@ -93,7 +93,7 @@ func (m *Model) viewMain(h int) string {
 func (m *Model) viewList(w, h int) string {
 	lines := make([]string, 0, h)
 	cw := w - 1 // rows lay out one column narrower: the gutter on the left
-	if len(m.rows) == 0 && (m.filter != "" || m.attentionOnly) {
+	if len(m.rows) == 0 && (m.filter != "" || m.attentionOnly || m.scope != nil) {
 		lines = append(lines, dim.Render("  nothing matches"))
 	}
 	start := m.scroll()
@@ -510,6 +510,9 @@ func (m *Model) viewFooter() string {
 	}
 	if m.attentionOnly {
 		parts = append(parts, dim.Render("only what needs you"))
+	}
+	if m.scope != nil {
+		parts = append(parts, dim.Render("only "+m.scope.name))
 	}
 	if m.filter != "" {
 		parts = append(parts, dim.Render("/"+m.filter))

@@ -93,6 +93,8 @@ comment THREAD [FILE:LINE] TEXT` and `lzr thread hold THREAD [NOTE]` answer
 it. `lzr` alone is the TUI; `prefix g`
 returns from an agent to it, with no supervisor needed. The TUI is the
 list and the footer; there is no prompt line and no conversation panel.
+`workspace.list` in the palette lists every workspace, stopped ones too,
+and picking one shows only its threads until "every workspace" is picked.
 `t` opens the new-thread form: the prompt, and under it the workspace, the
 repositories (on `main`), the model, the thinking level and plan mode, each
 already filled in from the selected thread and the last choices; tab and the
