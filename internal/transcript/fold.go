@@ -1,6 +1,6 @@
 package transcript
 
-import "github.com/nornscode/lazersword/internal/proto"
+import "github.com/amackera/lazersword/internal/proto"
 
 // RoleFold is the place in a folded conversation of a subagent whose call
 // is not held: a fold with no call line above it.

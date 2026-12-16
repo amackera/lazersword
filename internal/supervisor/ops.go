@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nornscode/lazersword/internal/model"
-	"github.com/nornscode/lazersword/internal/proto"
-	"github.com/nornscode/lazersword/internal/store"
-	"github.com/nornscode/lazersword/internal/tmux"
+	"github.com/amackera/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/store"
+	"github.com/amackera/lazersword/internal/tmux"
 )
 
 // Report ingests one lifecycle event from a hook (over the socket or from a

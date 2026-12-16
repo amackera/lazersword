@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/lazersword/internal/config"
-	"github.com/nornscode/lazersword/internal/model"
-	"github.com/nornscode/lazersword/internal/proto"
-	"github.com/nornscode/lazersword/internal/transcript"
+	"github.com/amackera/lazersword/internal/config"
+	"github.com/amackera/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/transcript"
 )
 
 // Host workspace tests run against the private tmux server with the home
@@ -611,11 +611,11 @@ func TestMainKeepsProjectsAndThreadsRoot(t *testing.T) {
 
 func TestRepoName(t *testing.T) {
 	cases := map[string]string{
-		"https://github.com/nornscode/lazersword.git": "lazersword",
-		"https://github.com/nornscode/lazersword":     "lazersword",
-		"git@github.com:nornscode/lazersword.git":     "lazersword",
-		"/tmp/remotes/alpha.git":                      "alpha",
-		"/tmp/remotes/alpha.git/":                     "alpha",
+		"https://github.com/amackera/lazersword.git": "lazersword",
+		"https://github.com/amackera/lazersword":     "lazersword",
+		"git@github.com:amackera/lazersword.git":     "lazersword",
+		"/tmp/remotes/alpha.git":                     "alpha",
+		"/tmp/remotes/alpha.git/":                    "alpha",
 	}
 	for in, want := range cases {
 		if got := repoName(in); got != want {

@@ -15,13 +15,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/lazersword/internal/client"
-	"github.com/nornscode/lazersword/internal/config"
-	"github.com/nornscode/lazersword/internal/model"
-	"github.com/nornscode/lazersword/internal/proto"
-	"github.com/nornscode/lazersword/internal/store"
-	"github.com/nornscode/lazersword/internal/supervisor"
-	"github.com/nornscode/lazersword/internal/tmux"
+	"github.com/amackera/lazersword/internal/client"
+	"github.com/amackera/lazersword/internal/config"
+	"github.com/amackera/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/store"
+	"github.com/amackera/lazersword/internal/supervisor"
+	"github.com/amackera/lazersword/internal/tmux"
 )
 
 // t0 is "now" for every listing in these tests, so ages are fixed.
@@ -370,14 +370,14 @@ func TestThreadNewParams(t *testing.T) {
 
 func TestWorkspaceNewParams(t *testing.T) {
 	cwd, _ := os.Getwd()
-	p, err := workspaceNewParams([]string{"stack", "--dir", "work/stack", "https://github.com/nornscode/lazersword.git", "git@github.com:nornscode/orion.git", "box:repos/web.git", "../elsewhere/gamma", "/abs/delta"}, true)
+	p, err := workspaceNewParams([]string{"stack", "--dir", "work/stack", "https://github.com/amackera/lazersword.git", "git@github.com:nornscode/orion.git", "box:repos/web.git", "../elsewhere/gamma", "/abs/delta"}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if p.Name != "stack" || p.Dir != filepath.Join(cwd, "work", "stack") {
 		t.Fatalf("name and dir: %+v", p)
 	}
-	want := []string{"https://github.com/nornscode/lazersword.git", "git@github.com:nornscode/orion.git", "box:repos/web.git", filepath.Join(filepath.Dir(cwd), "elsewhere", "gamma"), "/abs/delta"}
+	want := []string{"https://github.com/amackera/lazersword.git", "git@github.com:nornscode/orion.git", "box:repos/web.git", filepath.Join(filepath.Dir(cwd), "elsewhere", "gamma"), "/abs/delta"}
 	if strings.Join(p.Repos, " ") != strings.Join(want, " ") {
 		t.Fatalf("repos:\n%v\nwant\n%v", p.Repos, want)
 	}
@@ -441,7 +441,7 @@ func TestWorkspaceAdoptParams(t *testing.T) {
 		t.Fatalf("remote: %+v %v", p, err)
 	}
 	// A URL is not adopted; new clones.
-	if _, err := workspaceAdoptParams([]string{"shop", "https://github.com/nornscode/lazersword.git"}, true); err == nil || !strings.Contains(err.Error(), "lzr workspace new clones") {
+	if _, err := workspaceAdoptParams([]string{"shop", "https://github.com/amackera/lazersword.git"}, true); err == nil || !strings.Contains(err.Error(), "lzr workspace new clones") {
 		t.Fatalf("url: %v", err)
 	}
 	for _, args := range [][]string{nil, {"shop"}, {"-x", "web"}} {

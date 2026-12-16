@@ -15,8 +15,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nornscode/lazersword/internal/proto"
-	"github.com/nornscode/lazersword/internal/tmux"
+	"github.com/amackera/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/tmux"
 )
 
 // shellShown is a live shell in the drawer, or why it is not.

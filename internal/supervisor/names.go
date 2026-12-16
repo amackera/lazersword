@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/nornscode/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/model"
 )
 
 // validWindowName says whether name can be a window's name: no spaces,

@@ -15,7 +15,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/proto"
 )
 
 // touchTools are the tool calls that name a file, and what each did to it.

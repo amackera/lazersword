@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/lazersword/internal/model"
-	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/proto"
 )
 
 // A tool that finishes after the agent asked to run one says the ask was

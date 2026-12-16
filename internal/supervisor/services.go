@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/proto"
 )
 
 // Servers and tunnels: what else is running in a workspace besides agents.

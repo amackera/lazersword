@@ -19,8 +19,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nornscode/lazersword/internal/model"
-	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/proto"
 )
 
 // pgMaxIdent is Postgres's NAMEDATALEN-1: longer names are cut, silently.

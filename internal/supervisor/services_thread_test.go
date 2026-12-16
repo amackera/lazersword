@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/lazersword/internal/model"
-	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/proto"
 )
 
 // End to end on a private tmux server and a throwaway labelled Postgres

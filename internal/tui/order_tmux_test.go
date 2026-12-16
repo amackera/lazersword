@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/lazersword/internal/client"
-	"github.com/nornscode/lazersword/internal/config"
-	"github.com/nornscode/lazersword/internal/proto"
-	"github.com/nornscode/lazersword/internal/store"
-	"github.com/nornscode/lazersword/internal/supervisor"
-	"github.com/nornscode/lazersword/internal/tmux"
+	"github.com/amackera/lazersword/internal/client"
+	"github.com/amackera/lazersword/internal/config"
+	"github.com/amackera/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/store"
+	"github.com/amackera/lazersword/internal/supervisor"
+	"github.com/amackera/lazersword/internal/tmux"
 )
 
 // A real supervisor on a private tmux server, named with the test's pid,

@@ -3,8 +3,8 @@ package tui
 import (
 	"testing"
 
-	"github.com/nornscode/lazersword/internal/model"
-	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/proto"
 )
 
 // After the prompt, workspace selection offers the selected thread's first.

@@ -40,7 +40,7 @@ gh auth status >/dev/null 2>&1 && gh auth setup-git
 if [ -d ~/.lazersword/.git ]; then
   git -C ~/.lazersword pull --ff-only || true   # over whatever remote the clone has, ssh key or gh
 elif gh auth status >/dev/null 2>&1; then
-  gh repo clone nornscode/lazersword ~/.lazersword
+  gh repo clone amackera/lazersword ~/.lazersword
 fi
 [ -f ~/.lazersword/box/install.sh ] || { echo "no ~/.lazersword checkout and gh is not logged in; run bin/lazersword-setup from the laptop"; exit 1; }
 exec bash ~/.lazersword/box/install.sh

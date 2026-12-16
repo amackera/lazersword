@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nornscode/lazersword/internal/client"
+	"github.com/amackera/lazersword/internal/client"
 )
 
 // legacyName warns when lzr runs under its old name.

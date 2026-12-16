@@ -7,7 +7,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/proto"
 )
 
 // hostPower offers each host, to turn off or on.
