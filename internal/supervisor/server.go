@@ -440,6 +440,12 @@ func (d *Daemon) dispatch(ctx context.Context, req proto.Request) (any, *proto.E
 			return nil, perr
 		}
 		return s.RemoveWorkspace(ctx, p)
+	case "workspace.rename":
+		p, perr := decode[proto.WorkspaceRenameParams](req.Params)
+		if perr != nil {
+			return nil, perr
+		}
+		return s.WorkspaceRename(ctx, p)
 	case "workspace.up":
 		p, perr := decode[proto.WorkspaceUpParams](req.Params)
 		if perr != nil {

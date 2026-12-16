@@ -61,7 +61,10 @@ same); `lzr workspace adopt NAME REPO...` makes one from checkouts already
 on the host (a bare REPO is one under `~/projects`) and leaves `main`'s
 windows alone, so new work on that stack is a thread in the new workspace.
 `lzr workspace ls|start|stop|rm` list, reopen, kill, and forget them, and
-never delete the folder. `lzr thread new NAME [-w WORKSPACE] [-r REPO]...`
+never delete the folder. `lzr workspace rename NAME NEW` renames a stopped
+one: its session, its folder when that is named after it, and a repository
+named after it with its worktrees, with git's links and Claude's project
+folders moved along. `lzr thread new NAME [-w WORKSPACE] [-r REPO]...`
 opens a thread (worktrees on one branch and its shell, `NAME/shell`, with
 no agent) over every repository in the folder unless `-r` names some; on
 `main` it is required. With `-m TEXT` it opens the agent with that brief

@@ -16,6 +16,7 @@
 //	                        the same, from checkouts on the host: a name under its [paths] projects, or a path
 //	lzr workspace ls         every workspace: name, running or stopped, folder
 //	lzr workspace start|stop|rm NAME
+//	lzr workspace rename NAME NEW
 //	lzr interrupt AGENT      send the profile's interrupt key to the agent's pane
 //	lzr send AGENT TEXT...   type a line into the agent
 //	lzr peek AGENT [LINES]   the agent's screen
@@ -1264,6 +1265,16 @@ func cmdWorkspace(ctx context.Context, cfg config.Config, c *client.Client, args
 		return cmdWorkspaceUpDown(ctx, c, sub, rest)
 	case "snapshot":
 		return cmdWorkspaceSnapshot(ctx, c, rest)
+	case "rename":
+		if len(rest) != 2 {
+			return fmt.Errorf("usage: lzr workspace rename WORKSPACE NAME")
+		}
+		var w model.Workspace
+		if err := c.Call(ctx, "workspace.rename", proto.WorkspaceRenameParams{WorkspaceRef: proto.WorkspaceRef{Workspace: rest[0]}, Name: rest[1]}, &w); err != nil {
+			return err
+		}
+		fmt.Fprintf(stdout, "%s renamed to %s at %s; lzr workspace start %s opens it\n", rest[0], w.Name, w.Location, w.Name)
+		return nil
 	case "start", "stop", "rm":
 		if len(rest) != 1 {
 			return fmt.Errorf("usage: lzr workspace %s WORKSPACE", sub)
@@ -2317,6 +2328,10 @@ const workspaceUsage = `lzr workspace: a folder of repositories with a tmux sess
                             the record stay
   lzr workspace rm NAME      stop it and forget the record, remove its Postgres container; the folder
                             and the database volume stay
+  lzr workspace rename NAME NEW
+                            rename a stopped workspace: its session, its folder when that is named
+                            after it, and a repository named after it with its worktrees in every
+                            thread; Claude's project folders move with them, so threads resume
   lzr workspace up NAME [COMPONENT...] [--wait SECONDS]
                             run each component of NAME's lazersword.json that has a run command (or the
                             ones named) in a window named after it, on a port from [ports] base up,
@@ -2358,6 +2373,8 @@ const usage = `lzr: lazersword's agent harness
   lzr workspace ls         every workspace: name, running or stopped, folder
   lzr workspace start|stop|rm NAME
                           open its session again, kill it, or forget it (lzr workspace for more)
+  lzr workspace rename NAME NEW
+                          rename a stopped workspace, its folder, and its repository of that name
   lzr interrupt AGENT      send the profile's interrupt key to the agent's pane
   lzr send AGENT TEXT...   type a line into the agent
   lzr peek AGENT [LINES]   the agent's screen

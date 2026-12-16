@@ -107,7 +107,15 @@ repositories side by side with a `threads/` directory next to them, and a
 session of the folder's name. New ones go under `[paths] work`
 (`~/work`). The box's configured `session` keeps the id `main` at
 `~/projects`, one window per repository, as it always was; a laptop
-leaves `session` out.
+leaves `session` out. `lzr workspace rename NAME NEW` renames a stopped
+workspace: the record and its session, the folder when it is named after
+the workspace (`~/work/NAME` becomes `~/work/NEW`), and a repository named
+after the workspace along with its worktree in every thread. It repairs
+git's worktree links, renames the recipe's name and component, and moves
+the Claude Code project folders under `~/.claude/projects` named after the
+old paths, so threads resume their sessions and keep their memory. A
+workspace with databases is refused for now, since its Postgres container
+and volume carry its name.
 Configure hosts as `[hosts.NAME]` tables (`examples/lzr.toml`): `ssh` is
 how a box is reached and is left out for this machine. Without the table
 there is one host, this machine, `local`. `n` jumps to the next window
