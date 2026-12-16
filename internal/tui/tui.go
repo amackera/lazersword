@@ -140,6 +140,7 @@ type Model struct {
 	selKey        string // rowKey of the selected thread or agent, kept across rebuilds
 	lastFocused   string
 	attentionOnly bool
+	scope         *workspaceScope // workspace.list: the one workspace the list shows, or nil for all
 	// The panel (panel.go): its pane and file, whether it is wanted, and
 	// the cursor while it is in there; each thread's distance from main.
 	panelPane, panelFile, panelLast string
