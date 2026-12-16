@@ -1,4 +1,4 @@
-module github.com/nornscode/lazersword
+module github.com/amackera/lazersword
 
 go 1.27.3
 

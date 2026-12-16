@@ -18,7 +18,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/proto"
 )
 
 type Client struct {

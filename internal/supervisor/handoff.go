@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/nornscode/lazersword/internal/model"
-	"github.com/nornscode/lazersword/internal/proto"
-	"github.com/nornscode/lazersword/internal/store"
-	"github.com/nornscode/lazersword/internal/tmux"
+	"github.com/amackera/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/store"
+	"github.com/amackera/lazersword/internal/tmux"
 )
 
 // The handoff puts a person in front of an agent's real pane and brings them

@@ -23,11 +23,11 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nornscode/lazersword/internal/client"
-	"github.com/nornscode/lazersword/internal/config"
-	"github.com/nornscode/lazersword/internal/model"
-	"github.com/nornscode/lazersword/internal/proto"
-	"github.com/nornscode/lazersword/internal/remote"
+	"github.com/amackera/lazersword/internal/client"
+	"github.com/amackera/lazersword/internal/config"
+	"github.com/amackera/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/remote"
 )
 
 type mode int

@@ -16,7 +16,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"github.com/nornscode/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/model"
 )
 
 type Store struct{ db *sql.DB }

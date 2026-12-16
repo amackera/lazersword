@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/lazersword/internal/model"
-	"github.com/nornscode/lazersword/internal/proto"
-	"github.com/nornscode/lazersword/internal/tmux"
-	"github.com/nornscode/lazersword/internal/transcript"
+	"github.com/amackera/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/tmux"
+	"github.com/amackera/lazersword/internal/transcript"
 )
 
 // These tests never start tmux: the tailer only reads files, so the Service

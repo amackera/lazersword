@@ -10,7 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nornscode/lazersword/internal/remote"
+	"github.com/amackera/lazersword/internal/remote"
 )
 
 // liveTunnel is an open forward as the TUI holds it.

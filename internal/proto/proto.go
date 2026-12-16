@@ -14,7 +14,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/nornscode/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/model"
 )
 
 const Version = 1

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nornscode/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/model"
 )
 
 func TestFramingRoundTrip(t *testing.T) {

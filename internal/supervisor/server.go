@@ -14,7 +14,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/proto"
 )
 
 // build identifies the binary this process started from: its path and the

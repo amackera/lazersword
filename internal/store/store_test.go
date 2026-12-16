@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nornscode/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/model"
 )
 
 func open(t *testing.T) *Store {
@@ -100,8 +100,8 @@ func TestThreadRoundTripAndAgentThreadColumns(t *testing.T) {
 	}
 	th.ArchivedAt = now.Add(time.Hour)
 	th.Session = "sess-1"
-	th.PRs = []model.PR{{Component: "lazersword", URL: "https://github.com/nornscode/lazersword/pull/7"}}
-	th.Opened = []string{"https://github.com/nornscode/lazersword/pull/8"}
+	th.PRs = []model.PR{{Component: "lazersword", URL: "https://github.com/amackera/lazersword/pull/7"}}
+	th.Opened = []string{"https://github.com/amackera/lazersword/pull/8"}
 	if err := s.PutThread(ctx, th); err != nil {
 		t.Fatal(err)
 	}
@@ -112,10 +112,10 @@ func TestThreadRoundTripAndAgentThreadColumns(t *testing.T) {
 	if got[0].Name != "login-bug" || len(got[0].Components) != 2 || !got[0].ArchivedAt.Equal(th.ArchivedAt) || got[0].Open() || got[0].Session != "sess-1" {
 		t.Fatalf("round trip lost something: %+v", got[0])
 	}
-	if got[0].PRFor("lazersword") != "https://github.com/nornscode/lazersword/pull/7" || got[0].PRFor("orion") != "" {
+	if got[0].PRFor("lazersword") != "https://github.com/amackera/lazersword/pull/7" || got[0].PRFor("orion") != "" {
 		t.Fatalf("pull requests not kept: %+v", got[0].PRs)
 	}
-	if len(got[0].Opened) != 1 || got[0].Opened[0] != "https://github.com/nornscode/lazersword/pull/8" {
+	if len(got[0].Opened) != 1 || got[0].Opened[0] != "https://github.com/amackera/lazersword/pull/8" {
 		t.Fatalf("opened pull requests not kept: %+v", got[0].Opened)
 	}
 	if err := s.PutWorkspace(ctx, model.Workspace{ID: "main", Name: "main", Kind: "main", Session: "main"}, now); err != nil {

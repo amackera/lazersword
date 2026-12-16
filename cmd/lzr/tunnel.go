@@ -10,10 +10,10 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/nornscode/lazersword/internal/client"
-	"github.com/nornscode/lazersword/internal/config"
-	"github.com/nornscode/lazersword/internal/proto"
-	"github.com/nornscode/lazersword/internal/remote"
+	"github.com/amackera/lazersword/internal/client"
+	"github.com/amackera/lazersword/internal/config"
+	"github.com/amackera/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/remote"
 )
 
 // tunnelTarget is one service port on the host to carry here.

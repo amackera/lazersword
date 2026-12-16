@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nornscode/lazersword/internal/config"
+	"github.com/amackera/lazersword/internal/config"
 )
 
 // `o` opens a directory outside the terminal: the selected window's, the

@@ -10,7 +10,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nornscode/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/proto"
 )
 
 // stagedMsg answers the request: the stage's pane, "" in a shared window;
