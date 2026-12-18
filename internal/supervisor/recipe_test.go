@@ -353,3 +353,15 @@ except ValueError as e:
 	}
 	return strings.TrimSpace(out)
 }
+
+func TestRecipeAccount(t *testing.T) {
+	r, err := ValidateRecipe(recipeJSON(t, map[string]any{"account": "work"}))
+	if err != nil || r.Account != "work" {
+		t.Fatalf("%+v %v", r, err)
+	}
+	for _, bad := range []any{"Work Stuff", 3, ""} {
+		if _, err := ValidateRecipe(recipeJSON(t, map[string]any{"account": bad})); err == nil || !strings.Contains(err.Error(), "account") {
+			t.Fatalf("%v: %v", bad, err)
+		}
+	}
+}

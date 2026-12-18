@@ -289,3 +289,35 @@ func hasHook(entries []any, command string) bool {
 	}
 	return false
 }
+
+// InstallAccount merges the hook into an account's folder for an agent,
+// the one CLAUDE_CONFIG_DIR or CODEX_HOME names for it, so an agent signed
+// in as another account still reports its state. A settings file the
+// folder links to the agent's usual home already has it and is left as is.
+func InstallAccount(env, dir string) ([]string, error) {
+	switch env {
+	case "CLAUDE_CONFIG_DIR":
+		path := filepath.Join(dir, "settings.json")
+		merged, err := mergeHooks(path, Events)
+		if merged {
+			return []string{path}, err
+		}
+		return nil, err
+	case "CODEX_HOME":
+		path := filepath.Join(dir, "hooks.json")
+		var changed []string
+		merged, err := mergeHooks(path, CodexEvents)
+		if err != nil {
+			return nil, err
+		}
+		if merged {
+			changed = append(changed, path)
+		}
+		trusted, err := trustCodexHooks(path)
+		if trusted {
+			changed = append(changed, filepath.Join(dir, "config.toml"))
+		}
+		return changed, err
+	}
+	return nil, nil
+}

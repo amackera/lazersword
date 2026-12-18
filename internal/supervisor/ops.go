@@ -630,6 +630,18 @@ func (s *Service) Launch(ctx context.Context, p proto.LaunchParams) (proto.Agent
 	for k, v := range p.Env {
 		env[k] = v
 	}
+	// The account the workspace runs as signs the agent in, unless the
+	// profile or the caller already named the agent's home.
+	account, accountHome, accountDir, perr := s.accountFor(w, profile)
+	if perr != nil {
+		s.mu.Unlock()
+		return proto.AgentView{}, perr
+	}
+	if _, set := env[accountHome.Env]; account != "" && !set {
+		env[accountHome.Env] = accountDir
+	} else {
+		account = ""
+	}
 	if _, set := env["LAZERSWORD_THREAD"]; !set {
 		// A window opened inside a thread's directory is the thread's; its hook says so too.
 		if t := s.threadOfDir(w.ID, dir); t != nil {
@@ -656,18 +668,27 @@ func (s *Service) Launch(ctx context.Context, p proto.LaunchParams) (proto.Agent
 	session := w.Session
 	s.mu.Unlock()
 
+	if account != "" {
+		home, err := userHome()
+		if err == nil {
+			err = prepareAccountHome(home, accountHome, accountDir)
+		}
+		if err != nil {
+			return proto.AgentView{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("account %s: %v", account, err)}
+		}
+	}
 	if len(trust) > 0 {
 		if home, err := userHome(); err != nil {
 			s.log.Printf("trust for %s: %v", p.Name, err)
 		} else {
 			for _, d := range trust {
-				if err := trustClaudeFolder(claudeConfigPath(home), d); err != nil {
+				if err := trustClaudeFolder(claudeConfigPathFor(home, env), d); err != nil {
 					s.log.Printf("trust for %s: %v", p.Name, err)
 				}
 			}
 			// Codex asks the same question; its answer is for the folder it runs in.
 			if filepath.Base(argv[0]) == "codex" {
-				if err := trustCodexFolder(filepath.Join(codexHome(home), "config.toml"), dir); err != nil {
+				if err := trustCodexFolder(filepath.Join(codexHomeFor(home, env), "config.toml"), dir); err != nil {
 					s.log.Printf("trust for %s: %v", p.Name, err)
 				}
 			}

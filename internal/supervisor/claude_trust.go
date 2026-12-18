@@ -30,6 +30,15 @@ func claudeConfigPath(home string) string {
 	return filepath.Join(home, ".claude.json")
 }
 
+// claudeConfigPathFor is the config an agent started with env reads trust
+// from: its account's when env names one, else the usual one.
+func claudeConfigPathFor(home string, env map[string]string) string {
+	if dir := env["CLAUDE_CONFIG_DIR"]; dir != "" {
+		return filepath.Join(dir, ".claude.json")
+	}
+	return claudeConfigPath(home)
+}
+
 // trustClaudeFolder marks dir as trusted in the config at path. Every other
 // key, in the file and in the project's entry, is kept as it was; a file
 // already saying so is not rewritten. A missing file is made with only that
