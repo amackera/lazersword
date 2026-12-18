@@ -29,6 +29,14 @@ func codexHome(home string) string {
 	return filepath.Join(home, ".codex")
 }
 
+// codexHomeFor is the Codex home of an agent started with env.
+func codexHomeFor(home string, env map[string]string) string {
+	if dir := env["CODEX_HOME"]; dir != "" {
+		return dir
+	}
+	return codexHome(home)
+}
+
 // trustCodexFolder marks dir trusted in the Codex config at path. A missing
 // file is made with only that table; a file that does not parse is an error
 // and is left alone.

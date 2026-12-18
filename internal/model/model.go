@@ -143,6 +143,7 @@ type Workspace struct {
 	// every pass, so a hand edit shows up. See docs/services.md.
 	Components  []Component `json:"components,omitempty"`
 	Databases   []string    `json:"databases,omitempty"`    // the recipe's databases, in its order
+	Account     string      `json:"account,omitempty"`      // the recipe's account: the [accounts] table its agents run as
 	Services    []Service   `json:"services,omitempty"`     // running copies of components; filled by workspace.up (slice B)
 	RecipeError string      `json:"recipe_error,omitempty"` // the one error a bad lazersword.json gives, naming the key; "" when the file is valid or absent
 }

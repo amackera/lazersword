@@ -309,3 +309,30 @@ func TestThreadCloseKeyIsThreadSettle(t *testing.T) {
 		t.Fatalf("warnings: %v", cfg.Warnings)
 	}
 }
+
+func TestAccounts(t *testing.T) {
+	cfg, err := LoadFile(write(t, `
+[defaults]
+account = "work"
+[accounts.work]
+[accounts.personal]
+dir = "~/elsewhere"
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	home, _ := os.UserHomeDir()
+	if cfg.Defaults.Account != "work" || cfg.AccountDir("personal") != filepath.Join(home, "elsewhere") ||
+		cfg.AccountDir("work") != filepath.Join(home, ".config/lazersword/accounts/work") {
+		t.Fatalf("%+v %q %q", cfg.Defaults, cfg.AccountDir("personal"), cfg.AccountDir("work"))
+	}
+	for body, want := range map[string]string{
+		"[defaults]\naccount = \"nope\"":   "not in [accounts]",
+		"[accounts.Work]":                  "lowercase",
+		"[accounts.x]\ndir = \"relative\"": "absolute",
+	} {
+		if _, err := LoadFile(write(t, body)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: %v, want %q", body, err, want)
+		}
+	}
+}

@@ -45,6 +45,7 @@ type Recipe struct {
 	Name       string
 	Image      string
 	Dockerfile string
+	Account    string // the [accounts] table this workspace's agents run as; "" for the default
 	Databases  []string
 	Components []RecipeComponent
 }
@@ -172,6 +173,13 @@ func ValidateRecipe(data []byte) (*Recipe, error) {
 			return nil, recipeErr("dockerfile must be a string")
 		}
 		r.Dockerfile = s
+	}
+	if raw, present := top["account"]; present {
+		s, ok := asString(raw)
+		if !ok || !recipeNameRe.MatchString(s) {
+			return nil, recipeErr("account must name an [accounts] table of lzr.toml: lowercase letters, digits, and hyphens")
+		}
+		r.Account = s
 	}
 	if raw, present := top["databases"]; present {
 		items, ok := asList(raw)
@@ -566,13 +574,14 @@ func (s *Service) readRecipeInto(w *model.Workspace) {
 		return
 	}
 	r, err := ReadRecipe(w.Location)
-	w.Components, w.Databases, w.RecipeError = nil, nil, ""
+	w.Components, w.Databases, w.Account, w.RecipeError = nil, nil, "", ""
 	switch {
 	case err != nil:
 		w.RecipeError = err.Error()
 	case r != nil:
 		w.Components = r.View()
 		w.Databases = append([]string(nil), r.Databases...)
+		w.Account = r.Account
 	}
 	s.mu.Lock()
 	old := s.workspaces[w.ID]

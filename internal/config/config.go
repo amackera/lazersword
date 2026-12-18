@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -22,6 +23,7 @@ type Config struct {
 	Hosts      map[string]Host     `toml:"hosts"`
 	Keys       map[string][]string `toml:"keys"`
 	Profiles   map[string]Profile  `toml:"profiles"`
+	Accounts   map[string]Account  `toml:"accounts"`
 	Defaults   Defaults            `toml:"defaults"`
 	Ports      Ports               `toml:"ports"`
 
@@ -104,6 +106,59 @@ type Profile struct {
 	PlanArgs []string `toml:"plan_args"`
 }
 
+// Account is a login an agent runs as: a work, personal, or client
+// account of Claude Code, Codex, or both. Each agent keeps the account's
+// login in its own folder under Dir (Dir/claude, Dir/codex), which links
+// back to the shared parts of the agent's usual home (settings, hooks,
+// skills, transcripts), so only the login differs. A workspace picks one
+// with "account" in its lazersword.json, else [defaults] account applies,
+// else the agent runs as it always has. See docs/accounts.md.
+type Account struct {
+	Dir string `toml:"dir"` // default ~/.config/lazersword/accounts/<name>
+}
+
+// AgentHome is how an agent is told where its login lives: the variable
+// that names its home folder, the home it uses without one, and the
+// entries of that home an account's folder links to rather than keeps its
+// own. What is not linked (the login, the agent's own config file with it,
+// an organisation's managed settings) stays the account's.
+type AgentHome struct {
+	Env   string
+	Home  string // relative to $HOME
+	Share []string
+}
+
+// AgentHomes are the agents lzr knows how to sign in as an account, by
+// the base name of the command a profile runs.
+var AgentHomes = map[string]AgentHome{
+	"claude": {Env: "CLAUDE_CONFIG_DIR", Home: ".claude", Share: []string{
+		"settings.json", "CLAUDE.md", "projects", "skills", "agents", "commands",
+		"plugins", "hooks", "output-styles", "keybindings.json"}},
+	"codex": {Env: "CODEX_HOME", Home: ".codex", Share: []string{
+		"config.toml", "hooks.json", "AGENTS.md", "sessions", "prompts", "skills", "rules"}},
+}
+
+// AccountNames lists the [accounts] tables by name.
+func (c Config) AccountNames() []string {
+	names := make([]string, 0, len(c.Accounts))
+	for n := range c.Accounts {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names
+}
+
+// AccountDir is where the account's logins live.
+func (c Config) AccountDir(name string) string {
+	if d := c.Accounts[name].Dir; d != "" {
+		return d
+	}
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, ".config/lazersword/accounts", name)
+}
+
+var accountNameRe = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
+
 // DefaultModel is the profile's first model, "" when it names none.
 func (p Profile) DefaultModel() string {
 	if len(p.Models) == 0 {
@@ -114,6 +169,7 @@ func (p Profile) DefaultModel() string {
 
 type Defaults struct {
 	Profile    string `toml:"profile"`
+	Account    string `toml:"account"`     // the [accounts] table agents run as when their workspace names none; empty means the agent's own login
 	Host       string `toml:"host"`        // the host CLI commands talk to when $LZR_HOST is unset; default this machine
 	Open       string `toml:"open"`        // command that opens a local directory; {dir} is replaced (default: the OS opener)
 	OpenRemote string `toml:"open_remote"` // command that opens a directory on a box; {host} and {dir} are replaced (default: VS Code over ssh)
@@ -198,6 +254,7 @@ func Default() Config {
 		Tmux:       Tmux{MainSession: "main", ReturnKey: "g", DeskWidth: 48},
 		Keys:       DefaultKeys(),
 		Hosts:      map[string]Host{},
+		Accounts:   map[string]Account{},
 		Profiles: map[string]Profile{
 			"claude": {Command: []string{"claude"}, Resume: []string{"claude", "--continue"}, ResumeSession: []string{"claude", "--resume", "{session}"}, Interrupt: []string{"Escape"},
 				Models:  []string{"claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-5-5", "claude-haiku-5-5"},
@@ -412,6 +469,9 @@ func merge(cfg *Config, f Config, meta toml.MetaData) {
 	if set("defaults", "profile") {
 		cfg.Defaults.Profile = f.Defaults.Profile
 	}
+	if set("defaults", "account") {
+		cfg.Defaults.Account = f.Defaults.Account
+	}
 	if set("defaults", "open") {
 		cfg.Defaults.Open = f.Defaults.Open
 	}
@@ -453,6 +513,12 @@ func merge(cfg *Config, f Config, meta toml.MetaData) {
 		cfg.Profiles[name] = p
 	}
 	home, _ := os.UserHomeDir()
+	for name, a := range f.Accounts {
+		if strings.HasPrefix(a.Dir, "~/") {
+			a.Dir = filepath.Join(home, a.Dir[2:])
+		}
+		cfg.Accounts[name] = a
+	}
 	for _, p := range []*string{&cfg.Paths.Socket, &cfg.Paths.Database, &cfg.Paths.Events, &cfg.Paths.Workspaces, &cfg.Paths.Projects, &cfg.Paths.Work, &cfg.Paths.Threads, &cfg.Paths.Log} {
 		if strings.HasPrefix(*p, "~/") {
 			*p = filepath.Join(home, (*p)[2:])
@@ -510,6 +576,19 @@ func (c Config) Validate() error {
 		}
 		if strings.ContainsAny(name, " /:") {
 			return fmt.Errorf("[profiles.%s]: profile names cannot contain spaces, '/' or ':'", name)
+		}
+	}
+	for name, a := range c.Accounts {
+		if !accountNameRe.MatchString(name) {
+			return fmt.Errorf("[accounts.%s]: account names are lowercase letters, digits, and hyphens", name)
+		}
+		if a.Dir != "" && !filepath.IsAbs(a.Dir) {
+			return fmt.Errorf("[accounts.%s] dir = %q must be absolute or start with ~/", name, a.Dir)
+		}
+	}
+	if a := c.Defaults.Account; a != "" {
+		if _, ok := c.Accounts[a]; !ok {
+			return fmt.Errorf("[defaults] account = %q is not in [accounts]; add an [accounts.%s] table", a, a)
 		}
 	}
 	if c.Supervisor.Poll.Duration < 200*time.Millisecond {

@@ -5,6 +5,7 @@ The week of 2026-11-02 had no changes to lzr and has no entry.
 
 ## Week of 2026-12-14
 
+- A workspace can run its agents as another Claude or Codex login: name accounts in `lzr.toml` and pick one with `"account"` in the workspace's `lazersword.json`, or set a default. See docs/accounts.md.
 - `t` opens one form for a new thread: write the prompt, and change the workspace, model, thinking level, or plan mode under it. Each starts filled in from the selected thread and your last choices.
 - egdir is lazersword, and `eg` is `lzr`. Config is `~/.config/lazersword/lzr.toml` and state `~/.local/state/lazersword`; the first run moves the old ones and leaves links. `eg`, `egdir`, and `$EG_*` keep working for now.
 

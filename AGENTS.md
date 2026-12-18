@@ -126,6 +126,10 @@ counter per host; `lzr workspace snapshot NAME` refreshes the
 `<db>_template` threads clone from; `lzr thread serve THREAD` gives a thread
 its own copy in its worktree, in a window `<thread>-<component>`, on its own
 port and a `<db>_<thread>` clone, which `lzr thread settle` stops and `lzr thread archive` drops;
+A recipe's `"account"` names an `[accounts]` table of `lzr.toml` (else
+`[defaults] account`): its Claude Code and Codex agents run signed in as
+that account, through `CLAUDE_CONFIG_DIR` and `CODEX_HOME` folders that
+share settings and transcripts with the usual ones (`docs/accounts.md`).
 `lzr thread pr THREAD` pushes the branch and opens a draft PR per repository
 it changed; `lzr tunnel WORKSPACE/COMPONENT` carries a service's port to a
 laptop. A service window is a log, not an agent: do not type into it. The

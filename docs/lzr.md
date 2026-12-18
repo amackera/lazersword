@@ -270,6 +270,16 @@ on the row; `t` again, or quitting lzr, closes it. `workspace.up`,
 `workspace.down`, `workspace.snapshot`, `thread.serve`, and `thread.pr` are
 in the palette with no key.
 
+## Accounts
+
+A workspace can run its agents as another login: `"account": "work"` in its
+`lazersword.json` names an `[accounts.work]` table of `lzr.toml`, and
+`[defaults] account` covers workspaces that name none. Claude Code and Codex
+started there get `CLAUDE_CONFIG_DIR` or `CODEX_HOME` set to the account's
+folder, which shares settings, hooks, skills, and transcripts with the usual
+one and keeps its own login. The first agent in a new account asks you to
+sign in. [accounts.md](accounts.md) has the details.
+
 ## A tmux of its own
 
 tmux's namespace is the server socket. With `socket_name = "lzr"` under
