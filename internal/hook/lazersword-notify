@@ -252,7 +252,8 @@ def push_eg(sock_path, body):
         params = {"window": body["window"], "event": body["event"], "state": body["state"], "at": body["at"],
                   "session_id": body.get("session_id"), "message": body.get("message"), "cwd": body.get("cwd"),
                   "notification_type": body.get("notification_type"), "tmux_socket": body.get("tmux_socket"),
-                  "thread": body.get("thread"), "tool": body.get("tool"), "tool_input": body.get("tool_input")}
+                  "thread": body.get("thread"), "tool": body.get("tool"), "tool_input": body.get("tool_input"),
+                  "pane": body.get("pane")}
         for key in ("agent_id", "agent_type", "error", "background_tasks", "subagents", "subagents_failed", "shells",
                     "own_event", "own_at"):
             if body.get(key) is not None:
@@ -281,7 +282,8 @@ def beat(events, window):
     if not window:
         return
     body = {"window": window, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "event": HEARTBEAT,
-            "tmux_socket": tmux_socket(), "workspace": workspace_name() or None}
+            "tmux_socket": tmux_socket(), "pane": os.environ.get("TMUX_PANE") or None,
+            "workspace": workspace_name() or None}
     events.mkdir(parents=True, exist_ok=True)
     (events / f"{file_name(window)}.beat").write_text(json.dumps(body) + "\n")
 
@@ -309,7 +311,8 @@ def record(events, window, event, hook, child):
             "event": event, "session_id": hook.get("session_id"), "cwd": hook.get("cwd"),
             "message": message, "title": hook.get("title"),
             "notification_type": hook.get("notification_type"), "state": state,
-            "tmux_socket": tmux_socket(), "thread": env("THREAD") or None,
+            "tmux_socket": tmux_socket(), "pane": os.environ.get("TMUX_PANE") or None,
+            "thread": env("THREAD") or None,
             "workspace": workspace_name() or None,
             "subagents": running(children), "subagents_failed": len(children) - running(children), "shells": shells,
             "children": children}

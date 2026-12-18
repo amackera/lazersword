@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/amackera/lazersword/internal/model"
 	"github.com/amackera/lazersword/internal/proto"
 )
 
@@ -58,6 +59,20 @@ func TestThreadRename(t *testing.T) {
 	}
 	if _, perr := svc.Agent("main/fix-login/agent"); perr == nil {
 		t.Fatal("old window name still resolves")
+	}
+	// The agent's hook still says the old name ($LAZERSWORD_WINDOW is fixed
+	// at launch); its pane says which agent it is.
+	svc.mu.Lock()
+	pane := svc.agents[a.ID].PaneID
+	svc.mu.Unlock()
+	if perr := svc.Report(ctx, proto.ReportParams{Window: "fix-login/agent", Pane: pane, Thread: v.ID, Event: "UserPromptSubmit", At: time.Now()}); perr != nil {
+		t.Fatal(perr)
+	}
+	if a, perr = svc.Agent("main/auth-flow/agent"); perr != nil || a.Activity != model.ActivityWorking {
+		t.Fatalf("the renamed agent did not hear its hook: %v %+v", perr, a)
+	}
+	if _, perr := svc.Agent("main/fix-login/agent"); perr == nil {
+		t.Fatal("the hook made a record under the old name")
 	}
 	ids := map[string]int{}
 	for _, th := range svc.State().Threads {

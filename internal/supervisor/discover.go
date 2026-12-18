@@ -430,6 +430,7 @@ type hookFile struct {
 	NotificationType string `json:"notification_type"`
 	State            string `json:"state"`
 	TmuxSocket       string `json:"tmux_socket"`
+	Pane             string `json:"pane"`       // $TMUX_PANE; files from before it have none
 	Thread           string `json:"thread"`     // $LAZERSWORD_THREAD of the window, when a thread opened it
 	Tool             string `json:"tool"`       // PermissionRequest: the tool Claude wants to run
 	ToolInput        string `json:"tool_input"` // and its argument, shortened to one line
@@ -454,7 +455,7 @@ func (h hookFile) params(workspace string) (proto.ReportParams, bool) {
 	}
 	ownAt, _ := time.Parse(time.RFC3339, h.OwnAt)
 	return proto.ReportParams{Workspace: workspace, Window: h.Window, Thread: h.Thread, Event: h.Event, State: h.State, NotificationType: h.NotificationType,
-		SessionID: h.SessionID, Message: h.Message, Tool: h.Tool, ToolInput: h.ToolInput, Cwd: h.Cwd, At: at, TmuxSocket: h.TmuxSocket,
+		SessionID: h.SessionID, Message: h.Message, Tool: h.Tool, ToolInput: h.ToolInput, Cwd: h.Cwd, At: at, TmuxSocket: h.TmuxSocket, Pane: h.Pane,
 		AgentID: h.AgentID, AgentType: h.AgentType, Error: h.Error, Subagents: h.Subagents, SubagentsFailed: h.SubagentsFailed, Shells: h.Shells,
 		BackgroundTasks: h.BackgroundTasks, OwnEvent: h.OwnEvent, OwnAt: ownAt}, true
 }
