@@ -45,13 +45,7 @@ func (s *Service) Report(ctx context.Context, p proto.ReportParams) *proto.Error
 		// host's windows, however its session and window happen to be named.
 		return nil
 	}
-	var a *model.Agent
-	for _, c := range s.agents {
-		if c.WorkspaceID == w.ID && c.Name == p.Window {
-			a = c
-			break
-		}
-	}
+	a := s.reporter(w.ID, p)
 	if p.Event == model.HeartbeatEvent && p.State == "" {
 		// Only the time: no event row, no state, no attention, nothing published or forwarded.
 		// A beat for a window not seen yet is still in its file on the next poll.
@@ -106,7 +100,7 @@ func (s *Service) Report(ctx context.Context, p proto.ReportParams) *proto.Error
 	if p.AgentID != "" {
 		dedupe += "|" + p.AgentID // two children may start in one second
 	}
-	err := s.store.AddEvent(ctx, store.EventRecord{AgentID: a.ID, WorkspaceID: w.ID, Window: p.Window, Kind: p.Event, Activity: activity,
+	err := s.store.AddEvent(ctx, store.EventRecord{AgentID: a.ID, WorkspaceID: w.ID, Window: a.Name, Kind: p.Event, Activity: activity,
 		Source: model.SourceHook, At: p.At, ReceivedAt: s.now(), Message: p.Message, Payload: p, Dedupe: dedupe})
 	if err == store.ErrDuplicate {
 		return nil
@@ -371,6 +365,26 @@ func (s *Service) Rename(ctx context.Context, p proto.RenameParams) (proto.Agent
 	s.save(ctx, a)
 	s.hub.Publish(proto.Event{Type: "agent.changed", At: s.now(), Agent: ptr(s.view(a))})
 	return s.view(a), nil
+}
+
+// reporter is the agent a hook event is about. The pane says it best: the
+// window name the hook sends is $LAZERSWORD_WINDOW, set when the agent
+// started, and a rename since (of the window or its thread) leaves it stale.
+// Call with s.mu held.
+func (s *Service) reporter(workspaceID string, p proto.ReportParams) *model.Agent {
+	if p.Pane != "" {
+		for _, c := range s.agents {
+			if c.WorkspaceID == workspaceID && c.PaneID == p.Pane && c.Lifecycle != model.LifecycleGone {
+				return c
+			}
+		}
+	}
+	for _, c := range s.agents {
+		if c.WorkspaceID == workspaceID && c.Name == p.Window {
+			return c
+		}
+	}
+	return nil
 }
 
 // Move swaps the agent's window with the one Delta places along in its session.

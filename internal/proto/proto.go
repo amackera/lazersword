@@ -393,6 +393,7 @@ type ReportParams struct {
 	ToolInput        string    `json:"tool_input,omitempty"` // PermissionRequest: tool_input, shortened to one line
 	Cwd              string    `json:"cwd,omitempty"`
 	TmuxSocket       string    `json:"tmux_socket,omitempty"` // the reporting pane's server; another server's events are not ours
+	Pane             string    `json:"pane,omitempty"`        // $TMUX_PANE: names the agent when Window is stale, as after a rename
 	At               time.Time `json:"at"`
 
 	// Subagents (docs/best-in-breed.md, slice B). An event with an AgentID
