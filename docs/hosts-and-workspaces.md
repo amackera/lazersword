@@ -169,7 +169,8 @@ Three changes, planned together because they share a vocabulary:
   agent.
 - `C` opens the new-workspace prompt (name, folder or URL, repos). `D`
   on a workspace row is `workspace.stop` and asks; `workspace.rm` is in
-  the palette and the CLI only.
+  the palette and the CLI only, and in the palette it asks which
+  workspace to forget rather than taking the selected one.
 - Help (`?`) is where every other key lives. Nothing else is printed
   for a new user.
 

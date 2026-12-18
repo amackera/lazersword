@@ -270,8 +270,8 @@ func TestFlashIsAToastAndErrorsAreCounted(t *testing.T) {
 
 // A workspace has no row; its threads' cards stand for it. Enter on a
 // thread of a stopped workspace resumes it, which starts the workspace;
-// the palette starts, stops, and forgets a card's workspace, asking first
-// to stop or forget it.
+// the palette starts and stops a card's workspace, asking first to stop
+// it, and forgets the workspace picked from a list, asking first.
 func TestStoppedWorkspaceRowAndEnter(t *testing.T) {
 	m, f := testModel(proto.State{
 		Workspaces: []model.Workspace{
@@ -320,7 +320,8 @@ func TestStoppedWorkspaceRowAndEnter(t *testing.T) {
 	if c, ok := f.last("workspace.stop"); !ok || c.params.(proto.WorkspaceRef).Workspace != "host:orion" {
 		t.Fatalf("stop: %+v (%v)", c, f.methods())
 	}
-	// workspace.rm is in the palette only, and asks.
+	// workspace.rm is in the palette only, asks which workspace whatever
+	// row is selected, and then asks to confirm.
 	if m.keysFor("workspace.rm") != "" {
 		t.Fatal("workspace.rm has no key")
 	}
@@ -330,9 +331,20 @@ func TestStoppedWorkspaceRowAndEnter(t *testing.T) {
 		t.Fatalf("palette: %+v", m.palette)
 	}
 	press(m, "enter")
+	if m.mode != modePalette || len(m.palette) != 2 {
+		t.Fatalf("workspace.rm lists the workspaces: mode %v %+v", m.mode, m.palette)
+	}
+	typeText(m, "old")
+	if len(m.palette) == 0 || m.palette[0].ID != "forget:box/host:old" {
+		t.Fatalf("picker: %+v", m.palette)
+	}
+	press(m, "enter")
+	if m.mode != modePrompt || m.prompt != promptRmWorkspace || !strings.Contains(m.input.Prompt, "old") {
+		t.Fatalf("workspace.rm asks about the one picked: mode %v prompt %q", m.mode, m.input.Prompt)
+	}
 	press(m, "y")
 	press(m, "enter")
-	if c, ok := f.last("workspace.rm"); !ok || c.params.(proto.WorkspaceRef).Workspace != "host:orion" {
+	if c, ok := f.last("workspace.rm"); !ok || c.params.(proto.WorkspaceRef).Workspace != "host:old" {
 		t.Fatalf("rm: %+v (%v)", c, f.methods())
 	}
 }

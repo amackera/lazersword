@@ -304,12 +304,12 @@ func (m *Model) actions() []Action {
 			}
 			return true, ""
 		}, func(m *Model) tea.Cmd { return m.openPrompt(promptStopWorkspace) }},
-		{"workspace.rm", "Forget the workspace (asks first): its session closes and lzr drops its record; the folder stays", func(m *Model) (bool, string) {
-			if m.selectedWorkspace() == nil {
-				return false, "no workspace selected"
+		{"workspace.rm", "Forget a workspace: pick which, then confirm; its session closes and lzr drops its record; the folder stays", func(m *Model) (bool, string) {
+			if m.workspaceCount() == 0 {
+				return false, "no workspaces"
 			}
 			return true, ""
-		}, func(m *Model) tea.Cmd { return m.openPrompt(promptRmWorkspace) }},
+		}, (*Model).pickForget},
 		{"thread.resume", "Resume the thread: start its workspace if stopped and continue its agent's conversation", func(m *Model) (bool, string) {
 			th := m.selectedThread()
 			if th == nil {
