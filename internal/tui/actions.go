@@ -374,6 +374,16 @@ func (m *Model) actions() []Action {
 		{"window.move_up", "Move the window up one place in its session", needsWindow, func(m *Model) tea.Cmd { return m.moveWindow(-1) }},
 		{"window.move_down", "Move the window down one place in its session", needsWindow, func(m *Model) tea.Cmd { return m.moveWindow(1) }},
 		{"view.filter", "Filter threads and agents", always, func(m *Model) tea.Cmd { return m.openFilter() }},
+		{"view.group", "Group the list by workspace, a stack per workspace with what needs you on top, or back to by state; remembered", always, (*Model).toggleGroup},
+		{"view.stack", "Fold the selected thread's workspace stack to what needs you, or open it", func(m *Model) (bool, string) {
+			if !m.byWorkspace {
+				return false, "the list is not grouped by workspace (view.group)"
+			}
+			if m.selectedStack() == "" {
+				return false, "no stack selected"
+			}
+			return true, ""
+		}, (*Model).toggleStack},
 		{"view.attention", "Toggle attention-only view", always, func(m *Model) tea.Cmd {
 			m.attentionOnly = !m.attentionOnly
 			m.rebuild()

@@ -108,7 +108,8 @@ ssh attach), `n` pulls the next agent that needs a person, `x` settles the
 selected thread after a y (on a settled one, archives it), `s` opens the thread's shell (a second one is `shell.new` in the palette), and `lzr desk pull|release AGENT`
 and `lzr desk clear` do the same from a shell; `r` pulls the next thread in
 review with its diff in a pane beside it, and `lzr desk diff THREAD` opens
-one; `e` lists the thread's files, the ones its agents touched last first,
+one; `W` groups the list by workspace, a stack per workspace with
+what needs you on top (`space` folds a stack to just that), and back; `e` lists the thread's files, the ones its agents touched last first,
 then the rest of its diff (`lzr thread files THREAD` prints them), and opens
 the one picked in a fresh editor in a popup, in its worktree, until it quits. A pulled pane keeps its id and
 its hooks and shows under its workspace in `lzr ls` and `lazersword status`; its

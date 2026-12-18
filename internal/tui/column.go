@@ -25,6 +25,8 @@ type prefs struct {
 	PanelOpen bool `json:"panel_open,omitempty"`
 	// DrawerOpen opens the drawer, the thread's shell under the stage (drawer.go).
 	DrawerOpen bool `json:"drawer_open,omitempty"`
+	// ByWorkspace groups the list by workspace, in stacks (stacks.go).
+	ByWorkspace bool `json:"by_workspace,omitempty"`
 }
 
 func readPrefs(path string) prefs {
@@ -71,7 +73,9 @@ func (m *Model) toggleColumn() tea.Cmd {
 		m.wide = m.width
 	}
 	m.column = !m.column
-	writePrefs(m.prefsPath, prefs{Column: m.column, Wide: m.wide})
+	p := readPrefs(m.prefsPath)
+	p.Column, p.Wide = m.column, m.wide
+	writePrefs(m.prefsPath, p)
 	m.rebuild() // folded, a thread is one line
 	if !m.onDesk() && m.stage == "" {
 		state := "back to its width"
