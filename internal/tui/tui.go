@@ -200,6 +200,7 @@ type Model struct {
 	arriving                                     *arrival                                              // a thread just opened or resumed whose agent the desk waits for (follow.go)
 	lastThreadModel, lastThreadEffort            string                                                // the model (profile/model) and thinking level the last new thread chose, the form's next defaults
 	launch                                       *launcher                                             // the act of making the launcher is asking for (launcher.go)
+	forgetting                                   *forgetTarget                                         // the workspace workspace.rm picked and is asking about (workspaces.go)
 
 	input      textinput.Model // the footer line for the filter, the palette, and named prompts
 	prompt     promptKind
@@ -1862,7 +1863,7 @@ func (m *Model) confirmFor(kind promptKind) (ask, what, verb string, ok bool) {
 	case promptStopWorkspace:
 		return "stop workspace " + m.selectedWorkspace().Name + "?", "its session closes; the folder and its threads stay.", "stop", true
 	case promptRmWorkspace:
-		return "forget workspace " + m.selectedWorkspace().Name + "?", "its session closes and lzr drops it; the folder stays.", "forget", true
+		return "forget workspace " + m.forgetting.w.Name + "?", "its session closes and lzr drops it; the folder stays.", "forget", true
 	case promptKill:
 		return "close " + m.selected().Workspace + "/" + m.selected().Name + "?", "what runs in it ends.", "close", true
 	case promptSettleThread:
@@ -1978,11 +1979,12 @@ func (m *Model) submitPrompt(text string) tea.Cmd {
 		}
 		return m.call(e, "workspace.stop", proto.WorkspaceRef{Workspace: ws.ID}, nil, ws.Name+" stopped")
 	case promptRmWorkspace:
-		ws := m.selectedWorkspace()
-		if !yes || ws == nil {
+		t := m.forgetting
+		m.forgetting = nil
+		if !yes || t == nil {
 			return nil
 		}
-		return m.call(e, "workspace.rm", proto.WorkspaceRef{Workspace: ws.ID}, nil, ws.Name+" forgotten")
+		return m.call(t.e, "workspace.rm", proto.WorkspaceRef{Workspace: t.w.ID}, nil, t.w.Name+" forgotten")
 	case promptComment:
 		if th := m.reviewThread(); th != nil {
 			return m.comment(e, th, text)

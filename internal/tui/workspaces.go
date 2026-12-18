@@ -85,3 +85,37 @@ func (m *Model) scopeTo(e *env, w model.Workspace) tea.Cmd {
 	m.rebuild()
 	return nil
 }
+
+// forgetTarget is the workspace workspace.rm picked and asks about.
+type forgetTarget struct {
+	e *env
+	w model.Workspace
+}
+
+// pickForget offers every workspace to forget; the one picked is asked about.
+func (m *Model) pickForget() tea.Cmd {
+	many := len(m.envs) >= 2
+	var choices []Action
+	for _, e := range m.envs {
+		if e.Off {
+			continue
+		}
+		ws := append([]model.Workspace(nil), e.state.Workspaces...)
+		sort.SliceStable(ws, func(i, j int) bool { return ws[i].Name < ws[j].Name })
+		for _, w := range ws {
+			e, w := e, w
+			title := w.Name + "  · " + workspaceSummary(e, w)
+			if many {
+				title += " · " + e.Name
+			}
+			choices = append(choices, Action{ID: "forget:" + e.Name + "/" + w.ID, Title: title, Enabled: always, Run: func(m *Model) tea.Cmd {
+				m.forgetting = &forgetTarget{e, w}
+				return m.openPrompt(promptRmWorkspace)
+			}})
+		}
+	}
+	if len(choices) == 0 {
+		return func() tea.Msg { return errMsg{fmt.Errorf("no workspaces to forget")} }
+	}
+	return m.openChoice("forget workspace › ", choices)
+}
