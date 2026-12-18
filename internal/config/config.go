@@ -150,7 +150,7 @@ var Actions = []string{
 	"service.tunnel",
 	"thread.review", "thread.diff", "thread.files", "thread.comment", "thread.hold",
 	"window.close", "window.rename", "window.move_up", "window.move_down",
-	"view.filter", "view.column", "view.panel", "view.drawer", "panel.enter", "panel.leave", "view.attention", "view.messages", "view.refresh",
+	"view.filter", "view.column", "view.group", "view.stack", "view.panel", "view.drawer", "panel.enter", "panel.leave", "view.attention", "view.messages", "view.refresh",
 	"palette.open", "help.toggle", "app.quit", "host.toggle", "host.power", "open.dir",
 }
 
@@ -165,7 +165,7 @@ func DefaultKeys() map[string][]string {
 		"thread.review": {"r"}, "thread.diff": {"d"}, "thread.files": {"e"}, "thread.comment": {}, "thread.hold": {}, "thread.settle": {"x"}, "thread.archive": {}, "thread.rename": {},
 		"shell.new": {}, "agent.resume": {}, "workspace.new": {}, "workspace.list": {}, "thread.new": {"t"}, "thread.launch": {},
 		"window.close": {}, "thread.shell": {"s"}, "window.rename": {}, "window.move_up": {}, "window.move_down": {},
-		"view.filter": {"/"}, "view.column": {"w"}, "view.panel": {"|"}, "view.drawer": {"_"}, "panel.enter": {"l", "right"}, "panel.leave": {"h", "left"}, "view.attention": {}, "view.messages": {"!", "m"}, "view.refresh": {},
+		"view.filter": {"/"}, "view.column": {"w"}, "view.group": {"W"}, "view.stack": {"space"}, "view.panel": {"|"}, "view.drawer": {"_"}, "panel.enter": {"l", "right"}, "panel.leave": {"h", "left"}, "view.attention": {}, "view.messages": {"!", "m"}, "view.refresh": {},
 		"palette.open": {"ctrl+p", ":"}, "help.toggle": {"?"}, "app.quit": {"q", "ctrl+c"}, "host.toggle": {"tab", "z"}, "host.power": {}, "open.dir": {},
 		"service.tunnel": {},
 	}

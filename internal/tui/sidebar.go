@@ -9,8 +9,7 @@ package tui
 // Only the selected card is filled; one that needs you has a rail in its
 // state's colour. Cards never animate; one moves only when its group does. A
 // thread's shells, services, and repositories belong to a panel on the
-// right, not to this list. L switches; [tmux]
-// sidebar = "state" starts here.
+// right, not to this list. W groups it by workspace instead (stacks.go).
 
 import (
 	"fmt"
@@ -84,20 +83,20 @@ func (m *Model) settledGap(h int) (at, gap int) {
 	return at, h - len(m.rows)
 }
 
-// stateRows is every host's open threads in the three groups.
+// stateRows is every host's open threads in the three groups, or, grouped
+// by workspace, in a stack per workspace (stacks.go), with settled last.
 func (m *Model) stateRows(q string) []row {
-	type unit struct {
-		at   time.Time
-		rows []row
-	}
 	groups := map[string][]unit{}
-	put := func(g string, at time.Time, rows ...row) { groups[g] = append(groups[g], unit{at, rows}) }
+	put := func(g string, at time.Time, st stackID, rows ...row) {
+		groups[g] = append(groups[g], unit{at: at, group: g, stack: st, rows: rows})
+	}
 	many := len(m.envs) >= 2
 	for _, e := range m.envs {
 		for _, w := range e.state.Workspaces {
 			if !m.inScope(e, w) {
 				continue
 			}
+			sid := stackID{env: e, id: w.ID, name: w.Name}
 			body, _, _ := m.workspaceRows(e, w, q)
 			// workspaceRows lays a thread out with its windows beneath it;
 			// a card takes the thread alone. A window outside any thread is
@@ -110,7 +109,7 @@ func (m *Model) stateRows(q string) []row {
 					r.many = many
 					if m.column {
 						// Folded, a thread is one line: its mark and its name's start.
-						put(threadGroup(th), th.CreatedAt, r)
+						put(threadGroup(th), th.CreatedAt, sid, r)
 						continue
 					}
 					rows := []row{r, {env: e, card: th, part: partName}, {env: e, card: th, part: partMeta}}
@@ -118,20 +117,29 @@ func (m *Model) stateRows(q string) []row {
 						rows = append(rows, row{env: e, card: th, part: partNote})
 					}
 					rows = append(rows, row{spacer: true})
-					put(threadGroup(th), th.CreatedAt, rows...)
+					put(threadGroup(th), th.CreatedAt, sid, rows...)
 				case r.indent:
 					// a thread's window or service: the panel's
 				case r.agent != nil && r.agent.Attention != model.AttentionNone:
-					put(groupNeeds, r.agent.CreatedAt, m.lone(r)...)
+					put(groupNeeds, r.agent.CreatedAt, sid, m.lone(r)...)
 				case r.agent != nil && r.agent.Activity == model.ActivityWorking:
-					put(groupWorking, r.agent.CreatedAt, m.lone(r)...)
+					put(groupWorking, r.agent.CreatedAt, sid, m.lone(r)...)
 				}
 			}
 		}
 	}
 	var rows []row
 	m.settledFolded = 0
-	for _, g := range []string{groupNeeds, groupWorking, groupIdle, groupSettled} {
+	open := []string{groupNeeds, groupWorking, groupIdle}
+	if m.byWorkspace {
+		var us []unit
+		for _, g := range open {
+			us = append(us, groups[g]...)
+		}
+		rows = m.stackRows(us, q, many)
+		open = nil
+	}
+	for _, g := range append(open, groupSettled) {
 		us := groups[g]
 		if len(us) == 0 {
 			continue
@@ -156,6 +164,15 @@ func (m *Model) stateRows(q string) []row {
 		}
 	}
 	return rows
+}
+
+// unit is one card's rows, or a lone window's, with what places it: its
+// group, its workspace, and when it was made.
+type unit struct {
+	at    time.Time
+	group string
+	stack stackID
+	rows  []row
 }
 
 // lone is a window outside any thread as rows: itself, and a blank line
@@ -320,12 +337,16 @@ func (m *Model) cardLine(e *env, th *proto.ThreadView, l, r string, w int) strin
 
 // renderCard is a card's first line: its workspace, and its state with how
 // long it has been in it, or, when nothing says, how long the thread has
-// been open.
+// been open. Grouped by workspace, its stack's heading names the workspace
+// and the card leaves it out.
 func (m *Model) renderCard(r row, w int, _ bool) string {
 	th := r.thread
 	where := th.Workspace
 	if r.many {
 		where += " · " + r.env.Name
+	}
+	if m.byWorkspace {
+		where = ""
 	}
 	state, st := cardState(th)
 	if since := cardSince(th); !since.IsZero() {

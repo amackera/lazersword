@@ -1,0 +1,79 @@
+package tui
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/amackera/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/proto"
+)
+
+// Grouped by workspace, each workspace is a stack under a heading, the one
+// whose card needs you first; inside a stack what needs you comes first.
+// Space folds the selected thread's stack to what needs you, and W goes
+// back to the list by state.
+func TestStacksByWorkspace(t *testing.T) {
+	st := mixedState()
+	now := time.Now()
+	st.Threads = append(st.Threads,
+		proto.ThreadView{Thread: model.Thread{ID: "th3", WorkspaceID: "main", Name: "quiet", CreatedAt: now.Add(-time.Hour)}, Workspace: "main", Activity: model.ActivityIdle},
+		proto.ThreadView{Thread: model.Thread{ID: "th4", WorkspaceID: "main", Name: "asks", CreatedAt: now.Add(-time.Minute)}, Workspace: "main", Activity: model.ActivityWaiting, Attention: model.AttentionWaiting},
+		proto.ThreadView{Thread: model.Thread{ID: "th5", WorkspaceID: "ws1", Name: "busy", CreatedAt: now.Add(-time.Minute)}, Workspace: "orion-dev", Activity: model.ActivityWorking})
+	// orion's lone waiting window is gone: only main has a card that needs you.
+	st.Agents = st.Agents[:3]
+	m, _ := testModel(st)
+	m.opened = nil
+	press(m, "W")
+	if !m.byWorkspace {
+		t.Fatal("W did not group by workspace")
+	}
+	order := func() string {
+		var out []string
+		for _, r := range m.rows {
+			switch {
+			case r.head != nil:
+				out = append(out, "["+r.head.id.name+"]")
+			case r.thread != nil:
+				out = append(out, r.thread.Name)
+			case r.agent != nil:
+				out = append(out, r.agent.Name)
+			}
+		}
+		return strings.Join(out, " ")
+	}
+	want := "[main] asks lazersword fix-login quiet [orion-dev] busy"
+	if got := order(); got != want {
+		t.Fatalf("stacks\n got %s\nwant %s", got, want)
+	}
+	for _, r := range m.rows {
+		if r.head != nil && r.selectable() {
+			t.Fatal("the cursor can rest on a stack's heading")
+		}
+	}
+	head := ansi.Strip(m.renderStackHead(m.rows[0], 40))
+	for _, w := range []string{"main", "◆1", "●2", "○1"} {
+		if !strings.Contains(head, w) {
+			t.Fatalf("heading %q has no %q", head, w)
+		}
+	}
+	// Folding main from its idle card leaves what needs you, and the cursor on it.
+	selectRow(t, m, "thread:box/th3")
+	press(m, "space")
+	if got := order(); got != "[main] asks [orion-dev] busy" {
+		t.Fatalf("folded main shows %s", got)
+	}
+	if th := m.selectedThread(); th == nil || th.Name != "asks" {
+		t.Fatalf("after folding the cursor is on %+v", m.rows[m.cursor])
+	}
+	press(m, "space")
+	if got := order(); got != want {
+		t.Fatalf("space did not open the stack: %s", got)
+	}
+	press(m, "W")
+	if m.byWorkspace || strings.Contains(order(), "[") {
+		t.Fatalf("W did not go back to the list by state: %s", order())
+	}
+}

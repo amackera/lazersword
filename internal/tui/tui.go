@@ -108,6 +108,7 @@ type row struct {
 	card   *proto.ThreadView // by state: a card's thread, on its lines after the first; never selected
 	part   string            // by state: which of those lines (sidebar.go)
 	many   bool              // by state: a card names its host, there being several
+	head   *stackHead        // by workspace: a stack's heading (stacks.go); never selected
 }
 
 // item is a selectable entry that is not a window: a thread's own copy of
@@ -182,6 +183,7 @@ type Model struct {
 	mode                                         mode
 	focus                                        focus
 	pendingKey                                   string
+	byWorkspace                                  bool                              // the list is grouped by workspace, in stacks (stacks.go)
 	column                                       bool                              // lzr's pane is folded to a column on the desk
 	wide                                         int                               // its width before it folded
 	stageAsked                                   bool                              // the stage has been asked for (stage.go)
@@ -299,6 +301,7 @@ func Run(cfg config.Config, envs []Host) error {
 	m.prefsPath = filepath.Join(filepath.Dir(cfg.Paths.Socket), "tui.json")
 	p := readPrefs(m.prefsPath)
 	m.column, m.wide = p.Column, p.Wide
+	m.byWorkspace = p.ByWorkspace
 	m.panelOff = !p.PanelOpen
 	m.drawerUp = p.DrawerOpen
 	m.openPanel = openPanelTmux(cfg.Tmux.SocketName)
@@ -2055,6 +2058,9 @@ func (m *Model) click(mo tea.Mouse) (tea.Model, tea.Cmd) {
 	if row >= 0 && row < len(m.rows) && m.rows[row].group == groupSettled {
 		return m, m.toggleSettled()
 	}
+	if row >= 0 && row < len(m.rows) && m.rows[row].head != nil {
+		return m, m.foldStack(m.rows[row].head.id.key())
+	}
 	if row >= 0 && row < len(m.rows) && m.rows[row].selectable() {
 		m.cursor = row
 		m.afterMove()
@@ -2237,6 +2243,8 @@ func rowKey(r row) string {
 		return "thread:" + name + "/" + r.thread.ID
 	case r.group != "":
 		return "group:" + r.group
+	case r.head != nil:
+		return "stack:" + r.head.id.key()
 	case r.item != nil:
 		return fmt.Sprintf("service:%s/%s/%s/%s", name, r.item.ws, r.item.own.ThreadID, r.item.own.Component)
 	}
