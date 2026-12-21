@@ -506,6 +506,18 @@ func (d *Daemon) dispatch(ctx context.Context, req proto.Request) (any, *proto.E
 			return nil, perr
 		}
 		return s.ThreadShell(ctx, p)
+	case "thread.editor":
+		p, perr := decode[proto.ThreadEditorParams](req.Params)
+		if perr != nil {
+			return nil, perr
+		}
+		return s.ThreadEditor(ctx, p)
+	case "thread.note":
+		p, perr := decode[proto.ThreadNoteParams](req.Params)
+		if perr != nil {
+			return nil, perr
+		}
+		return s.ThreadNote(ctx, p)
 	case "thread.resume":
 		p, perr := decode[proto.ThreadResumeParams](req.Params)
 		if perr != nil {

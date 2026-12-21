@@ -1655,6 +1655,80 @@ func TestSOpensTheThreadsShellOnTheDesk(t *testing.T) {
 	}
 }
 
+// v on a thread, or on a window of one, opens the thread's editor, or finds
+// it, and pulls it onto the desk with the keys, as s does its shell.
+func TestVOpensTheThreadsEditorOnTheDesk(t *testing.T) {
+	m, f := testModel(mixedState())
+	m.envs[0].client = proto.ClientInfo{TTY: "/dev/pts/1", Overview: "@1", Pane: "%1"}
+	f.replies["thread.editor"] = func(params, out any) error {
+		*out.(*proto.AgentView) = proto.AgentView{Agent: model.Agent{ID: "a9", WorkspaceID: "main", ThreadID: "th1", Name: "fix-login/editor", Command: "nvim", PaneID: "%9", Lifecycle: model.LifecycleLive}, Workspace: "main"}
+		return nil
+	}
+	press(m, "esc")
+	for i, r := range m.rows {
+		if r.thread != nil {
+			m.cursor = i
+			m.afterMove()
+		}
+	}
+	press(m, "v")
+	c, ok := f.last("thread.editor")
+	if !ok || c.params.(proto.ThreadEditorParams).Thread != "th1" || c.params.(proto.ThreadEditorParams).File != "" {
+		t.Fatalf("v on a thread: %v", f.methods())
+	}
+	if c, ok = f.last("desk.pull"); !ok || c.params.(proto.DeskParams).Agent != "a9" || !c.params.(proto.DeskParams).Select {
+		t.Fatalf("the editor comes onto the desk with the keys: %v", f.methods())
+	}
+	// The editor is a shell to lzr: its row has no state to report.
+	var ed *proto.AgentView
+	for i := range m.envs[0].state.Agents {
+		if m.envs[0].state.Agents[i].ID == "a9" {
+			ed = &m.envs[0].state.Agents[i]
+		}
+	}
+	if ed == nil || !m.isShell(ed) {
+		t.Fatalf("the editor's row: %+v", ed)
+	}
+	// Off any thread, v says so and does nothing.
+	m.selectID("a3")
+	f.calls = nil
+	press(m, "v")
+	if len(f.calls) != 0 || !strings.Contains(m.lastError(), "no thread selected") {
+		t.Fatalf("v off a thread: %v %q", f.methods(), m.lastError())
+	}
+	if m.keysFor("thread.editor") != "v" {
+		t.Fatalf("keys: thread.editor %q", m.keysFor("thread.editor"))
+	}
+}
+
+// The editor is a shell to lzr but not the thread's shell: the drawer never
+// shows it, so s never lands in it.
+func TestTheDrawerNeverTakesTheEditorForTheShell(t *testing.T) {
+	st := mixedState()
+	editor := proto.AgentView{Agent: model.Agent{ID: "a9", WorkspaceID: "main", ThreadID: "th1", Name: "fix-login/editor", Command: "nvim", PaneID: "%9", Lifecycle: model.LifecycleLive}, Workspace: "main"}
+	// Before the shell in the list, where the first shell-like window was taken.
+	st.Agents = append([]proto.AgentView{editor}, st.Agents...)
+	m, _ := testModel(st)
+	press(m, "esc")
+	for i, r := range m.rows {
+		if r.thread != nil {
+			m.cursor = i
+		}
+	}
+	if _, sh := m.drawerShell(); sh == nil || sh.ID != "a2" {
+		t.Fatalf("the drawer's shell: %+v", sh)
+	}
+	// With no shell at all, the drawer has nothing to show.
+	for i := range m.envs[0].state.Agents {
+		if a := &m.envs[0].state.Agents[i]; a.ID == "a2" {
+			a.Lifecycle = model.LifecycleGone
+		}
+	}
+	if _, sh := m.drawerShell(); sh != nil {
+		t.Fatalf("the drawer took %s for the thread's shell", sh.Name)
+	}
+}
+
 // A key that waits for a second one says in the footer what may follow.
 func TestAPrefixShowsWhatComesNext(t *testing.T) {
 	m, _ := testModel(mixedState())

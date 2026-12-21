@@ -20,6 +20,10 @@
 //	lzr interrupt AGENT      send the profile's interrupt key to the agent's pane
 //	lzr send AGENT TEXT...   type a line into the agent
 //	lzr peek AGENT [LINES]   the agent's screen
+//	lzr open [-t THREAD] [FILE[:LINE]]
+//	                        show a file in the thread's editor, opening the editor if need be
+//	lzr note [-t THREAD] FILE[:LINE[-END]] TEXT...
+//	                        send a note about a place in a file to the thread's agent
 //	lzr ack AGENT            clear the agent's attention
 //	lzr forget AGENT         drop the record of an agent whose window is gone
 //	lzr kill AGENT           close the agent's window
@@ -47,6 +51,7 @@
 //	                        carry a service's port on its host to this machine with ssh -L
 //	lzr thread diff THREAD [--full]
 //	lzr thread files THREAD [-l]
+//	lzr thread editor THREAD the thread's editor, THREAD/editor, opened or found
 //	lzr thread comment THREAD [FILE:LINE] TEXT...
 //	lzr thread hold THREAD [NOTE...]
 //	lzr desk diff THREAD     the thread's diff in a pane on the desk
@@ -249,6 +254,10 @@ func run(args []string) error {
 		return c.Call(ctx, "agent.send", proto.SendParams{AgentRef: proto.AgentRef{Agent: args[0]}, Text: strings.Join(args[1:], " ")}, nil)
 	case "peek":
 		return cmdPeek(ctx, c, args)
+	case "open":
+		return cmdOpen(ctx, cfg, c, args)
+	case "note":
+		return cmdNote(ctx, cfg, c, args)
 	case "tunnel":
 		return cmdTunnel(ctx, cfg, c, args)
 	case "event":
@@ -1684,6 +1693,16 @@ func cmdThread(ctx context.Context, c *client.Client, args []string) error {
 		}
 		fmt.Fprintf(stdout, "%s/%s in %s (%s)\n", a.Workspace, a.Name, a.Dir, a.Target)
 		return nil
+	case "editor":
+		if len(rest) != 1 {
+			return fmt.Errorf("usage: lzr thread editor THREAD")
+		}
+		var a proto.AgentView
+		if err := c.Call(ctx, "thread.editor", proto.ThreadEditorParams{ThreadRef: proto.ThreadRef{Thread: rest[0]}}, &a); err != nil {
+			return err
+		}
+		fmt.Fprintf(stdout, "%s/%s in %s (%s)\n", a.Workspace, a.Name, a.Dir, a.Target)
+		return nil
 	case "diff":
 		return cmdThreadDiff(ctx, c, rest)
 	case "files":
@@ -2288,6 +2307,9 @@ const threadUsage = `lzr thread: one piece of work inside a workspace, on its ow
                             agent's last message as the body; the URLs stay on the thread
   lzr thread shell THREAD  open the thread's shell, THREAD/shell, in its first worktree, or find it;
                           with the ports and database URLs of the services the thread owns
+  lzr thread editor THREAD   open the thread's editor, THREAD/editor, or find it: your Neovim in its
+                            first worktree, listening for lzr open, with <leader>a sending a note
+                            about the selection to the thread's agent (docs/editor.md)
   lzr thread serve THREAD [COMPONENT...] [--wait SECONDS]
                             run the thread's own copy of each service of the recipe it has a
                             worktree of (or the ones named): the component's run, not its setup, in
@@ -2378,6 +2400,13 @@ const usage = `lzr: lazersword's agent harness
   lzr interrupt AGENT      send the profile's interrupt key to the agent's pane
   lzr send AGENT TEXT...   type a line into the agent
   lzr peek AGENT [LINES]   the agent's screen
+  lzr open [-t THREAD] [FILE[:LINE]]
+                          show FILE in the thread's editor, at LINE: its own Neovim, THREAD/editor,
+                          opened in its first worktree if it is not running. The thread is this
+                          window's, else the one whose folder holds FILE (docs/editor.md)
+  lzr note [-t THREAD] [--quote LINE] FILE[:LINE[-END]] TEXT...
+                          send a note about those lines to the thread's agent; what <leader>a in
+                          the thread's editor runs. The review mark stays where it is
   lzr ack AGENT            clear the agent's attention
   lzr forget AGENT         drop the record of an agent whose window is gone
   lzr kill AGENT           close the agent's window
@@ -2403,6 +2432,7 @@ const usage = `lzr: lazersword's agent harness
   lzr thread pr THREAD     push its branch and open a draft pull request per repository it changed
   lzr thread shell THREAD  open the thread's shell, THREAD/shell, in its first worktree, or find it;
                           with the ports and database URLs of the services the thread owns
+  lzr thread editor THREAD open the thread's editor, THREAD/editor, in its first worktree, or find it
   lzr thread serve THREAD [COMPONENT...]
                           run the thread's own copy of services, on its own port and cloned databases
   lzr tunnel WORKSPACE/COMPONENT | THREAD

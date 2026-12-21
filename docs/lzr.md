@@ -311,7 +311,13 @@ the agent. When the thread owns services (`lzr thread serve`) the shell
 starts with what they were given: `PORT_<COMPONENT>` for each, `PORT`
 when there is one, the `DB_*` settings, `DB_URL_<db>` for each clone, and
 the components' own env. A shell opened before the services keeps the
-environment it had. Agents come only from threads: `thread.launch` on one, or
+environment it had. `v` on a thread is its editor, one window
+`<thread>/editor` running your own Neovim in the same worktree, opened and
+pulled the same way; it is a shell to lzr, and quitting it closes its pane.
+`lzr open FILE[:LINE]` shows a file in it, from a shell or from an agent, and
+`lzr note FILE[:LINE[-END]] TEXT`, which `<leader>a` in the editor runs on the
+selection, sends a line about that place to the thread's agent
+([editor.md](editor.md)). Agents come only from threads: `thread.launch` on one, or
 Enter on one with no agent (Making things, in order, below); `lzr launch NAME -w main` is
 the one way to open an agent outside a thread, on the box's `main`. The
 list keeps the order windows were made in, so `[` and `]` move a window
@@ -360,6 +366,7 @@ palette by its id, where `[keys]` in lzr.toml can bind it.
 | `tab`, `z`     | show or hide the settled threads |
 | `t`            | a new thread, in one form: the prompt, and under it the workspace (the selected thread's), on main its projects, the model, the thinking level and plan mode, each filled in (the model and thinking level chosen last, the selected thread's profile); tab and ←/→ change them, alt+w alt+m alt+e alt+p from anywhere, enter starts it; the name comes from the prompt. Without a popup, the same one step at a time |
 | `s`            | the thread's shell, `<thread>/shell` in its first worktree, onto the desk with the keys in it; opened first when it has none, with the ports and database URLs of the services the thread owns (`thread.shell`, `lzr thread shell THREAD`); into the drawer's live shell when that shows it |
+| `v`            | the thread's editor, `<thread>/editor`: your Neovim in its first worktree, onto the desk with the keys in it; opened first when it is not running (`thread.editor`, `lzr thread editor THREAD`). `<leader>a` there sends a note about the selection to the thread's agent, and `lzr open FILE:LINE` shows a file in it. See [editor.md](editor.md) |
 | `/`            | filter by workspace, thread, agent, state, directory      |
 | `\|` `_`       | open or fold the panel (folded at first); fold or open the drawer, the thread's live shell under the stage |
 | `w`            | fold lzr's pane to a strip seven cells wide, for a narrow screen: a thread is one line, its state's mark (`◆` waiting, `●` working, `»` review, `○` idle) and the first letters of its name; `w` again brings it back; remembered |

@@ -78,7 +78,13 @@ opened before keep `THREAD`, `THREAD-2`, `THREAD-sh` until reopened.
 with no worktrees or agent yet, and `lzr thread start THREAD` opens it.
 `lzr thread shell THREAD` opens the thread's shell, `THREAD/shell`, in its
 first worktree with the ports and database URLs of the services it owns,
-or names the one open. `lzr thread resume THREAD` starts a stopped workspace and resumes the thread's
+or names the one open. `lzr open FILE[:LINE]` shows a file to the person in
+the thread's editor, `THREAD/editor`, their own Neovim, opening it if it is
+not running; from a window of the thread the file's name is enough, and it
+takes neither the keys nor the desk. Use it to point at something instead of
+pasting it. A line that starts `Note on FILE:LINE` is the person writing
+from that editor about that place (`lzr note`, see `docs/editor.md`). The
+editor's window is not an agent: never send to it. `lzr thread resume THREAD` starts a stopped workspace and resumes the thread's
 agents; `ls|show|log` as before. `lzr thread settle THREAD` says its work
 is done: its windows close and its services stop, and its worktrees,
 branch, and clones stay to review and push; a resume or an agent run in
@@ -105,7 +111,7 @@ Inside
 tmux its window is a desk: Enter on an agent or shell pulls its real pane
 beside `lzr` with the keys (a box's, from a laptop, as a pane running the
 ssh attach), `n` pulls the next agent that needs a person, `x` settles the
-selected thread after a y (on a settled one, archives it), `s` opens the thread's shell (a second one is `shell.new` in the palette), and `lzr desk pull|release AGENT`
+selected thread after a y (on a settled one, archives it), `s` opens the thread's shell (a second one is `shell.new` in the palette), `v` its editor, and `lzr desk pull|release AGENT`
 and `lzr desk clear` do the same from a shell; `r` pulls the next thread in
 review with its diff in a pane beside it, and `lzr desk diff THREAD` opens
 one; `W` groups the list by workspace, a stack per workspace with

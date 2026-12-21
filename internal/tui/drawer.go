@@ -47,7 +47,14 @@ func (m *Model) toggleDrawer() tea.Cmd {
 	return nil
 }
 
-// drawerShell is the selected thread's first shell.
+// isEditor says whether a window is its thread's editor, <thread>/editor
+// (docs/editor.md). It is a shell to lzr everywhere but in the drawer,
+// which shows the thread's shell and nothing else.
+func isEditor(a *proto.AgentView, th *proto.ThreadView) bool {
+	return a.Name == th.Name+"/editor"
+}
+
+// drawerShell is the selected thread's first shell, never its editor.
 func (m *Model) drawerShell() (*env, *proto.AgentView) {
 	e, th := m.panelThread()
 	if th == nil {
@@ -55,7 +62,7 @@ func (m *Model) drawerShell() (*env, *proto.AgentView) {
 	}
 	for i := range e.state.Agents {
 		a := &e.state.Agents[i]
-		if a.ThreadID == th.ID && a.Lifecycle != model.LifecycleGone && m.shellKind(e, a) {
+		if a.ThreadID == th.ID && a.Lifecycle != model.LifecycleGone && m.shellKind(e, a) && !isEditor(a, th) {
 			return e, a
 		}
 	}

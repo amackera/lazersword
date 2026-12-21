@@ -1420,8 +1420,31 @@ func (m *Model) threadShell() tea.Cmd {
 	}
 }
 
-// shellOpened puts the keys in a thread's shell: pulled onto the desk
-// where it can be, else attached.
+// threadEditor opens the thread's editor if need be: the thread under the
+// cursor, or the selected window's. Once it is there it comes onto the desk
+// with the keys in it, as the thread's shell does (shellOpened).
+func (m *Model) threadEditor() tea.Cmd {
+	th := m.reviewThread()
+	if th == nil {
+		return nil
+	}
+	e := m.env()
+	c := m.dial(e)
+	if c == nil {
+		return func() tea.Msg { return errMsg{fmt.Errorf("%s is unreachable", e.Name)} }
+	}
+	id := th.ID
+	return func() tea.Msg {
+		var a proto.AgentView
+		if err := c("thread.editor", proto.ThreadEditorParams{ThreadRef: proto.ThreadRef{Thread: id}}, &a); err != nil {
+			return errMsg{err}
+		}
+		return shellOpened{env: e.idx, agent: a}
+	}
+}
+
+// shellOpened puts the keys in a thread's shell or its editor: pulled onto
+// the desk where it can be, else attached.
 func (m *Model) shellOpened(msg shellOpened) tea.Cmd {
 	if msg.env < 0 || msg.env >= len(m.envs) {
 		return nil

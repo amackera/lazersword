@@ -3,6 +3,10 @@
 What a person using lzr would notice, one entry per week, newest first.
 The week of 2026-11-02 had no changes to lzr and has no entry.
 
+## Week of 2026-12-21
+
+- `v` on a thread opens its editor on the desk: your own Neovim, in the thread's worktree, beside its agent. `<leader>a` there sends a note about the selected lines to the agent, and `lzr open FILE:LINE` shows a file in it. See docs/editor.md.
+
 ## Week of 2026-12-14
 
 - A workspace can run its agents as another Claude or Codex login: name accounts in `lzr.toml` and pick one with `"account"` in the workspace's `lazersword.json`, or set a default. See docs/accounts.md.
