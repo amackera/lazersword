@@ -72,6 +72,42 @@ func TestStacksByWorkspace(t *testing.T) {
 	if got := order(); got != want {
 		t.Fatalf("space did not open the stack: %s", got)
 	}
+	// J and K jump from stack to stack; K inside a stack goes to its top first.
+	selectRow(t, m, "thread:box/th3")
+	press(m, "J")
+	if th := m.selectedThread(); th == nil || th.Name != "busy" {
+		t.Fatalf("J lands on %+v", m.rows[m.cursor])
+	}
+	press(m, "K")
+	if th := m.selectedThread(); th == nil || th.Name != "asks" {
+		t.Fatalf("K lands on %+v", m.rows[m.cursor])
+	}
+	press(m, "K")
+	if th := m.selectedThread(); th == nil || th.Name != "asks" {
+		t.Fatalf("K above the first stack moved to %+v", m.rows[m.cursor])
+	}
+	// orion-dev folded has nothing that needs you: its heading takes the
+	// cursor, J reaches it, and Enter opens the stack again.
+	press(m, "J")
+	press(m, "space")
+	if got := order(); got != "[main] asks lazersword fix-login quiet [orion-dev]" {
+		t.Fatalf("folded orion-dev shows %s", got)
+	}
+	if r := m.rows[m.cursor]; r.head == nil || r.head.id.name != "orion-dev" {
+		t.Fatalf("after folding orion-dev the cursor is on %+v", r)
+	}
+	press(m, "K")
+	press(m, "J")
+	if r := m.rows[m.cursor]; r.head == nil {
+		t.Fatalf("J does not reach a folded stack's heading: %+v", r)
+	}
+	press(m, "enter")
+	if got := order(); got != want {
+		t.Fatalf("enter did not open the stack: %s", got)
+	}
+	if th := m.selectedThread(); th == nil || th.Name != "busy" {
+		t.Fatalf("after opening the cursor is on %+v", m.rows[m.cursor])
+	}
 	press(m, "W")
 	if m.byWorkspace || strings.Contains(order(), "[") {
 		t.Fatalf("W did not go back to the list by state: %s", order())

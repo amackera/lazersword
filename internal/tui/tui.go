@@ -124,7 +124,9 @@ type item struct {
 }
 
 func (r row) selectable() bool {
-	return r.agent != nil || r.thread != nil || r.item != nil
+	// A folded stack's heading takes the cursor, so a stack folded to
+	// nothing can still be reached and opened.
+	return r.agent != nil || r.thread != nil || r.item != nil || (r.head != nil && r.head.folded)
 }
 
 // caller sends one method to a supervisor. nil means unreachable.
@@ -491,11 +493,9 @@ func (m *Model) listenEnv(e *env) tea.Cmd {
 }
 
 // listWidth is the list: lzr's pane, its cards running to the border.
-// listWidth is the width the list lays out at: the strip's own when
-// folded, else at least ten cells for a card.
 func (m *Model) listWidth() int {
 	if m.column {
-		return m.width
+		return m.width // the strip lays out at the pane's width, or fit cuts every line with …
 	}
 	return max(10, m.width)
 }
@@ -645,7 +645,7 @@ func (m *Model) afterMove() {
 	m.selKey = ""
 	if m.cursor >= 0 && m.cursor < len(m.rows) {
 		r := m.rows[m.cursor]
-		if r.agent != nil || r.thread != nil {
+		if r.agent != nil || r.thread != nil || r.head != nil {
 			m.selKey = rowKey(r)
 		}
 	}
@@ -1005,6 +1005,9 @@ func (m *Model) enter() tea.Cmd {
 		return nil
 	}
 	r := m.rows[m.cursor]
+	if r.head != nil {
+		return m.foldStack(r.head.id.key()) // a folded stack's heading: open it
+	}
 	it := m.selectedItem()
 	if it != nil && it.kind == "service" {
 		return m.focusService(it)
@@ -2198,7 +2201,7 @@ func (m *Model) rebuild() {
 	}
 	if m.selKey != "" {
 		for i, r := range rows {
-			if rowKey(r) == m.selKey {
+			if rowKey(r) == m.selKey && r.selectable() {
 				m.cursor = i
 				return
 			}
@@ -2206,7 +2209,7 @@ func (m *Model) rebuild() {
 	}
 	if key != "" {
 		for i, r := range rows {
-			if rowKey(r) == key {
+			if rowKey(r) == key && r.selectable() {
 				m.cursor = i
 				return
 			}

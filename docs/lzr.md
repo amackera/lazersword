@@ -364,7 +364,8 @@ palette by its id, where `[keys]` in lzr.toml can bind it.
 | `\|` `_`       | open or fold the panel (folded at first); fold or open the drawer, the thread's live shell under the stage |
 | `w`            | fold lzr's pane to a strip seven cells wide, for a narrow screen: a thread is one line, its state's mark (`◆` waiting, `●` working, `»` review, `○` idle) and the first letters of its name; `w` again brings it back; remembered |
 | `W`            | group the list by workspace: a stack per workspace under a heading that counts its cards (`◆` need you, `●` working, `○` idle), what needs you on top of each stack and the most pressing stack first; settled stays at the bottom; `W` again goes back to by state; remembered |
-| `space`        | grouped by workspace, fold the selected thread's stack to the cards that need you, or open it; a click on a stack's heading does the same |
+| `space`        | grouped by workspace, fold the selected thread's stack to the cards that need you, or open it; a click on a stack's heading does the same. A folded stack's heading takes the cursor, so one folded to nothing can still be reached; `space` or `enter` there opens it |
+| `J` `K`        | grouped by workspace, jump to the next stack's first thread, or back to the top of this stack and then the previous one; a folded stack's heading counts as its first |
 | `l` `h`        | into the panel and back                                   |
 | `:` `ctrl+p`, `?` | the palette; help                                     |
 | `q`            | quit; agents keep running. From a terminal lzr opened its tmux in, quitting also leaves that tmux, so you are back where you started; a client attached by hand stays |
