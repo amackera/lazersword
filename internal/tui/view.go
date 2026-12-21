@@ -98,6 +98,7 @@ func (m *Model) viewList(w, h int) string {
 	}
 	start := m.scroll()
 	at, gap := m.settledGap(h)
+	flush := map[int]bool{} // lines that take the gutter too: a stack's heading
 	for i := start; i < len(m.rows) && len(lines) < h; i++ {
 		r := m.rows[i]
 		if i == at {
@@ -109,7 +110,8 @@ func (m *Model) viewList(w, h int) string {
 		case m.column && r.head != nil:
 			lines = append(lines, m.renderMiniHead(r, cw))
 		case r.head != nil:
-			lines = append(lines, m.renderStackHead(r, cw))
+			flush[len(lines)] = true
+			lines = append(lines, m.renderStackHead(r, w))
 		case m.column && r.group != "":
 			lines = append(lines, m.renderMiniGroup(r, cw))
 		case m.column && r.thread != nil:
@@ -132,8 +134,13 @@ func (m *Model) viewList(w, h int) string {
 		lines = append(lines, "")
 	}
 	for i, l := range lines {
-		// One column of gutter on the left, so rows do not touch the edge.
-		l = " " + ansi.Truncate(l, cw, "")
+		// One column of gutter on the left, so rows do not touch the edge;
+		// a stack's heading sits in it, at the edge, to set the stack off.
+		if flush[i] {
+			l = ansi.Truncate(l, w, "")
+		} else {
+			l = " " + ansi.Truncate(l, cw, "")
+		}
 		lines[i] = l + strings.Repeat(" ", max(0, w-ansi.StringWidth(l)))
 	}
 	return strings.Join(lines, "\n")
