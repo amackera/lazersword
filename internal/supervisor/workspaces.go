@@ -17,6 +17,7 @@ import (
 
 	"github.com/amackera/lazersword/internal/model"
 	"github.com/amackera/lazersword/internal/proto"
+	"github.com/amackera/lazersword/internal/tmux"
 )
 
 // hostWorkspaceID is the id of the host workspace behind a tmux session:
@@ -254,12 +255,18 @@ func (s *Service) StopWorkspace(ctx context.Context, p proto.WorkspaceRef) (mode
 }
 
 // stopWorkspace kills the session, and with it every service window, and
-// stops the workspace's Postgres container; remove removes the container
-// too, keeping its volume, whose name it returns.
+// its agents pulled onto a desk, which live outside it; and it stops the
+// workspace's Postgres container. remove removes the container too, keeping
+// its volume, whose name it returns.
 func (s *Service) stopWorkspace(ctx context.Context, w model.Workspace, remove bool) (model.Workspace, string, *proto.Error) {
 	svcMu.Lock()
 	volume := s.stopServices(ctx, w, remove)
 	svcMu.Unlock()
+	// Left on a desk, an agent goes on working in the folder, and its
+	// release makes the session again, with the home folder for its own.
+	for _, p := range s.awayOnDesk(ctx, w.Session) {
+		_ = s.vacate(ctx, p.WindowID, p.PaneID)
+	}
 	if !w.Running {
 		if len(w.Services) > 0 {
 			w.Services = nil
@@ -279,6 +286,18 @@ func (s *Service) stopWorkspace(ctx context.Context, w model.Workspace, remove b
 	s.mu.Unlock()
 	s.reconcileWorkspace(ctx, &w, s.local)
 	return s.workspaceCopy(w.ID), volume, nil
+}
+
+// awayOnDesk is the panes of session's agents pulled onto a desk elsewhere.
+func (s *Service) awayOnDesk(ctx context.Context, session string) []tmux.Pane {
+	panes, _ := s.local.DeskPanes(ctx)
+	var away []tmux.Pane
+	for _, p := range panes {
+		if p.Home == session && p.Session != session {
+			away = append(away, p)
+		}
+	}
+	return away
 }
 
 // RemoveWorkspace stops a workspace and forgets it: the record, its agents'

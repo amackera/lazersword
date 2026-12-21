@@ -53,6 +53,9 @@ func (s *Service) WorkspaceRename(ctx context.Context, p proto.WorkspaceRenamePa
 	if s.local.HasSession(ctx, w.Session) || s.local.HasSession(ctx, p.Name) {
 		return model.Workspace{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("a tmux session named %s or %s is open; lzr workspace stop %s first", w.Session, p.Name, w.Name)}
 	}
+	if len(s.awayOnDesk(ctx, w.Session)) > 0 {
+		return model.Workspace{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("%s has agents on a desk, working in the folder that moves; lzr workspace stop %s first", w.Name, w.Name)}
+	}
 
 	r, perr := planRename(ctx, w, p.Name)
 	if perr != nil {
