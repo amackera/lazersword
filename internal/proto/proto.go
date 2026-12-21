@@ -547,6 +547,40 @@ type ThreadShellParams struct {
 	ThreadRef
 }
 
+// ThreadEditorParams opens the thread's editor, <thread>/editor: Neovim in
+// its first worktree, listening on a socket lzr keeps, or finds the one
+// running. With File it shows that file there, at Line when one is given.
+// File is absolute, or relative to the thread's folder (repo/path, as
+// thread.files lists them) or to one of its worktrees. Thread may be empty
+// when File is absolute: the thread is the open one whose folder holds it.
+// See docs/editor.md.
+type ThreadEditorParams struct {
+	ThreadRef
+	File string `json:"file,omitempty"`
+	Line int    `json:"line,omitempty"`
+}
+
+// ThreadNoteParams sends a note from the editor to the thread's agent
+// through its prompt line: the file and the lines it is about, Line to End,
+// and the text. Quote is the first of those lines as the person saw it, so
+// the agent finds the place again after the file has moved. File and Thread
+// are as in ThreadEditorParams. Nothing about review changes: a note is a
+// message, not a pass over the diff.
+type ThreadNoteParams struct {
+	ThreadRef
+	File  string `json:"file,omitempty"`
+	Line  int    `json:"line,omitempty"`
+	End   int    `json:"end,omitempty"`
+	Quote string `json:"quote,omitempty"`
+	Text  string `json:"text"`
+}
+
+// ThreadNoteResult is where a note went and what the agent was sent.
+type ThreadNoteResult struct {
+	Agent string `json:"agent"` // workspace/window
+	Text  string `json:"text"`
+}
+
 // ThreadResumeParams resumes a thread's agent: the workspace is started if
 // it is stopped, and the profile's resume_session argv runs in the thread's
 // agent window with the session the thread remembers (its plain resume argv

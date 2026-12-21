@@ -176,6 +176,7 @@ type Defaults struct {
 	Postgres   string `toml:"postgres"`    // a postgres:// URL a workspace without Docker creates its databases on; empty means run a container
 	Pager      string `toml:"pager"`       // reads a thread's diff on stdin in its desk pane; empty means delta when installed, else less -R
 	Editor     string `toml:"editor"`      // opens a thread's file (e in the TUI) on the file's host, in its repository; {file} is replaced, else the file goes last (default: $VISUAL, else $EDITOR, else vi)
+	Nvim       string `toml:"nvim"`        // the Neovim that is a thread's editor (v in the TUI, lzr open), on the thread's host: a name or a path, with any arguments of its own (default: nvim). See docs/editor.md
 }
 
 // Ports is where workspace and thread services listen. One counter per
@@ -202,7 +203,7 @@ var Actions = []string{
 	"nav.down", "nav.up", "nav.top", "nav.bottom", "nav.next_stack", "nav.prev_stack", "nav.page_down", "nav.page_up",
 	"agent.enter", "agent.focus", "agent.last", "agent.next_attention", "agent.interrupt", "agent.ack",
 	"desk.pull", "desk.release", "desk.clear",
-	"shell.new", "agent.resume", "workspace.new", "workspace.list", "workspace.start", "workspace.stop", "workspace.rm", "thread.new", "thread.launch", "thread.resume", "thread.shell", "thread.settle", "thread.archive", "thread.rename", "thread.pr",
+	"shell.new", "agent.resume", "workspace.new", "workspace.list", "workspace.start", "workspace.stop", "workspace.rm", "thread.new", "thread.launch", "thread.resume", "thread.shell", "thread.editor", "thread.settle", "thread.archive", "thread.rename", "thread.pr",
 	"service.tunnel",
 	"thread.review", "thread.diff", "thread.files", "thread.comment", "thread.hold",
 	"window.close", "window.rename", "window.move_up", "window.move_down",
@@ -220,7 +221,7 @@ func DefaultKeys() map[string][]string {
 		"agent.interrupt": {}, "agent.ack": {}, "desk.pull": {}, "desk.release": {},
 		"thread.review": {"r"}, "thread.diff": {"d"}, "thread.files": {"e"}, "thread.comment": {}, "thread.hold": {}, "thread.settle": {"x"}, "thread.archive": {}, "thread.rename": {},
 		"shell.new": {}, "agent.resume": {}, "workspace.new": {}, "workspace.list": {}, "thread.new": {"t"}, "thread.launch": {},
-		"window.close": {}, "thread.shell": {"s"}, "window.rename": {}, "window.move_up": {}, "window.move_down": {},
+		"window.close": {}, "thread.shell": {"s"}, "thread.editor": {"v"}, "window.rename": {}, "window.move_up": {}, "window.move_down": {},
 		"view.filter": {"/"}, "view.column": {"w"}, "view.group": {"W"}, "view.stack": {"space"}, "view.panel": {"|"}, "view.drawer": {"_"}, "panel.enter": {"l", "right"}, "panel.leave": {"h", "left"}, "view.attention": {}, "view.messages": {"!", "m"}, "view.refresh": {},
 		"palette.open": {"ctrl+p", ":"}, "help.toggle": {"?"}, "app.quit": {"q", "ctrl+c"}, "host.toggle": {"tab", "z"}, "host.power": {}, "open.dir": {},
 		"service.tunnel": {},

@@ -35,6 +35,10 @@ profile = "claude"
 # and opens the one picked in a popup over the desk, in its repository, on the
 # thread's host (over ssh for a box). Quit the editor and you are back in lzr.
 # editor = "nvim -n {file}"                                    # default: $VISUAL, else $EDITOR, else vi
+# `v` opens the selected thread's editor on the desk: Neovim in its first
+# worktree, one per thread, which `lzr open FILE:LINE` shows files in and whose
+# <leader>a sends a note about the selection to the thread's agent (docs/editor.md).
+# nvim = "nvim"                                                # a name or a path, with any arguments; it must be Neovim 0.10 or newer
 # host = "box"                                                 # the host CLI commands talk to; default: this machine
 # A recipe's databases need a Postgres. With Docker the workspace runs its own
 # container; without it, name a server here and the workspace creates its
@@ -95,6 +99,7 @@ base = 4000
 "service.tunnel"       = ["t"]           # on a service row t is the tunnel: its port here with ssh -L
 "window.close"         = ["D"]
 "thread.shell"         = ["s"]           # the thread's shell, <thread>-sh, onto the desk
+"thread.editor"        = ["v"]           # the thread's editor, <thread>/editor, onto the desk
 "window.rename"        = ["e"]
 "window.move_up"       = ["["]
 "window.move_down"     = ["]"]

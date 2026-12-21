@@ -541,8 +541,8 @@ func (s *Service) resolve(ref string) (*model.Agent, *proto.Error) {
 }
 
 // agentsOfThread is the agents of the open thread ref names that are not
-// shells and not gone: what a thread's name means where an agent is asked
-// for. Call with s.mu held.
+// shells, not its editor, and not gone: what a thread's name means where an
+// agent is asked for. Call with s.mu held.
 func (s *Service) agentsOfThread(ref string) []*model.Agent {
 	t, perr := s.resolveThread(ref)
 	if perr != nil || !t.Open() {
@@ -550,7 +550,7 @@ func (s *Service) agentsOfThread(ref string) []*model.Agent {
 	}
 	var out []*model.Agent
 	for _, a := range s.agents {
-		if a.ThreadID == t.ID && a.Lifecycle != model.LifecycleGone && a.Lifecycle != model.LifecycleShell && !isThreadShell(a.Name, t.Name) && s.workspaces[a.WorkspaceID] != nil {
+		if a.ThreadID == t.ID && a.Lifecycle != model.LifecycleGone && a.Lifecycle != model.LifecycleShell && !isThreadShell(a.Name, t.Name) && !isThreadEditor(a.Name, t.Name) && s.workspaces[a.WorkspaceID] != nil {
 			out = append(out, a)
 		}
 	}

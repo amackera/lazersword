@@ -367,6 +367,21 @@ func (m *Model) actions() []Action {
 			}
 			return true, ""
 		}, (*Model).threadShell},
+		{"thread.editor", "The thread's editor, <thread>/editor: your Neovim in its first worktree, onto the desk with the keys in it; opened first if it is not running. <leader>a there sends a note about the selection to the thread's agent, and lzr open FILE:LINE shows a file in it", func(m *Model) (bool, string) {
+			th := m.reviewThread()
+			switch {
+			case th == nil:
+				return false, "no thread selected"
+			case th.Planned:
+				return false, th.Name + " is planned; enter starts it"
+			case m.workspaceKind(m.env(), th.WorkspaceID) == "managed":
+				return false, th.Name + " lives inside a container; an editor outside it cannot open its files"
+			}
+			if ws := m.workspace(m.env(), th.WorkspaceID); ws != nil && stopped(*ws) {
+				return false, ws.Name + " is stopped"
+			}
+			return true, ""
+		}, (*Model).threadEditor},
 		{"window.rename", "Rename the window", func(m *Model) (bool, string) {
 			if m.selected() == nil {
 				return false, "no window selected"
