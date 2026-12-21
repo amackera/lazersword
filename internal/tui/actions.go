@@ -121,6 +121,8 @@ func (m *Model) actions() []Action {
 		{"nav.up", "Move up", always, func(m *Model) tea.Cmd { m.move(-1); return nil }},
 		{"nav.top", "Go to top", always, func(m *Model) tea.Cmd { m.moveTo(0); return nil }},
 		{"nav.bottom", "Go to bottom", always, func(m *Model) tea.Cmd { m.moveTo(len(m.rows) - 1); return nil }},
+		{"nav.next_stack", "Grouped by workspace, jump to the next workspace's stack", needsStacks, func(m *Model) tea.Cmd { m.jumpStack(1); return nil }},
+		{"nav.prev_stack", "Grouped by workspace, jump to the previous workspace's stack", needsStacks, func(m *Model) tea.Cmd { m.jumpStack(-1); return nil }},
 		{"nav.page_down", "Page down", always, func(m *Model) tea.Cmd { m.move(m.bodyHeight() / 2); return nil }},
 		{"nav.page_up", "Page up", always, func(m *Model) tea.Cmd { m.move(-m.bodyHeight() / 2); return nil }},
 		{"agent.enter", "Enter: put the keys in the agent's real pane on the desk (attach where it cannot be pulled); start or resume a thread with no agent", needsRows, (*Model).enter},

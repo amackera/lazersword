@@ -199,7 +199,7 @@ func (d *Duration) UnmarshalText(b []byte) error {
 
 // Actions every key binding must name. The TUI and palette dispatch on these.
 var Actions = []string{
-	"nav.down", "nav.up", "nav.top", "nav.bottom", "nav.page_down", "nav.page_up",
+	"nav.down", "nav.up", "nav.top", "nav.bottom", "nav.next_stack", "nav.prev_stack", "nav.page_down", "nav.page_up",
 	"agent.enter", "agent.focus", "agent.last", "agent.next_attention", "agent.interrupt", "agent.ack",
 	"desk.pull", "desk.release", "desk.clear",
 	"shell.new", "agent.resume", "workspace.new", "workspace.list", "workspace.start", "workspace.stop", "workspace.rm", "thread.new", "thread.launch", "thread.resume", "thread.shell", "thread.settle", "thread.archive", "thread.rename", "thread.pr",
@@ -214,7 +214,7 @@ func DefaultKeys() map[string][]string {
 	return map[string][]string{
 		// Few keys: Enter goes into a pane (Esc there interrupts an agent),
 		// the desk follows the cursor, and the rest is in the palette.
-		"nav.down": {"j", "down"}, "nav.up": {"k", "up"}, "nav.top": {"g g", "home"}, "nav.bottom": {"G", "end"},
+		"nav.down": {"j", "down"}, "nav.up": {"k", "up"}, "nav.top": {"g g", "home"}, "nav.bottom": {"G", "end"}, "nav.next_stack": {"J"}, "nav.prev_stack": {"K"},
 		"nav.page_down": {"ctrl+d", "pgdown"}, "nav.page_up": {"ctrl+u", "pgup"},
 		"agent.enter": {"enter"}, "agent.focus": {}, "agent.last": {}, "agent.next_attention": {"n"},
 		"agent.interrupt": {}, "agent.ack": {}, "desk.pull": {}, "desk.release": {},

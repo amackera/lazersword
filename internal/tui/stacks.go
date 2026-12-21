@@ -6,7 +6,9 @@ package tui
 // stack the cards keep the list's order, what needs you first, then what
 // works, then what sits idle, and the stacks are ordered the same way, by
 // the most pressing card in each. Space folds the selected thread's stack
-// to the cards that need you; a click on its heading does the same. Settled
+// to the cards that need you; a click on its heading does the same. A
+// folded stack's heading takes the cursor, and space or Enter there opens
+// it. J and K jump from stack to stack. Settled
 // threads stay in one group at the bottom, as in the list by state.
 
 import (
@@ -132,7 +134,7 @@ func (m *Model) toggleGroup() tea.Cmd {
 
 // toggleStack folds the selected thread's stack to what needs you, or opens
 // it. With the cursor on a card the fold hides, the cursor moves to the
-// first card left in the stack, else to the next one below.
+// first card left in the stack, else to its heading.
 func (m *Model) toggleStack() tea.Cmd {
 	key := m.selectedStack()
 	if key == "" {
@@ -153,8 +155,14 @@ func (m *Model) foldStack(key string) tea.Cmd {
 	}
 	for i, r := range m.rows {
 		if r.head != nil && r.head.id.key() == key {
-			m.selKey = ""
+			// The first card left in the stack, else its heading, folded.
 			m.cursor = i
+			for j := i + 1; j < len(m.rows) && m.rows[j].head == nil; j++ {
+				if m.rows[j].selectable() {
+					m.cursor = j
+					break
+				}
+			}
 			m.snap(1)
 			m.afterMove()
 			break
@@ -182,6 +190,60 @@ func (m *Model) stackOf(i int) string {
 		}
 	}
 	return ""
+}
+
+// needsStacks enables the stack jumps: the list must be grouped by workspace.
+func needsStacks(m *Model) (bool, string) {
+	if !m.byWorkspace {
+		return false, "the list is not grouped by workspace (view.group)"
+	}
+	return true, ""
+}
+
+// jumpStack moves the cursor to the first thread of the next stack (dir 1)
+// or of the previous one (-1), or to its heading when it is folded. From
+// inside a stack, -1 first goes back to the top of the stack it is in.
+func (m *Model) jumpStack(dir int) {
+	m.inPanel = false
+	var heads []int
+	cur := -1
+	for i, r := range m.rows {
+		if r.head == nil {
+			continue
+		}
+		if i <= m.cursor {
+			cur = len(heads)
+		}
+		heads = append(heads, i)
+	}
+	if len(heads) == 0 {
+		return
+	}
+	first := func(h int) int {
+		for i := h; i < len(m.rows) && (i == h || m.rows[i].head == nil); i++ {
+			if m.rows[i].selectable() {
+				return i
+			}
+		}
+		return -1
+	}
+	target := -1
+	switch {
+	case dir > 0:
+		for n := cur + 1; n < len(heads) && target < 0; n++ {
+			target = first(heads[n])
+		}
+	case cur >= 0 && first(heads[cur]) >= 0 && first(heads[cur]) < m.cursor:
+		target = first(heads[cur])
+	default:
+		for n := cur - 1; n >= 0 && target < 0; n-- {
+			target = first(heads[n])
+		}
+	}
+	if target >= 0 {
+		m.cursor = target
+		m.afterMove()
+	}
 }
 
 // renderStackHead is a stack's heading, w wide from the list's left edge:
@@ -213,14 +275,31 @@ func (m *Model) renderStackHead(r row, w int) string {
 	room := max(0, w-ansi.StringWidth(right)-3)
 	left := bold.Render(ansi.Truncate(name, room, "…")) + " "
 	rule := max(1, w-ansi.StringWidth(left)-ansi.StringWidth(right))
-	return left + dim.Render(strings.Repeat("─", rule)) + right
+	line := left + dim.Render(strings.Repeat("─", rule)) + right
+	if m.headSelected(r) {
+		return onLift(line)
+	}
+	return line
 }
 
 // renderMiniHead is a stack's heading in the strip: its name's start.
 func (m *Model) renderMiniHead(r row, w int) string {
 	name := r.head.id.name
+	line := " " + dim.Render(ansi.Truncate(name, max(0, w-1), ""))
 	if r.head.folded {
-		return " " + dim.Render(ansi.Truncate(name, max(0, w-2), "")+"›")
+		line = " " + dim.Render(ansi.Truncate(name, max(0, w-2), "")+"›")
 	}
-	return " " + dim.Render(ansi.Truncate(name, max(0, w-1), ""))
+	if m.headSelected(r) {
+		return onLift(line + strings.Repeat(" ", max(0, w-ansi.StringWidth(line))))
+	}
+	return line
+}
+
+// headSelected says whether the cursor is on this stack's heading.
+func (m *Model) headSelected(r row) bool {
+	if m.cursor < 0 || m.cursor >= len(m.rows) {
+		return false
+	}
+	c := m.rows[m.cursor]
+	return c.head != nil && c.head.id.key() == r.head.id.key()
 }

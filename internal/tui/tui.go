@@ -124,7 +124,9 @@ type item struct {
 }
 
 func (r row) selectable() bool {
-	return r.agent != nil || r.thread != nil || r.item != nil
+	// A folded stack's heading takes the cursor, so a stack folded to
+	// nothing can still be reached and opened.
+	return r.agent != nil || r.thread != nil || r.item != nil || (r.head != nil && r.head.folded)
 }
 
 // caller sends one method to a supervisor. nil means unreachable.
@@ -638,7 +640,7 @@ func (m *Model) afterMove() {
 	m.selKey = ""
 	if m.cursor >= 0 && m.cursor < len(m.rows) {
 		r := m.rows[m.cursor]
-		if r.agent != nil || r.thread != nil {
+		if r.agent != nil || r.thread != nil || r.head != nil {
 			m.selKey = rowKey(r)
 		}
 	}
@@ -998,6 +1000,9 @@ func (m *Model) enter() tea.Cmd {
 		return nil
 	}
 	r := m.rows[m.cursor]
+	if r.head != nil {
+		return m.foldStack(r.head.id.key()) // a folded stack's heading: open it
+	}
 	it := m.selectedItem()
 	if it != nil && it.kind == "service" {
 		return m.focusService(it)
@@ -2191,7 +2196,7 @@ func (m *Model) rebuild() {
 	}
 	if m.selKey != "" {
 		for i, r := range rows {
-			if rowKey(r) == m.selKey {
+			if rowKey(r) == m.selKey && r.selectable() {
 				m.cursor = i
 				return
 			}
@@ -2199,7 +2204,7 @@ func (m *Model) rebuild() {
 	}
 	if key != "" {
 		for i, r := range rows {
-			if rowKey(r) == key {
+			if rowKey(r) == key && r.selectable() {
 				m.cursor = i
 				return
 			}
