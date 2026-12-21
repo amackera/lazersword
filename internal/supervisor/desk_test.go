@@ -905,3 +905,30 @@ func TestStageComesBackOverTheDrawer(t *testing.T) {
 		t.Fatalf("stage %sx at %d, drawer %s rows at %d; want the stage %s wide over a 3-row drawer (%v)", w, bt, dh, dt, stageW, panes)
 	}
 }
+
+// Stopping a workspace takes its agents off the desk too: left there, one
+// would go on working in the folder, and a release or desk clear would make
+// the session again in the home folder, a workspace nobody asked for.
+func TestStopWorkspaceClosesItsPanesOnTheDesk(t *testing.T) {
+	srv, svc, client, _ := deskFixture(t)
+	ctx := context.Background()
+	ember := agentNamed(t, svc, "other/ember")
+	if res, perr := svc.DeskPull(ctx, proto.DeskParams{AgentRef: proto.AgentRef{Agent: ember.ID}, Client: client}); perr != nil || !res.Pulled {
+		t.Fatalf("pull ember: %v %+v", perr, res)
+	}
+	if _, perr := svc.StopWorkspace(ctx, proto.WorkspaceRef{Workspace: "other"}); perr != nil {
+		t.Fatal(perr)
+	}
+	panes, _ := srv.WindowPanes(ctx, client.Overview)
+	for _, p := range panes {
+		if p.PaneID == ember.PaneID || p.Home == "other" {
+			t.Fatalf("ember still on the desk: %+v", panes)
+		}
+	}
+	if err := svc.clearDesk(ctx, client.Overview, false); err != nil {
+		t.Fatal(err)
+	}
+	if srv.HasSession(ctx, "other") {
+		t.Fatal("session other made again")
+	}
+}
