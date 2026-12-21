@@ -431,6 +431,15 @@ Each pulled pane shows its name and state along its top border
 `enter` on a shell or a question puts the keys in the pane; `prefix g`
 brings them back to lzr's pane, unzooming first if `f` zoomed.
 
+A paste that lands in lzr's pane, such as a screenshot dragged from the
+Mac's preview onto the terminal while the list has the keys, goes on to
+the agent on the desk as a bracketed paste (`paste-buffer -p`), so Claude
+Code or Codex attaches the file as if it had been dropped there. It goes
+to the selection's agent when that is on the desk, else to the only agent
+there; with several and none selected, lzr says so. The keys stay in lzr
+and nothing is pressed after it. A box's agent is left out, since the
+path names a file on this machine.
+
 The desk follows the selection. When the cursor rests on an agent or a
 shell for 100 ms, its pane takes the place and size of the unpinned pane
 beside lzr and the keys stay in lzr: the one that was following becomes

@@ -814,6 +814,17 @@ func (s Server) SendText(ctx context.Context, target, text string) error {
 	return err
 }
 
+// Paste puts text into a pane as a paste: bracketed when the program there
+// asked for it, so an agent sees a dropped file as one. Nothing is pressed.
+func (s Server) Paste(ctx context.Context, target, text string) error {
+	const buf = "lzr-paste"
+	if _, err := s.run(ctx, "set-buffer", "-b", buf, "--", text); err != nil {
+		return err
+	}
+	_, err := s.run(ctx, "paste-buffer", "-p", "-d", "-b", buf, "-t", target)
+	return err
+}
+
 // SendKeys sends named keys (Escape, C-c) to a pane.
 func (s Server) SendKeys(ctx context.Context, target string, keys ...string) error {
 	_, err := s.run(ctx, append([]string{"send-keys", "-t", target}, keys...)...)
