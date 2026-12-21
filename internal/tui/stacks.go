@@ -282,15 +282,17 @@ func (m *Model) renderStackHead(r row, w int) string {
 	return line
 }
 
-// renderMiniHead is a stack's heading in the strip: its name's start.
+// renderMiniHead is a stack's heading in the strip, w wide from the
+// list's left edge: its name's start, with › when folded, and a rule.
 func (m *Model) renderMiniHead(r row, w int) string {
-	name := r.head.id.name
-	line := " " + dim.Render(ansi.Truncate(name, max(0, w-1), ""))
+	name := ansi.Truncate(r.head.id.name, max(0, w-1), "")
 	if r.head.folded {
-		line = " " + dim.Render(ansi.Truncate(name, max(0, w-2), "")+"›")
+		name = ansi.Truncate(r.head.id.name, max(0, w-2), "") + "›"
 	}
+	rule := max(0, w-ansi.StringWidth(name))
+	line := bold.Render(name) + dim.Render(strings.Repeat("─", rule))
 	if m.headSelected(r) {
-		return onLift(line + strings.Repeat(" ", max(0, w-ansi.StringWidth(line))))
+		return onLift(line)
 	}
 	return line
 }

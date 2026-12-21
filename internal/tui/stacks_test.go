@@ -113,3 +113,27 @@ func TestStacksByWorkspace(t *testing.T) {
 		t.Fatalf("W did not go back to the list by state: %s", order())
 	}
 }
+
+// Folded to its strip and grouped by workspace, the list lays out at the
+// strip's own width: no line is cut with an ellipsis, and a stack's heading
+// sits at the edge with a rule.
+func TestStripStacks(t *testing.T) {
+	m, _ := testModel(mixedState())
+	m.opened = nil
+	press(m, "W")
+	m.column, m.width = true, miniWidth
+	m.rebuild()
+	out := m.viewMain(m.bodyHeight())
+	t.Log("\n" + ansi.Strip(out))
+	for i, l := range strings.Split(ansi.Strip(out), "\n") {
+		if strings.Contains(l, "…") {
+			t.Fatalf("line %d is cut: %q", i, l)
+		}
+		if w := ansi.StringWidth(l); w != miniWidth {
+			t.Fatalf("line %d is %d wide: %q", i, w, l)
+		}
+	}
+	if head := ansi.Strip(strings.Split(out, "\n")[0]); head != "orion-─" {
+		t.Fatalf("the heading is %q", head)
+	}
+}

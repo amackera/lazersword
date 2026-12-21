@@ -108,7 +108,8 @@ func (m *Model) viewList(w, h int) string {
 		}
 		switch {
 		case m.column && r.head != nil:
-			lines = append(lines, m.renderMiniHead(r, cw))
+			flush[len(lines)] = true
+			lines = append(lines, m.renderMiniHead(r, w))
 		case r.head != nil:
 			flush[len(lines)] = true
 			lines = append(lines, m.renderStackHead(r, w))
