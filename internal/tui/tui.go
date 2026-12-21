@@ -191,6 +191,7 @@ type Model struct {
 	prefsPath                                    string                            // where column and wide are remembered; "" remembers nothing
 	saveHostOff                                  func(name string, off bool) error // remembers a host off or on; nil remembers nothing
 	resizePane                                   func(pane string, width int) error
+	pastePane                                    func(pane, text string) error                         // a paste lzr's pane got, passed to an agent's (paste.go)
 	popup                                        func(client proto.ClientInfo, lines []string) error   // help over the whole window; nil draws it in lzr's pane
 	windowWidth                                  func(client proto.ClientInfo) int                     // the client's width, the popup's bound; nil is lzr's own
 	modal                                        func(client proto.ClientInfo, kind, dir string) error // the palette and long-line popup; nil draws in lzr's pane
@@ -313,6 +314,7 @@ func Run(cfg config.Config, envs []Host) error {
 	m.fitDrawer = fitDrawerTmux(cfg.Tmux.SocketName)
 	m.killPane = killPaneTmux(cfg.Tmux.SocketName)
 	m.resizePane = resizeTmux(cfg.Tmux.SocketName)
+	m.pastePane = pasteTmux(cfg.Tmux.SocketName)
 	m.popup = popupTmux(cfg.Tmux.SocketName)
 	m.modal = modalTmux(cfg.Tmux.SocketName)
 	m.editor = editorTmux(cfg.Tmux.SocketName)
@@ -1591,7 +1593,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			appendAhead(m.popupDir, strings.ReplaceAll(msg.Content, "\n", " "))
 			return m, nil
 		}
-		return m, nil
+		return m, m.forwardPaste(msg.Content)
 	case flashMsg:
 		m.setFlash(string(msg))
 		return m, nil

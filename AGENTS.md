@@ -111,7 +111,9 @@ review with its diff in a pane beside it, and `lzr desk diff THREAD` opens
 one; `W` groups the list by workspace, a stack per workspace with
 what needs you on top (`space` folds a stack to just that), and back; `e` lists the thread's files, the ones its agents touched last first,
 then the rest of its diff (`lzr thread files THREAD` prints them), and opens
-the one picked in a fresh editor in a popup, in its worktree, until it quits. A pulled pane keeps its id and
+the one picked in a fresh editor in a popup, in its worktree, until it quits. A paste
+or file dropped on lzr's pane goes to the agent on the desk, and the keys
+stay with lzr. A pulled pane keeps its id and
 its hooks and shows under its workspace in `lzr ls` and `lazersword status`; its
 own window comes back on release, so address it by name, never by window
 index, while it is away. It starts its supervisor on demand; `lazersword
