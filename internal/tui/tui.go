@@ -491,7 +491,14 @@ func (m *Model) listenEnv(e *env) tea.Cmd {
 }
 
 // listWidth is the list: lzr's pane, its cards running to the border.
-func (m *Model) listWidth() int { return max(10, m.width) }
+// listWidth is the width the list lays out at: the strip's own when
+// folded, else at least ten cells for a card.
+func (m *Model) listWidth() int {
+	if m.column {
+		return m.width
+	}
+	return max(10, m.width)
+}
 
 // Selection.
 
