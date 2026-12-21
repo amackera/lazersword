@@ -1,6 +1,7 @@
 # Modes: the plan
 
-Status: a proposal, 2026-12-21; nothing is built. It stands on the
+Status: a proposal, 2026-12-21; nothing is built. How a post starts, who
+may edit it, and how it publishes were decided the same day. It stands on the
 thread's editor, which is in PR 85 with its plan, `docs/editor.md`; the
 week of living with that comes first. The desk is in [desk.md](desk.md),
 services in [services.md](services.md), terms in
@@ -9,8 +10,8 @@ services in [services.md](services.md), terms in
 ## Why
 
 lzr treats every thread as code: an agent on the stage, a diff against
-main, a pull request at the end. A blog post is also a branch, an agent,
-and a pull request, but you do the writing, the agent reads over your
+main, a pull request at the end. A blog post is also a branch and an
+agent, but you do the writing, the agent reads over your
 shoulder, and you want the page beside the text. A novel and a podcast
 script differ again.
 
@@ -26,10 +27,10 @@ thread, and it answers six questions:
 | --- | --- | --- |
 | What does the thread open with? | worktrees, an agent working on the prompt | worktrees, a new draft in the editor, an agent waiting |
 | What does the stage show? | the agent | the editor |
-| What is the agent told? | nothing extra | you are an editor; do not rewrite the draft |
+| What is the agent told? | nothing extra | you are an editor; change the draft only when asked |
 | What runs beside it? | nothing until `thread serve` | the site's preview |
 | What is a change? | lines | words |
-| What is done? | a pull request | the checks pass, then a pull request |
+| What is done? | a pull request | the checks pass, then a push to main |
 
 Code is a mode with no special case for it: a thread that says nothing
 is a code thread, and behaves exactly as it does now.
@@ -41,8 +42,8 @@ Neovim's modes or an agent's permission mode.
 ## Principles
 
 - **You never pick a mode from a menu.** [direction.md](direction.md)
-  says what you type decides what happens. The mode is inferred and can
-  be corrected.
+  says what you type decides what happens. A word at the start of the
+  prompt names the mode; without one the thread is code.
 - **A mode arranges what exists.** It chooses among the editor, the
   agent, services, the diff, and pull requests. If a mode needs
   something new, that thing is built for every thread first.
@@ -61,24 +62,23 @@ Neovim's modes or an agent's permission mode.
    its address is on the thread's service row.
 3. You write. Each save reloads the page.
 4. Select a paragraph, `<leader>a`, "is this too smug?" The agent
-   answers in its pane. It does not touch the draft unless you ask.
-5. Ship: lzr runs the checks, shows what failed, and opens a draft pull
-   request when nothing did. Merging, which publishes, stays yours.
+   answers in its pane. Ask it to fix the paragraph and it edits the
+   draft, which reloads in front of you.
+5. Ship: lzr runs the checks and shows what failed. When nothing did, it
+   asks once, and a `y` pushes the post to main, which publishes it.
 
 ### What each part stands on
 
-**Inferring it.** Two signals, both read when the `t` form is filled in:
+**Starting it.** Code is the default everywhere, the site's workspace
+included: "fix the header" there opens a coding agent. Only the mode's
+word at the start of the prompt, `post:`, starts a post (decided
+2026-12-21). Nothing is guessed from the repository. lzr looks at the
+repositories only after that, to find which one is the site: for Hugo,
+the one with `hugo.toml` (or `.yaml`, `.json`), or an older `config.*`
+beside `content/`. A workspace with no site says so.
 
-- The prompt starts with a mode's word: `post:`. `code:` is the way out.
-- The workspace holds a repository the mode recognises. For Hugo that is
-  `hugo.toml` (or `.yaml`, `.json`), or an older `config.*` beside
-  `content/`.
-
-A prefix beats the repository. In a workspace where a mode was
-recognised, the form gains one line, `mode  blog`, filled in like the
-model and changed the same way. Elsewhere it shows nothing. `lzr thread
-new --mode` and `lzr thread mode THREAD MODE` do the same from a shell,
-since a wrong guess must be cheap to undo.
+`lzr thread new --mode` does the same from a shell, and `lzr thread mode
+THREAD MODE` changes a thread whose prefix you forgot.
 
 **Opening.** `thread.new` treats the message as the agent's brief. In
 blog mode the text after `post:` is the title: it names the thread and
@@ -129,11 +129,19 @@ words would come back to you as work to review. In blog mode the mark
 moves whenever you prompt the agent: review then means what changed
 since you last spoke to it.
 
-**Shipping.** `thread pr` pushes commits, and refuses when there are
-none. It titles the pull request after the thread and uses the agent's
-last message as the body. For a post, ship runs the checks, commits,
-and uses the post's title and summary. The checks are commands run in
-the worktree: the site builds, and `draft` is off.
+**Shipping.** A post publishes by a push to main (decided 2026-12-21).
+Ship is new, since lzr only knows how to open pull requests today:
+
+1. Run the checks in the worktree: the site builds, and `draft` is off.
+2. Commit what is uncommitted, with the post's title as the message.
+3. Bring in the site's main if it has moved, and run the checks again.
+   A conflict stops here and is yours or the agent's to settle.
+4. Show what will be pushed and ask. Only a `y` pushes the thread's
+   branch to main, never with force. The agent is told not to push.
+
+`publish = "pr"` in the mode takes the other road: steps 1 and 2, then
+`thread pr`, with the post's title and summary in place of the thread's
+name and the agent's last message.
 
 ## Minor modes
 
@@ -145,19 +153,24 @@ kind of object:
 | Spell check | Neovim | on for prose, as above |
 | Word count | Neovim | `wordcount()`, for your status line |
 | Preview | lzr | `thread serve`, in any mode |
-| Agent only suggests | lzr | the instructions, then the profile |
+| Agent only suggests | lzr | the instructions |
 
 So a minor mode is a setting that a major mode has a default for and a
 thread can change. There is no registry of them.
 
-**Agent only suggests** matters most, because two writers in one file
-lose work: Neovim will not reload a buffer with unsaved changes. In a
-blog thread it is on from the start. Instructions alone are a request.
-A firmer version is `suggest_args` on the profile, beside `plan_args`,
-passing the agent's own flag for refusing edits. Two limits: it is fixed
-at launch, so changing it means resuming the agent, and a shell command
-can still write to the file. Plan mode is not a substitute; its shell
-commands can change files too.
+**Agent only suggests** is where a blog thread starts, not a lock: the
+agent comments until you ask for an edit, and then it edits the draft
+(decided 2026-12-21). The instructions say so, and nothing refuses the
+edit.
+
+Two writers in one file can lose work, because Neovim will not reload a
+buffer with unsaved changes. So in a blog thread `<leader>a` saves the
+draft before it sends the note. If you type on while the agent edits,
+Neovim warns before it overwrites the file; slice A should show how
+often that happens.
+
+A mode that must never edit would pass the agent's own flag for refusing
+edits from the profile, as `plan_args` does. Nothing needs it yet.
 
 ## The format, later
 
@@ -167,7 +180,7 @@ settled by extracting them:
 ```toml
 # ~/.config/lazersword/modes/blog.toml
 word   = "post"                                  # post: ... in the t form
-detect = ["hugo.toml", "hugo.yaml", "hugo.json"]
+site   = ["hugo.toml", "hugo.yaml", "hugo.json"]  # the repository a post goes in
 draft  = "content/posts/{slug}.md"
 new    = "hugo new content posts/{slug}.md"
 stage  = "editor"
@@ -179,6 +192,7 @@ You are the editor of this post, not its author. ...
 """
 
 [ship]
+publish = "main"                                 # or "pr"
 checks = ["hugo", "! grep -Eq '^draft *[:=] *true' {draft}"]
 ```
 
@@ -187,8 +201,8 @@ checks = ["hugo", "! grep -Eq '^draft *[:=] *true' {draft}"]
 - `serve` names components and does not define them. How a site runs is
   the recipe's, and is said once.
 - A mode runs commands, so it is read only from your own config, never
-  from a repository. A repository can be recognised; it cannot say what
-  runs.
+  from a repository. A repository can be recognised as the site; it
+  cannot say what runs.
 - The [atlas](atlas.md) will hold what a person declares, profiles
   included. Modes go there too when it exists, which is also how a box
   gets them. Until then each host needs its own copy.
@@ -197,7 +211,7 @@ checks = ["hugo", "! grep -Eq '^draft *[:=] *true' {draft}"]
 
 | | Workspace and thread | What is different |
 | --- | --- | --- |
-| Novel | the book; a chapter, or one pass over all of it | no preview; done is a merge, not a pull request; threads live for months |
+| Novel | the book; a chapter, or one pass over all of it | no preview; months in one thread |
 | Podcast script | the show; an episode | length is minutes read aloud, not words |
 | Video script | the channel; a video | the same, and shots beside the words |
 
@@ -230,21 +244,21 @@ with.
 
 ### B. Blog mode, in Go
 
-`Mode` on the thread and in the store; inferring it and correcting it;
+`Mode` on the thread and in the store; the `post:` prefix and `thread mode`;
 the draft, the editor on the stage, the preview; the instructions
 through the hook; the editor's event and prose settings.
 
 Done when `post: a title` puts the keys in a draft with its preview
-running, and a code thread behaves as before.
+running, and any prompt without the prefix behaves as before.
 
 ### C. Finishing a post
 
-The word diff, the review mark that follows your prompts, `suggest_args`,
-and ship with its checks. The word diff and `suggest_args` are for every
-thread.
+The word diff, for every thread; the review mark that follows your
+prompts; and ship, to main or as a pull request.
 
-Done when a post goes from `t` to a draft pull request without leaving
-lzr, except to look at the page.
+Done when a post goes from `t` to main without leaving lzr, except to
+look at the page, and a failed check, a conflict, or anything but `y`
+pushes nothing.
 
 ### D. The format
 
@@ -254,16 +268,3 @@ key, as recipes are. Then novel mode is written as a file.
 Done when novel works with no change in Go. Scripts follow the same way.
 
 A, then B, C, D. The rules in [threads.md](threads.md) hold.
-
-## To decide
-
-1. **What a sentence with no prefix means in a site's workspace.** This
-   page says blog, since the repository was recognised. The cost is that
-   "fix the header" opens as a post until you type `code:`. The other
-   way, only `post:` starts a post, is safer and one word longer. Slice A
-   should settle it.
-2. **Whether the agent may edit the draft when asked.** This page says
-   yes: suggest is the default, not a lock. With `suggest_args` it
-   becomes nearly one, so C needs the answer.
-3. **How posts publish.** This page assumes a pull request that you
-   merge. If you push to main, ship is simpler.
