@@ -184,8 +184,9 @@ func (m *Model) stackOf(i int) string {
 	return ""
 }
 
-// renderStackHead is a stack's heading: its workspace's name, with › when
-// folded, and at the right how many of its cards need you, work, and idle.
+// renderStackHead is a stack's heading, w wide from the list's left edge:
+// its workspace's name, with › when folded, a rule, and at the right how
+// many of its cards need you, work, and idle.
 func (m *Model) renderStackHead(r row, w int) string {
 	h := r.head
 	name := h.id.name
@@ -205,12 +206,14 @@ func (m *Model) renderStackHead(r row, w int) string {
 	if h.idle > 0 {
 		counts = append(counts, dim.Render(fmt.Sprintf("%s%d", glyphs[model.ActivityIdle], h.idle)))
 	}
-	right := strings.Join(counts, " ") + " "
-	inner := w - 1
-	room := max(0, inner-ansi.StringWidth(right)-1)
-	left := bold.Render(ansi.Truncate(name, room, "…"))
-	gap := max(1, inner-ansi.StringWidth(left)-ansi.StringWidth(right))
-	return " " + left + strings.Repeat(" ", gap) + right
+	right := " " + strings.Join(counts, " ") + " "
+	if len(counts) == 0 {
+		right = " "
+	}
+	room := max(0, w-ansi.StringWidth(right)-3)
+	left := bold.Render(ansi.Truncate(name, room, "…")) + " "
+	rule := max(1, w-ansi.StringWidth(left)-ansi.StringWidth(right))
+	return left + dim.Render(strings.Repeat("─", rule)) + right
 }
 
 // renderMiniHead is a stack's heading in the strip: its name's start.
