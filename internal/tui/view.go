@@ -517,7 +517,10 @@ func (m *Model) viewFooter() string {
 		if n > 1 {
 			word += "s"
 		}
-		parts = append(parts, st.Bold(true).Render("!")+" "+st.Render(fmt.Sprintf("%d %s", n, word)))
+		if m.column {
+			word = "" // the strip has room for the count alone
+		}
+		parts = append(parts, st.Bold(true).Render("!")+" "+st.Render(strings.TrimSpace(fmt.Sprintf("%d %s", n, word))))
 	}
 	if m.attentionOnly {
 		parts = append(parts, dim.Render("only what needs you"))
