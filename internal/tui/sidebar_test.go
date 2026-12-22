@@ -129,9 +129,8 @@ func TestNarrowQuestion(t *testing.T) {
 	}
 }
 
-// A card that needs you reads its state by mark and word, says what it
-// waits on, shows how far it moved once read and who works in it, and has
-// a rail; the selected card is filled.
+// A card that needs you shows its state and a rail. The request stays
+// in the agent's pane so the card ends after the metadata.
 func TestWaitingCard(t *testing.T) {
 	st := mixedState()
 	st.Threads[0].Activity = model.ActivityWaiting
@@ -145,12 +144,15 @@ func TestWaitingCard(t *testing.T) {
 		if r.thread != nil {
 			m.cursor = i
 		}
+		if r.part == partNote {
+			t.Fatal("waiting card has an extra note row")
+		}
 	}
 	text := ansi.Strip(m.View().Content)
 	if strings.Contains(text, "Needs you") {
 		t.Fatalf("a group has no heading:\n%s", text)
 	}
-	for _, want := range []string{"◆ waiting", "fix-login", "opus 5.5 · 142k", "+12 −3", "✳❯", "run make migrate?", "▎"} {
+	for _, want := range []string{"◆ waiting", "fix-login", "opus 5.5 · 142k", "+12 −3", "✳❯", "▎"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("no %q in\n%s", want, text)
 		}

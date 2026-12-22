@@ -147,37 +147,6 @@ func (m *Model) viewList(w, h int) string {
 	return strings.Join(lines, "\n")
 }
 
-// threadWhat is what a thread's row says beside its name: the ask or the
-// waiting message, review or held, the plan's prompt, or a word for
-// waiting and failed. The glyph carries working and idle.
-func threadWhat(th *proto.ThreadView) string {
-	what := ""
-	if th.Activity == model.ActivityWaiting || th.Activity == model.ActivityFailed {
-		what = string(th.Activity)
-	}
-	if th.Planned {
-		what = th.Prompt
-	}
-	if th.Review {
-		what = "review"
-		if th.Held {
-			what = "held"
-			if th.Note != "" {
-				what += ": " + th.Note
-			}
-		}
-	}
-	switch {
-	case th.Ask != nil && th.Ask.Kind == "permission":
-		what = strings.TrimSpace(th.Ask.Tool + " " + th.Ask.Input)
-	case th.Ask != nil && th.Ask.Message != "":
-		what = th.Ask.Message
-	case th.Waiting != "":
-		what = th.Waiting
-	}
-	return strings.Join(strings.Fields(what), " ")
-}
-
 // isShellName says whether a window name is just a shell program's name, which
 // is what tmux gives a window nobody named.
 func isShellName(name string) bool {
