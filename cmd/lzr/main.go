@@ -3,6 +3,7 @@
 //	lzr                      open the TUI
 //	lzr --agent              the guide for coding agents (what lzr help prints when one runs it)
 //	lzr daemon               run the supervisor in the foreground
+//	lzr mcp                  lzr as an MCP server on stdio
 //	lzr ls [-a] [--json]     workspaces, threads, and windows with state (-a: every host)
 //	lzr show AGENT           one agent in detail, with its recent events
 //	lzr log AGENT [N]        the last N entries of the agent's conversation
@@ -166,6 +167,8 @@ func run(args []string) error {
 	case "--agent":
 		fmt.Print(agentGuide + "\n" + usage)
 		return nil
+	case "mcp":
+		return runMCP(os.Stdin, os.Stdout, lzrCommand)
 	case "pager":
 		// What the TUI's help popup runs: lzr pager [--rm] FILE.
 		rm := len(args) > 0 && args[0] == "--rm"
@@ -2415,6 +2418,7 @@ const usage = `lzr: lazersword's agent harness
                           (what lzr help prints when an agent runs it; lzr help --human for this list)
   lzr                      open the TUI
   lzr daemon               run the supervisor in the foreground
+  lzr mcp                  lzr as an MCP server on stdio, for Claude Code, Codex, or Cursor (docs/lzr.md)
   lzr ls [-a] [--json]     workspaces, threads, and windows with state (-a: every host)
   lzr show AGENT           one agent in detail, with recent events
   lzr log AGENT [N] [-a]   the last N entries of the agent's conversation (default 40);
