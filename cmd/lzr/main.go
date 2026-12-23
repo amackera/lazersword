@@ -23,6 +23,8 @@
 //	lzr interrupt AGENT      send the profile's interrupt key to the agent's pane
 //	lzr send AGENT TEXT...   type a line into the agent
 //	lzr peek AGENT [LINES]   the agent's screen
+//	lzr wait AGENT [--until STATE[,STATE...]] [--timeout DUR] [--json]
+//	                        block until the agent stops working, and print its state
 //	lzr open [-t THREAD] [FILE[:LINE]]
 //	                        show a file in the thread's editor, opening the editor if need be
 //	lzr note [-t THREAD] FILE[:LINE[-END]] TEXT...
@@ -64,6 +66,7 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -108,6 +111,10 @@ func main() {
 	}
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "lzr:", err)
+		var ee *exitError
+		if errors.As(err, &ee) {
+			os.Exit(ee.code)
+		}
 		os.Exit(1)
 	}
 }
@@ -267,6 +274,9 @@ func run(args []string) error {
 		return c.Call(ctx, "agent.send", proto.SendParams{AgentRef: proto.AgentRef{Agent: args[0]}, Text: strings.Join(args[1:], " ")}, nil)
 	case "peek":
 		return cmdPeek(ctx, c, args)
+	case "wait":
+		// Not under the five minutes the other commands get: --timeout says how long.
+		return cmdWait(context.Background(), c, args)
 	case "open":
 		return cmdOpen(ctx, cfg, c, args)
 	case "note":
@@ -2448,6 +2458,10 @@ const usage = `lzr: lazersword's agent harness
   lzr interrupt AGENT      send the profile's interrupt key to the agent's pane
   lzr send AGENT TEXT...   type a line into the agent
   lzr peek AGENT [LINES]   the agent's screen
+  lzr wait AGENT [--until STATE[,STATE...]] [--timeout DUR] [--json]
+                          block until the agent is in one of the states, then print it (--json: its
+                          record). Default: until it stops working (idle, waiting, failed, done,
+                          interrupted). Exit 0 reached, 2 on --timeout (90s, 10m), 3 if it is gone
   lzr open [-t THREAD] [FILE[:LINE]]
                           show FILE in the thread's editor, at LINE: its own Neovim, THREAD/editor,
                           opened in its first worktree if it is not running. The thread is this
