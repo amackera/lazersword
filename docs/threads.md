@@ -34,7 +34,10 @@ Two changes, planned together because they share the contract:
   `lzr.toml`, default `~/threads`, on the main workspace; in a managed
   container, a `threads` directory beside the component checkouts. If
   the branch exists the worktree checks it out, which is how a thread is
-  reopened.
+  reopened. A new branch starts from origin's default branch as the
+  checkout last fetched it (`origin/HEAD`, else `origin/main` or
+  `origin/master`), whatever the checkout itself has out; with no origin
+  it starts from the checkout's HEAD.
 - **Membership is the directory.** A window belongs to the thread whose
   directory contains its pane's cwd. lzr records `thread_id` on agents it
   launches; discovery assigns it to windows a person opened by hand in
@@ -178,7 +181,8 @@ report; the state file keeps them too).
 Not `cmd/lzr`, not `internal/tui`, not `transcript.go`.
 
 - `ThreadNew`: validate; resolve the workspace; `git worktree add
-  <dir> -B <name>` per component (or `<name>` when the branch exists),
+  <dir> --no-track -B <name> <origin's default branch>` per component
+  (`<name>` alone when the branch exists, no start point with no origin),
   locally or through `docker exec` for a managed workspace (`Launch`
   has the `runner.Run` docker pattern to copy); write the row and the
   state file; `Launch` the agent window `<name>` in the first
