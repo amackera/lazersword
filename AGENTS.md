@@ -5,7 +5,7 @@ lazersword is one Linux box that hosts coding agents, and `lzr`, the harness tha
 ## Layout
 
 - A workspace is a folder with a tmux session of its name, holding its repositories side by side and a `threads/` directory. `main` is the one at `~/projects`, one window per repository, named after its directory, kept as it is for now. Pane 0 of each window runs Claude Code (or whatever agent owns that repository). Any other session on the box is another workspace; its windows are addressed as `SESSION:WINDOW`.
-- `~/projects/<name>` is a repository checkout. `~/.lazersword` is a checkout of amackera/lazersword, the box's own configuration. `~/.config/lazersword/env` holds secrets; read it only when you need a value, never print it.
+- `~/projects/<name>` is a repository checkout. `~/.lazersword` is a checkout of amackera/lazersword, the box's own configuration. `~/.config/lazersword/env` holds secrets; read it only when you need a value, never print it. A variable every agent of a workspace needs (an MCP server's key) goes in `"env"` of the workspace's `lazersword.json`, filled from that file, and reaches agents started or resumed after; not in a worktree's `.env`.
 - Claude Code transcripts live in `~/.claude/projects/`. A session is resumable by uuid from any window in that repository.
 - A thread is a branch with a worktree per repository under the workspace's `threads/<name>` (`~/threads/<name>` for `main`); a window is in the thread whose directory holds its cwd, and `lazersword threads` lists them.
 

@@ -641,6 +641,16 @@ func (s *Service) Launch(ctx context.Context, p proto.LaunchParams) (proto.Agent
 	for k, v := range profile.Env {
 		env[k] = v
 	}
+	// The workspace's own env (its lazersword.json) is for every window it
+	// opens, so a key an agent needs is set once per stack, not per thread.
+	wsEnv, err := s.workspaceEnv(*w)
+	if err != nil {
+		s.mu.Unlock()
+		return proto.AgentView{}, &proto.Error{Code: proto.ErrBadRequest, Message: fmt.Sprintf("workspace %s: %v", w.Name, err)}
+	}
+	for k, v := range wsEnv {
+		env[k] = v
+	}
 	for k, v := range p.Env {
 		env[k] = v
 	}

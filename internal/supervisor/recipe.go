@@ -46,6 +46,10 @@ type Recipe struct {
 	Image      string
 	Dockerfile string
 	Account    string // the [accounts] table this workspace's agents run as; "" for the default
+	// Env is what every window the workspace opens starts with: its
+	// agents, shells, and editors, in a thread or not. ${NAME} is filled
+	// from ~/.config/lazersword/env at launch (workspaceEnv).
+	Env        map[string]string
 	Databases  []string
 	Components []RecipeComponent
 }
@@ -180,6 +184,20 @@ func ValidateRecipe(data []byte) (*Recipe, error) {
 			return nil, recipeErr("account must name an [accounts] table of lzr.toml: lowercase letters, digits, and hyphens")
 		}
 		r.Account = s
+	}
+	r.Env = map[string]string{}
+	if raw, present := top["env"]; present {
+		env, ok := asObject(raw)
+		if !ok {
+			return nil, recipeErr("env must map strings to strings")
+		}
+		for k, v := range env {
+			s, ok := asString(v)
+			if !ok {
+				return nil, recipeErr("env must map strings to strings")
+			}
+			r.Env[k] = s
+		}
 	}
 	if raw, present := top["databases"]; present {
 		items, ok := asList(raw)
