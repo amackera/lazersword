@@ -197,6 +197,9 @@ func (s *Service) openThread(ctx context.Context, p proto.ThreadNewParams, start
 		args := []string{"worktree", "add", wt}
 		if exists[c.name] {
 			args = append(args, p.Name)
+		} else if base := s.threadBase(ctx, w, c.checkout); base != "" {
+			// --no-track: the branch is the thread's own, not a follower of the default branch.
+			args = append(args, "--no-track", "-B", p.Name, base)
 		} else {
 			args = append(args, "-B", p.Name)
 		}
@@ -244,6 +247,24 @@ func (s *Service) openThread(ctx context.Context, p proto.ThreadNewParams, start
 	}
 	s.hub.Publish(proto.Event{Type: "thread.changed", At: s.now(), Thread: ptr(s.threadView(t))})
 	return s.threadView(t), nil
+}
+
+// threadBase is the commit a new thread's branch starts from: origin's
+// default branch as the checkout last fetched it (origin/HEAD, else
+// origin/main or origin/master). What the checkout itself has out says
+// nothing about where new work begins: it may be on a stale or unrelated
+// branch. A checkout with no origin has only its HEAD, and "" says so.
+func (s *Service) threadBase(ctx context.Context, w *model.Workspace, checkout string) string {
+	refs := []string{"refs/remotes/origin/main", "refs/remotes/origin/master"}
+	if head, err := s.gitIn(ctx, w, checkout, "symbolic-ref", "-q", "refs/remotes/origin/HEAD"); err == nil && head != "" {
+		refs = append([]string{head}, refs...)
+	}
+	for _, ref := range refs {
+		if _, err := s.gitIn(ctx, w, checkout, "rev-parse", "--verify", "--quiet", ref+"^{commit}"); err == nil {
+			return ref
+		}
+	}
+	return ""
 }
 
 // undoThread takes back a thread that failed to open: the worktrees made so

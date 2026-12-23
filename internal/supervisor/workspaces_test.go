@@ -655,3 +655,28 @@ func TestWorkspaceVisibilitySurvivesDiscovery(t *testing.T) {
 		}
 	}
 }
+
+// An empty folder gets a repository of its own; a folder whose linked
+// checkout is gone does not, or an empty repository would stand in for it.
+func TestEnsureRepositoryRefusesABrokenLink(t *testing.T) {
+	ctx := context.Background()
+	empty := t.TempDir()
+	if err := ensureRepository(ctx, empty, "fresh"); err != nil {
+		t.Fatal(err)
+	}
+	if !isRepository(filepath.Join(empty, "fresh")) {
+		t.Fatal("an empty folder should get a repository")
+	}
+
+	folder := t.TempDir()
+	if err := os.Symlink(filepath.Join(folder, "moved-away"), filepath.Join(folder, "app")); err != nil {
+		t.Fatal(err)
+	}
+	err := ensureRepository(ctx, folder, "stack")
+	if err == nil || !strings.Contains(err.Error(), "moved-away") {
+		t.Fatalf("a broken link should be refused by name: %v", err)
+	}
+	if _, serr := os.Stat(filepath.Join(folder, "stack")); serr == nil {
+		t.Fatal("a repository was made beside the broken link")
+	}
+}

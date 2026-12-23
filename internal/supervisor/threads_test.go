@@ -377,3 +377,63 @@ func TestReportFollowsTheThreadOverTheSession(t *testing.T) {
 		t.Fatal("a stray record was made in the desk's session")
 	}
 }
+
+// A new thread's branch starts from origin's default branch, not from
+// whatever the checkout has out: a checkout on an unrelated or stale branch
+// still gives the thread the repository's files.
+func TestThreadBranchesFromOriginsDefaultBranch(t *testing.T) {
+	_, svc, st, dir := threadFixture(t)
+	defer st.Close()
+	ctx := context.Background()
+	proj := filepath.Join(dir, "projects", "demo")
+
+	// origin has the code on trunk; the checkout's own branch is one empty commit.
+	up := filepath.Join(dir, "upstream")
+	if err := os.MkdirAll(up, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, up, "init", "-q", "-b", "trunk")
+	if err := os.WriteFile(filepath.Join(up, "code.txt"), []byte("code\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, up, "add", "code.txt")
+	gitIn(t, up, "commit", "-q", "-m", "code")
+	gitIn(t, proj, "remote", "add", "origin", up)
+	gitIn(t, proj, "fetch", "-q", "origin")
+	gitIn(t, proj, "remote", "set-head", "origin", "trunk")
+	want := gitIn(t, up, "rev-parse", "HEAD")
+	if gitIn(t, proj, "rev-parse", "HEAD") == want {
+		t.Fatal("the checkout should be on a commit of its own")
+	}
+
+	v, perr := svc.ThreadNew(ctx, proto.ThreadNewParams{Name: "based", Projects: []string{"demo"}})
+	if perr != nil {
+		t.Fatal(perr)
+	}
+	wt := filepath.Join(v.Dir, "demo")
+	if got := gitIn(t, wt, "rev-parse", "HEAD"); got != want {
+		t.Fatalf("thread starts at %s, want origin's default branch %s", got, want)
+	}
+	if _, err := os.Stat(filepath.Join(wt, "code.txt")); err != nil {
+		t.Fatalf("the worktree has no files: %v", err)
+	}
+	if got := gitIn(t, wt, "rev-parse", "--abbrev-ref", "HEAD"); got != "based" {
+		t.Fatalf("branch %s, want based", got)
+	}
+	// The branch is the thread's own: it does not track the default branch.
+	if out, err := exec.Command("git", "-C", wt, "config", "branch.based.merge").Output(); err == nil {
+		t.Fatalf("the thread's branch tracks %s", out)
+	}
+
+	// With origin/HEAD unset, origin/main is the default branch.
+	gitIn(t, up, "branch", "main")
+	gitIn(t, proj, "fetch", "-q", "origin")
+	gitIn(t, proj, "remote", "set-head", "origin", "-d")
+	v, perr = svc.ThreadNew(ctx, proto.ThreadNewParams{Name: "based-2", Projects: []string{"demo"}})
+	if perr != nil {
+		t.Fatal(perr)
+	}
+	if got := gitIn(t, filepath.Join(v.Dir, "demo"), "rev-parse", "HEAD"); got != want {
+		t.Fatalf("without origin/HEAD the thread starts at %s, want origin/main %s", got, want)
+	}
+}

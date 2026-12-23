@@ -145,10 +145,16 @@ func addRepository(ctx context.Context, folder, repo string) error {
 
 // ensureRepository gives a folder with no repository in it a fresh one,
 // <folder>/<name>, with an empty first commit so worktrees can branch from
-// it. A folder that already holds a repository is left as it is.
+// it. A folder that already holds a repository is left as it is. A folder
+// whose only repositories are links to checkouts that are gone is refused:
+// a fresh empty repository there would stand in for the real one, and every
+// thread after would start with no files.
 func ensureRepository(ctx context.Context, folder, name string) error {
 	if repos, err := repositoriesIn(folder); err != nil || len(repos) > 0 {
 		return err
+	}
+	if link, target := brokenLink(folder); link != "" {
+		return fmt.Errorf("%s links to %s, which is gone; point the link at the checkout (ln -sfn PATH %s) or remove it", link, target, link)
 	}
 	repo := filepath.Join(folder, name)
 	if err := os.MkdirAll(repo, 0o755); err != nil {
@@ -166,6 +172,27 @@ func ensureRepository(ctx context.Context, folder, name string) error {
 		}
 	}
 	return nil
+}
+
+// brokenLink is the first symlink in a workspace folder whose target is
+// gone, and that target: a linked checkout that was moved or renamed.
+func brokenLink(folder string) (link, target string) {
+	entries, err := os.ReadDir(folder)
+	if err != nil {
+		return "", ""
+	}
+	for _, e := range entries {
+		if e.Type()&os.ModeSymlink == 0 || strings.HasPrefix(e.Name(), ".") {
+			continue
+		}
+		p := filepath.Join(folder, e.Name())
+		if _, err := os.Stat(p); err == nil {
+			continue
+		}
+		target, _ = os.Readlink(p)
+		return p, target
+	}
+	return "", ""
 }
 
 // isBareName is a repository named without a path or a URL: no separator
