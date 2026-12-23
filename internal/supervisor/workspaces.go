@@ -210,6 +210,28 @@ func (s *Service) workspaceCopy(id string) model.Workspace {
 	return model.Workspace{}
 }
 
+// SetWorkspaceHidden changes only visibility. Keep the full state available
+// to subscribers and to commands that address a workspace or thread directly.
+func (s *Service) SetWorkspaceHidden(ctx context.Context, p proto.WorkspaceRef, hidden bool) (model.Workspace, *proto.Error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cur, perr := s.workspace(p.Workspace)
+	if perr != nil {
+		return model.Workspace{}, perr
+	}
+	w := *cur
+	if w.Hidden == hidden {
+		return w, nil
+	}
+	w.Hidden = hidden
+	if err := s.store.PutWorkspace(ctx, w, s.now()); err != nil {
+		return model.Workspace{}, &proto.Error{Code: proto.ErrInternal, Message: err.Error()}
+	}
+	s.workspaces[w.ID] = &w
+	s.hub.Publish(proto.Event{Type: "workspace.changed", At: s.now(), Workspace: &w})
+	return w, nil
+}
+
 // StartWorkspace opens a stopped workspace's session again at its folder.
 // A running one is returned as it is.
 func (s *Service) StartWorkspace(ctx context.Context, p proto.WorkspaceRef) (model.Workspace, *proto.Error) {

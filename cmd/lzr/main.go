@@ -15,6 +15,7 @@
 //	lzr workspace adopt NAME REPO...
 //	                        the same, from checkouts on the host: a name under its [paths] projects, or a path
 //	lzr workspace ls         every workspace: name, running or stopped, folder
+//	lzr workspace hide|unhide NAME
 //	lzr workspace start|stop|rm NAME
 //	lzr workspace rename NAME NEW
 //	lzr interrupt AGENT      send the profile's interrupt key to the agent's pane
@@ -731,9 +732,26 @@ func groupRows(hosts []hostState) []lsRow {
 		if h.err != nil || h.off {
 			continue
 		}
-		rows = append(rows, workspaceRows(h.state, depth)...)
+		rows = append(rows, workspaceRows(visibleState(h.state), depth)...)
 	}
 	return rows
+}
+
+// visibleState filters human-readable listings. Keep the full snapshot for
+// JSON, workspace management and commands that address an agent or thread.
+func visibleState(st proto.State) proto.State {
+	hidden := map[string]bool{}
+	for _, w := range st.Workspaces {
+		if w.Hidden {
+			hidden[w.ID] = true
+		}
+	}
+	if len(hidden) > 0 {
+		st.Workspaces = slices.DeleteFunc(slices.Clone(st.Workspaces), func(w model.Workspace) bool { return w.Hidden })
+		st.Threads = slices.DeleteFunc(slices.Clone(st.Threads), func(t proto.ThreadView) bool { return hidden[t.WorkspaceID] })
+		st.Agents = slices.DeleteFunc(slices.Clone(st.Agents), func(a proto.AgentView) bool { return hidden[a.WorkspaceID] })
+	}
+	return st
 }
 
 // workspaceRows is one host's listing from depth. Every open thread of a
@@ -995,6 +1013,7 @@ func cmdAttention(ctx context.Context, c *client.Client) error {
 	if err != nil {
 		return err
 	}
+	st = visibleState(st)
 	rows, review := attentionRows(st), reviewRows(st)
 	if len(rows) == 0 && len(review) == 0 {
 		fmt.Fprintln(stdout, "nobody needs you")
@@ -1284,7 +1303,7 @@ func cmdWorkspace(ctx context.Context, cfg config.Config, c *client.Client, args
 		}
 		fmt.Fprintf(stdout, "%s renamed to %s at %s; lzr workspace start %s opens it\n", rest[0], w.Name, w.Location, w.Name)
 		return nil
-	case "start", "stop", "rm":
+	case "start", "stop", "hide", "unhide", "rm":
 		if len(rest) != 1 {
 			return fmt.Errorf("usage: lzr workspace %s WORKSPACE", sub)
 		}
@@ -1296,6 +1315,10 @@ func cmdWorkspace(ctx context.Context, cfg config.Config, c *client.Client, args
 		switch sub {
 		case "start":
 			fmt.Fprintf(stdout, "%s running at %s\n", w.Name, w.Location)
+		case "hide":
+			fmt.Fprintf(stdout, "%s hidden. Run lzr workspace unhide %s to bring it back.\n", w.Name, w.Name)
+		case "unhide":
+			fmt.Fprintf(stdout, "%s visible\n", w.Name)
 		case "stop":
 			fmt.Fprintf(stdout, "%s stopped; %s is kept, and lzr workspace start %s opens it again\n", w.Name, w.Location, w.Name)
 		case "rm":
@@ -1592,6 +1615,9 @@ func printWorkspaces(w io.Writer, workspaces []model.Workspace) {
 		state := workspaceState(ws)
 		if state == "" {
 			state = "running"
+		}
+		if ws.Hidden {
+			state += " (hidden)"
 		}
 		fmt.Fprintf(tw, "%s\t%s\t%s\n", ws.Name, state, orDash(workspaceWhere(ws)))
 	}
@@ -1912,18 +1938,21 @@ func cmdThreadRename(ctx context.Context, c *client.Client, args []string) error
 
 func cmdThreadLs(ctx context.Context, c *client.Client, args []string) error {
 	fs := flag.NewFlagSet("thread ls", flag.ContinueOnError)
-	all := fs.Bool("a", false, "archived threads too")
+	all := fs.Bool("a", false, "include archived threads and hidden workspaces")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if fs.NArg() > 0 {
 		return fmt.Errorf("usage: lzr thread ls [-a]")
 	}
-	var threads []proto.ThreadView
-	if err := c.Call(ctx, "thread.list", nil, &threads); err != nil {
+	st, err := c.State(ctx)
+	if err != nil {
 		return err
 	}
-	printThreads(os.Stdout, threads, *all)
+	if !*all {
+		st = visibleState(st)
+	}
+	printThreads(stdout, st.Threads, *all)
 	return nil
 }
 
@@ -2292,7 +2321,7 @@ const threadUsage = `lzr thread: one piece of work inside a workspace, on its ow
                             repositories and profile, and nothing else until it starts
   lzr thread start THREAD    open a planned thread: its worktrees, branch, and agent with its prompt
   lzr thread resume THREAD   start its workspace if it is stopped and resume its agent's conversation
-  lzr thread ls [-a]         open threads with their rolled-up state (-a: archived ones too)
+  lzr thread ls [-a]         open threads with their rolled-up state (-a: include archived threads and hidden workspaces)
   lzr thread show THREAD     one thread in detail, with its windows
   lzr thread log THREAD [N] [-a]  the last N entries of its agent's conversation (default 40)
   lzr thread settle THREAD   its work is done: its windows close and its services stop; the worktrees,
@@ -2345,6 +2374,8 @@ const workspaceUsage = `lzr workspace: a folder of repositories with a tmux sess
                             ~/projects), a path is one on the host. Windows already open on those
                             checkouts stay where they are.
   lzr workspace ls           every workspace: name, running or stopped, folder
+  lzr workspace hide NAME    hide it from the overview and attention queues without stopping it
+  lzr workspace unhide NAME  show it again
   lzr workspace start NAME   open the session again at the folder
   lzr workspace stop NAME    kill the session and its services, stop its Postgres; the folder and
                             the record stay
@@ -2393,6 +2424,8 @@ const usage = `lzr: lazersword's agent harness
   lzr workspace adopt NAME REPO...
                           the same from checkouts on the host: a name under its [paths] projects, or a path
   lzr workspace ls         every workspace: name, running or stopped, folder
+  lzr workspace hide|unhide NAME
+                          hide it from the overview without stopping it, or show it again
   lzr workspace start|stop|rm NAME
                           open its session again, kill it, or forget it (lzr workspace for more)
   lzr workspace rename NAME NEW

@@ -64,6 +64,7 @@ func Open(path string) (*Store, error) {
 		return nil, fmt.Errorf("schema: %w", err)
 	}
 	// Columns added after the first release; adding twice is the only error expected.
+	_, _ = db.Exec(`ALTER TABLE workspaces ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0`)
 	_, _ = db.Exec(`ALTER TABLE agents ADD COLUMN server_id TEXT`)
 	_, _ = db.Exec(`ALTER TABLE agents ADD COLUMN thread_id TEXT`)
 	_, _ = db.Exec(`ALTER TABLE agents ADD COLUMN tool TEXT`)
@@ -103,15 +104,15 @@ func fromUnix(v sql.NullInt64) time.Time {
 // Workspaces
 
 func (s *Store) PutWorkspace(ctx context.Context, w model.Workspace, now time.Time) error {
-	_, err := s.db.ExecContext(ctx, `INSERT INTO workspaces(id,name,kind,location,container,session,state,created_at,seen_at)
-		VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, location=excluded.location,
-		container=excluded.container, session=excluded.session, state=excluded.state, seen_at=excluded.seen_at`,
-		w.ID, w.Name, w.Kind, w.Location, w.Container, w.Session, w.State, now.Unix(), now.Unix())
+	_, err := s.db.ExecContext(ctx, `INSERT INTO workspaces(id,name,kind,location,container,session,state,hidden,created_at,seen_at)
+		VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, location=excluded.location,
+		container=excluded.container, session=excluded.session, state=excluded.state, hidden=excluded.hidden, seen_at=excluded.seen_at`,
+		w.ID, w.Name, w.Kind, w.Location, w.Container, w.Session, w.State, w.Hidden, now.Unix(), now.Unix())
 	return err
 }
 
 func (s *Store) Workspaces(ctx context.Context) ([]model.Workspace, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id,name,kind,location,container,session,state FROM workspaces ORDER BY id='main' DESC, name`)
+	rows, err := s.db.QueryContext(ctx, `SELECT id,name,kind,location,container,session,state,hidden FROM workspaces ORDER BY id='main' DESC, name`)
 	if err != nil {
 		return nil, err
 	}
@@ -120,7 +121,7 @@ func (s *Store) Workspaces(ctx context.Context) ([]model.Workspace, error) {
 	for rows.Next() {
 		var w model.Workspace
 		var loc, con, st sql.NullString
-		if err := rows.Scan(&w.ID, &w.Name, &w.Kind, &loc, &con, &w.Session, &st); err != nil {
+		if err := rows.Scan(&w.ID, &w.Name, &w.Kind, &loc, &con, &w.Session, &st, &w.Hidden); err != nil {
 			return nil, err
 		}
 		w.Location, w.Container, w.State = loc.String, con.String, st.String

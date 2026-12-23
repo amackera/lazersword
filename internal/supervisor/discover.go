@@ -106,8 +106,16 @@ func (s *Service) reconcileManaged(ctx context.Context) {
 // putWorkspace records a workspace, announcing changes. Call with s.mu held.
 func (s *Service) putWorkspace(ctx context.Context, w *model.Workspace) {
 	old := s.workspaces[w.ID]
-	if old != nil && reflect.DeepEqual(*old, *w) {
-		return
+	if old != nil {
+		// Discovery and session operations can bring back a stale copy.
+		// Only SetWorkspaceHidden changes visibility.
+		if w.Hidden != old.Hidden {
+			w = ptr(*w)
+			w.Hidden = old.Hidden
+		}
+		if reflect.DeepEqual(*old, *w) {
+			return
+		}
 	}
 	s.workspaces[w.ID] = w
 	if err := s.store.PutWorkspace(ctx, *w, s.now()); err != nil {

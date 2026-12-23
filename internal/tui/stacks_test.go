@@ -11,8 +11,8 @@ import (
 	"github.com/amackera/lazersword/internal/proto"
 )
 
-// Grouped by workspace, each workspace is a stack under a heading, the one
-// whose card needs you first; inside a stack what needs you comes first.
+// Grouped by workspace, stacks stay in name order. Inside a stack
+// what needs you comes first.
 // Space folds the selected thread's stack to what needs you, and W goes
 // back to the list by state.
 func TestStacksByWorkspace(t *testing.T) {
@@ -108,6 +108,20 @@ func TestStacksByWorkspace(t *testing.T) {
 	if th := m.selectedThread(); th == nil || th.Name != "busy" {
 		t.Fatalf("after opening the cursor is on %+v", m.rows[m.cursor])
 	}
+	// Only orion-dev needs attention now. Its heading stays below main.
+	for _, th := range m.envs[0].state.Threads {
+		if th.Name != "busy" && th.Name != "asks" {
+			continue
+		}
+		th.Activity, th.Attention = model.ActivityIdle, model.AttentionNone
+		if th.Name == "busy" {
+			th.Activity, th.Attention = model.ActivityWaiting, model.AttentionWaiting
+		}
+		m.applyEvent(m.envs[0], proto.Event{Type: "thread.changed", Thread: &th})
+	}
+	if got := order(); !strings.HasPrefix(got, "[main]") || !strings.HasSuffix(got, "[orion-dev] busy") {
+		t.Fatalf("attention reordered the stacks: %s", got)
+	}
 	press(m, "W")
 	if m.byWorkspace || strings.Contains(order(), "[") {
 		t.Fatalf("W did not go back to the list by state: %s", order())
@@ -133,7 +147,7 @@ func TestStripStacks(t *testing.T) {
 			t.Fatalf("line %d is %d wide: %q", i, w, l)
 		}
 	}
-	if head := ansi.Strip(strings.Split(out, "\n")[0]); head != "orion-─" {
+	if head := ansi.Strip(strings.Split(out, "\n")[0]); head != "main───" {
 		t.Fatalf("the heading is %q", head)
 	}
 }

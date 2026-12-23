@@ -285,7 +285,9 @@ func (m *Model) actions() []Action {
 			}
 			return true, ""
 		}, func(m *Model) tea.Cmd { return m.newAgentLauncher(m.selectedThread()) }},
-		{"workspace.list", "Workspaces: every one on every host, running or stopped, with its open threads; pick one to show only its threads", always, (*Model).listWorkspaces},
+		{"workspace.list", "Pick a visible workspace to show only its threads", always, (*Model).listWorkspaces},
+		{"workspace.hide", "Hide a workspace from the list and attention queues without stopping it", always, func(m *Model) tea.Cmd { return m.pickVisibility(true) }},
+		{"workspace.unhide", "Unhide a workspace and show its threads again", always, func(m *Model) tea.Cmd { return m.pickVisibility(false) }},
 		{"workspace.start", "Start the workspace: open its session at its folder again", func(m *Model) (bool, string) {
 			ws := m.selectedWorkspace()
 			if ws == nil {

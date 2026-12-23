@@ -135,8 +135,9 @@ type Workspace struct {
 	Location  string `json:"location,omitempty"` // host: the folder; the id "main" is the one at [paths] projects
 	Container string `json:"container,omitempty"`
 	Session   string `json:"session"`
-	State     string `json:"state,omitempty"` // for managed: ready, stopped, failed
-	Running   bool   `json:"running"`         // host: the session exists
+	State     string `json:"state,omitempty"`  // for managed: ready, stopped, failed
+	Running   bool   `json:"running"`          // host: the session exists
+	Hidden    bool   `json:"hidden,omitempty"` // omitted from the overview until unhidden
 
 	// The recipe, when the workspace has one: lazersword.json at the root of a
 	// host workspace's folder, in the managed runtime's schema. Read on

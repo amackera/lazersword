@@ -8,7 +8,7 @@ session, and every agent keeps running where tmux put it.
 
 ## What it does
 
-- Lists every workspace on every host, the threads in each, and the
+- Lists visible workspaces on every host, the threads in each, and the
   windows under them: tmux sessions on a host, and the sessions inside
   managed workspace containers.
 - Shows each agent's state from its own hooks (working, waiting, idle, done)
@@ -165,6 +165,23 @@ after a `y`), and forgets (`workspace.rm`) the selected card's. Enter on a
 thread of a stopped workspace starts the workspace and resumes that
 thread's agents in one step (`thread.resume`). Nothing lzr does deletes a
 folder. Archived threads are not shown.
+
+To put a workspace out of sight, open the palette with `:`, choose
+`workspace.hide`, and pick its name. Choose `workspace.unhide` to bring
+it back. The same commands work from a shell.
+
+```
+lzr workspace hide telescope
+lzr workspace ls
+lzr workspace unhide telescope
+```
+
+The host remembers the choice across restarts. Hiding leaves sessions,
+agents, services, and files alone. It removes the workspace from both
+sidebar views, the new-thread picker, the attention and review queues,
+`lzr ls`, and `lzr thread ls`. Commands that name a thread or agent still
+work. `lzr workspace ls` marks hidden workspaces, and `lzr ls --json`
+and `lzr thread ls -a` include them.
 
 The column is read a hundred times a day, so it carries only what changes
 what you do next:
@@ -371,7 +388,7 @@ palette by its id, where `[keys]` in lzr.toml can bind it.
 | `/`            | filter by workspace, thread, agent, state, directory      |
 | `\|` `_`       | open or fold the panel (folded at first); fold or open the drawer, the thread's live shell under the stage |
 | `w`            | fold lzr's pane to a strip seven cells wide, for a narrow screen: a thread is one line, its state's mark (`◆` waiting, `●` working, `»` review, `○` idle) and the first letters of its name; `w` again brings it back; remembered |
-| `W`            | group the list by workspace: a stack per workspace under a heading that counts its cards (`◆` need you, `●` working, `○` idle), what needs you on top of each stack and the most pressing stack first; settled stays at the bottom; `W` again goes back to by state; remembered |
+| `W`            | group the list by workspace: a stack per workspace under a heading that counts its cards (`◆` need you, `●` working, `○` idle), stacks in alphabetical order with what needs you on top of each stack; settled stays at the bottom; `W` again goes back to by state; remembered |
 | `space`        | grouped by workspace, fold the selected thread's stack to the cards that need you, or open it; a click on a stack's heading does the same. A folded stack's heading takes the cursor, so one folded to nothing can still be reached; `space` or `enter` there opens it |
 | `J` `K`        | grouped by workspace, jump to the next stack's first thread, or back to the top of this stack and then the previous one; a folded stack's heading counts as its first |
 | `l` `h`        | into the panel and back                                   |
@@ -756,7 +773,7 @@ marker, never a stalled supervisor. Event types are `agent.changed`,
 `client.leave`, `agent.interrupt`, `agent.send`, `agent.peek`, `agent.ack`,
 `agent.reset`, `agent.forget`, `window.kill`, `window.rename`,
 `window.move`, `workspace.new {name, dir, repos}`, `workspace.start`,
-`workspace.stop`, `workspace.rm` (each `{workspace}`; `rm` answers with
+`workspace.stop`, `workspace.hide`, `workspace.unhide`, `workspace.rm` (each `{workspace}`; `rm` answers with
 the kept `volume`), `workspace.up`,
 `workspace.down`, `workspace.snapshot`, `thread.new`, `thread.settle`, `thread.archive` (`thread.close`, its
 old name, still answers),
