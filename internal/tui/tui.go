@@ -1630,6 +1630,8 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case flashMsg:
 		m.setFlash(string(msg))
 		return m, nil
+	case threadSettled:
+		return m, m.settled(msg)
 	case helpFallback:
 		m.mode = modeHelp
 		return m, nil
@@ -1972,6 +1974,41 @@ func (m *Model) promptHere(kind promptKind) tea.Cmd {
 	return m.input.Focus()
 }
 
+// threadSettled is a settle the host answered: the desk looks again.
+type threadSettled struct{ flash string }
+
+// settle settles th. Its windows close, its pane on the desk with them, so
+// once the host answers the desk follows the row the cursor moved to, and
+// the keys stay in eg's list, whatever pane they were in.
+func (m *Model) settle(e *env, th *proto.ThreadView) tea.Cmd {
+	c := m.dial(e)
+	if c == nil {
+		return func() tea.Msg { return errMsg{fmt.Errorf("%s is unreachable", e.Name)} }
+	}
+	params, flash := proto.ThreadSettleParams{ThreadRef: proto.ThreadRef{Thread: th.ID}}, th.Name+" settled"
+	return func() tea.Msg {
+		if err := c("thread.settle", params, nil); err != nil {
+			return errMsg{err}
+		}
+		return threadSettled{flash}
+	}
+}
+
+// settled is the desk after a settle: the keys come back to eg, and the
+// cursor's row comes onto the stage, as after a rest.
+func (m *Model) settled(msg threadSettled) tea.Cmd {
+	m.setFlash(msg.flash)
+	d := m.deskEnv()
+	if d == nil {
+		return nil
+	}
+	if d.client.Pane != "" && m.selectPane != nil {
+		_ = m.selectPane(d.client.Pane)
+	}
+	m.settleSeq++ // a rest timer still running would follow again
+	return m.follow()
+}
+
 func (m *Model) submitPrompt(text string) tea.Cmd {
 	text = strings.TrimSpace(text)
 	if m.prompt == promptLaunch {
@@ -2000,7 +2037,8 @@ func (m *Model) submitPrompt(text string) tea.Cmd {
 			return nil
 		}
 		m.selectNextThread(th)
-		return m.call(e, "thread.settle", proto.ThreadSettleParams{ThreadRef: proto.ThreadRef{Thread: th.ID}}, nil, th.Name+" settled")
+		m.holdSettle() // the desk follows once the host answers
+		return m.settle(e, th)
 	case promptArchiveThread:
 		th := m.selectedThread()
 		if !yes || th == nil {

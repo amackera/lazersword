@@ -656,3 +656,44 @@ func TestCardStateSaysTheSubagentCount(t *testing.T) {
 		t.Fatalf("idle card: %q", s)
 	}
 }
+
+// Settling a thread brings the next thread onto the desk once the host
+// answers, and the keys come back to eg's pane, not the desk.
+func TestSettleFollowsTheNextThreadWithTheKeysInEg(t *testing.T) {
+	st := makingState()
+	st.Agents = append(st.Agents, proto.AgentView{Agent: model.Agent{ID: "a6", WorkspaceID: "host:orion", ThreadID: "th2", Name: "tidy", Profile: "claude", Lifecycle: model.LifecycleLive}, Workspace: "orion", Activity: model.ActivityIdle})
+	m, f := testModel(st)
+	m.envs[0].client = proto.ClientInfo{TTY: "/dev/pts/1", Overview: "@1", Pane: "%1"}
+	for i := range m.envs[0].state.Agents {
+		m.envs[0].state.Agents[i].PaneID = "%" + m.envs[0].state.Agents[i].ID
+	}
+	m.settleDelay = time.Millisecond
+	m.rebuild()
+	var selected []string
+	m.selectPane = func(pane string) error { selected = append(selected, pane); return nil }
+	press(m, "esc")
+	selectRow(t, m, "thread:box/th1")
+	onDeskAs(m, "a1", "@1")
+	press(m, "x")
+	press(m, "y")
+	press(m, "enter")
+	if _, ok := f.last("thread.settle"); !ok {
+		t.Fatalf("no settle: %v", f.methods())
+	}
+	if th := m.selectedThread(); th == nil || th.ID != "th2" {
+		t.Fatalf("the cursor did not move to the next thread: %+v", m.rows[m.cursor])
+	}
+	c, ok := f.last("desk.pull")
+	if !ok {
+		t.Fatalf("the desk did not follow the next thread: %v", f.methods())
+	}
+	if p := c.params.(proto.DeskParams); p.Agent != "a6" || p.Select || !p.Follow {
+		t.Fatalf("pull: %+v, want a6 following without the keys", p)
+	}
+	if len(selected) != 1 || selected[0] != "%1" {
+		t.Fatalf("the keys did not come back to eg's pane: %v", selected)
+	}
+	if m.flash != "fix-login settled" {
+		t.Fatalf("flash %q", m.flash)
+	}
+}
