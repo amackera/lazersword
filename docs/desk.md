@@ -643,7 +643,7 @@ list by place is gone, and `[tmux] sidebar` is read and ignored.
   card is filled; one that needs you has a rail in its state's colour.
   The marks are ◆ waiting, ✕ failed, ● working, ○ idle, · done, ◇
   interrupted, » review, ◌ planned, · settled. Cards never animate. The
-  list is 32 columns, or `desk_width` if that is less.
+  list is 40 columns, or `desk_width` if that is less.
 - The panel is a full-height pane at the right edge of the desk, 36
   columns, running `lzr panel`; lzr writes what it shows to a file. For the
   selected thread it shows its repositories with lines added and removed
