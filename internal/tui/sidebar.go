@@ -28,7 +28,7 @@ import (
 
 // stateWidth is lzr's width beside the stage in the list by state: a thread
 // card needs less room than the tree, and the panel takes the right.
-const stateWidth = 32
+const stateWidth = 40
 
 // deskWidth is the width lzr keeps beside the stage.
 func (m *Model) deskWidth() int { return min(stateWidth, m.cfg.Tmux.DeskWidth) }
