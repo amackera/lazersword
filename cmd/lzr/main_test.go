@@ -727,6 +727,30 @@ func TestCommandsAgainstDaemon(t *testing.T) {
 	if !strings.Contains(got, "\nfix  ") || !strings.Contains(got, "\n  fix/sleeper  ") {
 		t.Fatalf("ls with a thread:\n%s", got)
 	}
+	// Hiding leaves the session and its agent alone, even across a poll.
+	out(func() error { return cmdWorkspace(ctx, cfg, c, []string{"hide", "stack"}) })
+	svc.Reconcile(ctx)
+	got = out(func() error { return cmdWorkspaceLs(ctx, c, nil) })
+	if !strings.Contains(got, "stack  running (hidden)") || !srv.HasSession(ctx, "stack") {
+		t.Fatalf("hidden workspace: %q", got)
+	}
+	if _, perr := svc.Agent("stack/fix/sleeper"); perr != nil {
+		t.Fatalf("hidden agent: %v", perr)
+	}
+	if got = out(func() error { return cmdLs(ctx, c, nil) }); strings.Contains(got, "fix") || strings.Contains(got, "stack") {
+		t.Fatalf("ls leaked a hidden workspace: %q", got)
+	}
+	if got = out(func() error { return cmdThreadLs(ctx, c, nil) }); strings.Contains(got, "fix") {
+		t.Fatalf("thread ls leaked a hidden workspace: %q", got)
+	}
+	if got = out(func() error { return cmdThreadLs(ctx, c, []string{"-a"}) }); !strings.Contains(got, "fix") {
+		t.Fatalf("thread ls -a lost the hidden thread: %q", got)
+	}
+	out(func() error { return cmdWorkspace(ctx, cfg, c, []string{"unhide", "stack"}) })
+	if got = out(func() error { return cmdLs(ctx, c, nil) }); !strings.Contains(got, "fix/sleeper") {
+		t.Fatalf("ls after unhide: %q", got)
+	}
+
 	// A second agent comes into the thread as fix/sleeper-2; one outside a thread is refused here.
 	got = out(func() error { return cmdLaunch(ctx, c, false, []string{"fix", "-p", "sleeper"}) })
 	if !strings.HasPrefix(got, "stack/fix/sleeper-2 running in ") {

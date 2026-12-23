@@ -422,6 +422,12 @@ func (d *Daemon) dispatch(ctx context.Context, req proto.Request) (any, *proto.E
 			return nil, perr
 		}
 		return s.NewWorkspace(ctx, p)
+	case "workspace.hide", "workspace.unhide":
+		p, perr := decode[proto.WorkspaceRef](req.Params)
+		if perr != nil {
+			return nil, perr
+		}
+		return s.SetWorkspaceHidden(ctx, p, req.Method == "workspace.hide")
 	case "workspace.start":
 		p, perr := decode[proto.WorkspaceRef](req.Params)
 		if perr != nil {

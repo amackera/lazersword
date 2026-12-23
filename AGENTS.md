@@ -99,7 +99,11 @@ comment THREAD [FILE:LINE] TEXT` and `lzr thread hold THREAD [NOTE]` answer
 it. `lzr` alone is the TUI; `prefix g`
 returns from an agent to it, with no supervisor needed. The TUI is the
 list and the footer; there is no prompt line and no conversation panel.
-`workspace.list` in the palette lists every workspace, stopped ones too,
+`lzr workspace hide NAME` and `lzr workspace unhide NAME` (in the palette,
+`workspace.hide` and `workspace.unhide`) keep a workspace out of the list
+and attention queues or bring it back. The host remembers the choice.
+Its agents keep running and `lzr workspace ls` marks it hidden.
+`workspace.list` in the palette lists visible workspaces, stopped ones too,
 and picking one shows only its threads until "every workspace" is picked.
 `t` opens the new-thread form: the prompt, and under it the workspace, the
 repositories (on `main`), the model, the thinking level and plan mode, each
@@ -114,8 +118,8 @@ ssh attach), `n` pulls the next agent that needs a person, `x` settles the
 selected thread after a y (on a settled one, archives it), `s` opens the thread's shell (a second one is `shell.new` in the palette), `v` its editor, and `lzr desk pull|release AGENT`
 and `lzr desk clear` do the same from a shell; `r` pulls the next thread in
 review with its diff in a pane beside it, and `lzr desk diff THREAD` opens
-one; `W` groups the list by workspace, a stack per workspace with
-what needs you on top (`space` folds a stack to just that, `J`/`K`
+one; `W` groups the list by workspace, one stack per workspace in
+alphabetical order with what needs you on top (`space` folds a stack to just that, `J`/`K`
 jump between stacks), and back; `e` lists the thread's files, the ones its agents touched last first,
 then the rest of its diff (`lzr thread files THREAD` prints them), and opens
 the one picked in a fresh editor in a popup, in its worktree, until it quits. A paste

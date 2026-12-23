@@ -266,8 +266,8 @@ func (m *Model) pickWorkspace() tea.Cmd {
 	where := map[string]wsPlace{}
 	for _, e := range m.envs {
 		for _, w := range e.state.Workspaces {
-			if w.Kind == "managed" {
-				continue // threads are a host workspace's
+			if w.Hidden || w.Kind == "managed" {
+				continue // only visible host workspaces can be picked
 			}
 			id := e.Name + "/" + w.ID
 			title := w.Name
@@ -289,7 +289,7 @@ func (m *Model) pickWorkspace() tea.Cmd {
 	items := append(first, rest...)
 	if len(items) == 0 {
 		return func() tea.Msg {
-			return errMsg{fmt.Errorf("no workspace to make a thread in; workspace.new in the palette makes one")}
+			return errMsg{fmt.Errorf("no workspace to make a thread in; use workspace.unhide or workspace.new")}
 		}
 	}
 	return m.openLauncher(&launcher{

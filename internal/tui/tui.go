@@ -143,7 +143,7 @@ type Model struct {
 	selKey        string // rowKey of the selected thread or agent, kept across rebuilds
 	lastFocused   string
 	attentionOnly bool
-	scope         *workspaceScope // workspace.list: the one workspace the list shows, or nil for all
+	scope         *stackID // workspace.list: the one workspace the list shows, or nil for all
 	// The panel (panel.go): its pane and file, whether it is wanted, and
 	// the cursor while it is in there; each thread's distance from main.
 	panelPane, panelFile, panelLast string
@@ -820,11 +820,15 @@ func (m *Model) selectedWorkspace() *model.Workspace {
 	return m.workspace(r.env, m.rowWorkspace(r))
 }
 
-// workspaceCount is how many workspaces every host has between them.
+// workspaceCount is how many visible workspaces every host has between them.
 func (m *Model) workspaceCount() int {
 	n := 0
 	for _, e := range m.envs {
-		n += len(e.state.Workspaces)
+		for _, w := range e.state.Workspaces {
+			if !w.Hidden {
+				n++
+			}
+		}
 	}
 	return n
 }
@@ -1321,7 +1325,9 @@ func (m *Model) promptWorkspace() (*env, string) {
 	id := ""
 	for _, e := range m.envs {
 		for _, w := range e.state.Workspaces {
-			only, id = e, w.ID
+			if !w.Hidden {
+				only, id = e, w.ID
+			}
 		}
 	}
 	if m.workspaceCount() == 1 {
@@ -2208,6 +2214,13 @@ func (m *Model) applyEvent(e *env, ev proto.Event) {
 // rebuild recomputes rows from every host's state, keeping the
 // selected thread or agent selected.
 func (m *Model) rebuild() {
+	// Hiding the one workspace in view widens the list again, including
+	// when the change came from another client or a fresh snapshot.
+	if m.scope != nil {
+		if w := m.workspace(m.scope.env, m.scope.id); w != nil && w.Hidden {
+			m.scope = nil
+		}
+	}
 	q := strings.ToLower(strings.TrimSpace(m.filter))
 	rows := m.stateRows(q)
 	// Keep the cursor on the same thing: the same thread or agent by key,
@@ -2305,6 +2318,9 @@ func (m *Model) envRows(e *env, q string) []row {
 	})
 	var rows []row
 	for _, w := range ws {
+		if !m.inScope(e, w) {
+			continue
+		}
 		body, _, _ := m.workspaceRows(e, w, q)
 		rows = append(rows, body...)
 	}

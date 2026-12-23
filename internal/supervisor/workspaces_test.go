@@ -169,7 +169,10 @@ func TestHandMadeSessionIsAWorkspace(t *testing.T) {
 	if a, _ := svc.Agent("stack/shell"); a.Lifecycle != model.LifecycleGone {
 		t.Fatalf("window of a stopped workspace: %+v", a)
 	}
-	// Still remembered across a restart, still stopped.
+	// Hiding a stopped workspace is remembered across a restart.
+	if _, err := svc.SetWorkspaceHidden(ctx, proto.WorkspaceRef{Workspace: stack.ID}, true); err != nil {
+		t.Fatal(err)
+	}
 	st.Close()
 	svc2, st2 := testService(t, srv, dir)
 	defer st2.Close()
@@ -178,7 +181,7 @@ func TestHandMadeSessionIsAWorkspace(t *testing.T) {
 	if err := svc2.Start(loopCtx); err != nil {
 		t.Fatal(err)
 	}
-	if w := workspaceNamed(t, svc2, "stack"); w.Running || w.Location != folder {
+	if w := workspaceNamed(t, svc2, "stack"); w.Running || !w.Hidden || w.Location != folder {
 		t.Fatalf("after restart: %+v", w)
 	}
 	// The folder goes too: forgotten on the next reconcile, with an event.
@@ -620,6 +623,35 @@ func TestRepoName(t *testing.T) {
 	for in, want := range cases {
 		if got := repoName(in); got != want {
 			t.Errorf("repoName(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestWorkspaceVisibilitySurvivesDiscovery(t *testing.T) {
+	ctx := context.Background()
+	svc, st := testService(t, testServer(t), t.TempDir())
+	defer st.Close()
+	w := model.Workspace{ID: "ws1", Name: "stack", Kind: "managed", State: "ready"}
+	svc.putWorkspace(ctx, &w)
+	sub, _, _ := svc.Hub().Subscribe(0)
+	defer svc.Hub().Unsubscribe(sub)
+	for _, hidden := range []bool{true, false} {
+		for range 2 {
+			if _, err := svc.SetWorkspaceHidden(ctx, proto.WorkspaceRef{Workspace: w.Name}, hidden); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if got := events(sub); len(got) != 1 || got[0] != "workspace.changed:stack" {
+			t.Fatalf("visibility events: %v", got)
+		}
+		// A managed workspace is rediscovered from scratch on every poll.
+		fresh := w
+		fresh.State = "stopped"
+		svc.putWorkspace(ctx, &fresh)
+		events(sub)
+		got, err := st.Workspaces(ctx)
+		if err != nil || len(got) != 1 || got[0].Hidden != hidden || workspaceNamed(t, svc, w.Name).Hidden != hidden {
+			t.Fatalf("hidden=%v after discovery: %+v, %v", hidden, got, err)
 		}
 	}
 }

@@ -1,6 +1,6 @@
 package tui
 
-// workspace.list in the palette: every workspace on every host, running or
+// workspace.list in the palette: visible workspaces on every host, running or
 // stopped, with how many open threads it has. Picking one narrows the list
 // to its threads; "every workspace" at the top of the same list widens it
 // again.
@@ -12,21 +12,16 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/amackera/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/proto"
 )
-
-// workspaceScope is the one workspace the list is narrowed to.
-type workspaceScope struct {
-	host, id, name string
-}
 
 // inScope says whether the list shows workspace w of host e.
 func (m *Model) inScope(e *env, w model.Workspace) bool {
-	return m.scope == nil || (m.scope.host == e.Name && m.scope.id == w.ID)
+	return !w.Hidden && (m.scope == nil || (m.scope.env == e && m.scope.id == w.ID))
 }
 
-// listWorkspaces offers every workspace to narrow the list to.
+// listWorkspaces offers visible workspaces to narrow the list to.
 func (m *Model) listWorkspaces() tea.Cmd {
-	many := len(m.envs) >= 2
 	var choices []Action
 	if m.scope != nil {
 		choices = append(choices, Action{ID: "scope:all", Title: "every workspace", Enabled: always, Run: func(m *Model) tea.Cmd {
@@ -35,6 +30,19 @@ func (m *Model) listWorkspaces() tea.Cmd {
 			return nil
 		}})
 	}
+	choices = append(choices, m.workspaceChoices("scope", false, (*Model).scopeTo)...)
+	if len(choices) == 0 {
+		return func() tea.Msg {
+			return errMsg{fmt.Errorf("no visible workspaces; use workspace.unhide or workspace.new")}
+		}
+	}
+	return m.openChoice("workspace › ", choices)
+}
+
+// workspaceChoices keeps the host with the choice, even when two hosts
+// have a workspace of the same name.
+func (m *Model) workspaceChoices(action string, hidden bool, pick func(*Model, *env, model.Workspace) tea.Cmd) []Action {
+	var choices []Action
 	for _, e := range m.envs {
 		if e.Off {
 			continue
@@ -42,20 +50,37 @@ func (m *Model) listWorkspaces() tea.Cmd {
 		ws := append([]model.Workspace(nil), e.state.Workspaces...)
 		sort.SliceStable(ws, func(i, j int) bool { return ws[i].Name < ws[j].Name })
 		for _, w := range ws {
-			e, w := e, w
+			if w.Hidden != hidden {
+				continue
+			}
 			title := w.Name + "  · " + workspaceSummary(e, w)
-			if many {
+			if len(m.envs) >= 2 {
 				title += " · " + e.Name
 			}
-			choices = append(choices, Action{ID: "scope:" + e.Name + "/" + w.ID, Title: title, Enabled: always, Run: func(m *Model) tea.Cmd {
-				return m.scopeTo(e, w)
+			choices = append(choices, Action{ID: action + ":" + e.Name + "/" + w.ID, Title: title, Enabled: always, Run: func(m *Model) tea.Cmd {
+				return pick(m, e, w)
 			}})
 		}
 	}
-	if len(choices) == 0 {
-		return func() tea.Msg { return errMsg{fmt.Errorf("no workspaces; workspace.new in the palette makes one")} }
+	return choices
+}
+
+func (m *Model) pickVisibility(hide bool) tea.Cmd {
+	action, empty := "hide", "no visible workspaces"
+	if !hide {
+		action, empty = "unhide", "no hidden workspaces"
 	}
-	return m.openChoice("workspace › ", choices)
+	choices := m.workspaceChoices(action, !hide, func(m *Model, e *env, w model.Workspace) tea.Cmd {
+		message := w.Name + " visible"
+		if hide {
+			message = w.Name + " hidden · workspace.unhide to bring it back"
+		}
+		return m.call(e, "workspace."+action, proto.WorkspaceRef{Workspace: w.ID}, nil, message)
+	})
+	if len(choices) == 0 {
+		return func() tea.Msg { return flashMsg(empty) }
+	}
+	return m.openChoice(action+" workspace › ", choices)
 }
 
 // workspaceSummary is a workspace's state and open threads, as the list says them.
@@ -81,7 +106,7 @@ func workspaceSummary(e *env, w model.Workspace) string {
 
 // scopeTo narrows the list to w.
 func (m *Model) scopeTo(e *env, w model.Workspace) tea.Cmd {
-	m.scope = &workspaceScope{host: e.Name, id: w.ID, name: w.Name}
+	m.scope = &stackID{env: e, id: w.ID, name: w.Name}
 	m.rebuild()
 	return nil
 }
@@ -92,28 +117,12 @@ type forgetTarget struct {
 	w model.Workspace
 }
 
-// pickForget offers every workspace to forget; the one picked is asked about.
+// pickForget offers visible workspaces to forget; the one picked is asked about.
 func (m *Model) pickForget() tea.Cmd {
-	many := len(m.envs) >= 2
-	var choices []Action
-	for _, e := range m.envs {
-		if e.Off {
-			continue
-		}
-		ws := append([]model.Workspace(nil), e.state.Workspaces...)
-		sort.SliceStable(ws, func(i, j int) bool { return ws[i].Name < ws[j].Name })
-		for _, w := range ws {
-			e, w := e, w
-			title := w.Name + "  · " + workspaceSummary(e, w)
-			if many {
-				title += " · " + e.Name
-			}
-			choices = append(choices, Action{ID: "forget:" + e.Name + "/" + w.ID, Title: title, Enabled: always, Run: func(m *Model) tea.Cmd {
-				m.forgetting = &forgetTarget{e, w}
-				return m.openPrompt(promptRmWorkspace)
-			}})
-		}
-	}
+	choices := m.workspaceChoices("forget", false, func(m *Model, e *env, w model.Workspace) tea.Cmd {
+		m.forgetting = &forgetTarget{e, w}
+		return m.openPrompt(promptRmWorkspace)
+	})
 	if len(choices) == 0 {
 		return func() tea.Msg { return errMsg{fmt.Errorf("no workspaces to forget")} }
 	}

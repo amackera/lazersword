@@ -82,6 +82,9 @@ func (s *Service) WorkspaceRename(ctx context.Context, p proto.WorkspaceRenamePa
 
 	s.mu.Lock()
 	nw := w
+	if cur := s.workspaces[w.ID]; cur != nil {
+		nw.Hidden = cur.Hidden
+	}
 	nw.ID, nw.Name, nw.Session, nw.Location = hostWorkspaceID(s.cfg.Tmux.MainSession, p.Name), p.Name, p.Name, r.newDir
 	nw.Services = nil
 	s.putWorkspace(ctx, &nw)

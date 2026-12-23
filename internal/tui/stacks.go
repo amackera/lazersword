@@ -4,9 +4,9 @@ package tui
 // (W switches, and the choice outlives the TUI). Each workspace is a stack
 // under a heading that names it and counts its threads by state; inside a
 // stack the cards keep the list's order, what needs you first, then what
-// works, then what sits idle, and the stacks are ordered the same way, by
-// the most pressing card in each. Space folds the selected thread's stack
-// to the cards that need you; a click on its heading does the same. A
+// works, then what sits idle. Stacks stay in name order as cards change.
+// Space folds the selected thread's stack to the cards that need you.
+// A click on its heading does the same. A
 // folded stack's heading takes the cursor, and space or Enter there opens
 // it. J and K jump from stack to stack. Settled
 // threads stay in one group at the bottom, as in the list by state.
@@ -57,7 +57,6 @@ func (m *Model) stackFolded(key string) bool { return m.opened["fold:stack:"+key
 func (m *Model) stackRows(us []unit, q string, many bool) []row {
 	type stack struct {
 		head  stackHead
-		rank  int
 		units []unit
 	}
 	byKey := map[string]*stack{}
@@ -66,12 +65,11 @@ func (m *Model) stackRows(us []unit, q string, many bool) []row {
 		k := u.stack.key()
 		s := byKey[k]
 		if s == nil {
-			s = &stack{head: stackHead{id: u.stack, many: many}, rank: len(groupRank)}
+			s = &stack{head: stackHead{id: u.stack, many: many}}
 			byKey[k] = s
 			stacks = append(stacks, s)
 		}
 		s.units = append(s.units, u)
-		s.rank = min(s.rank, groupRank[u.group])
 		switch u.group {
 		case groupNeeds:
 			s.head.needs++
@@ -83,9 +81,6 @@ func (m *Model) stackRows(us []unit, q string, many bool) []row {
 	}
 	sort.SliceStable(stacks, func(i, j int) bool {
 		a, b := stacks[i], stacks[j]
-		if a.rank != b.rank {
-			return a.rank < b.rank
-		}
 		if a.head.id.name != b.head.id.name {
 			return a.head.id.name < b.head.id.name
 		}
