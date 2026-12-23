@@ -173,7 +173,8 @@ what you do next:
   card, and the needs you group is the count. A filter says so in the footer while it is on.
 - A card is the thread's workspace, its state and age, its name, its
   branch with the lines it moved against main, and a mark per window. A
-  waiting thread says what it waits on.
+  waiting card shows `◆ waiting` and its age. Press Enter to see the request
+  in the agent's pane.
 - Gone windows are not listed at all; `lzr ls -a` lists them and `lzr
   forget` drops them.
 

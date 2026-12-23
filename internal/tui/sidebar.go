@@ -5,7 +5,7 @@ package tui
 // you, what is working, what sits idle, and what you settled (folded
 // behind one line with its count), each a card:
 // its workspace and its state, the thread, its branch with how far it has
-// moved and who works in it, and for one that needs you, what it waits on.
+// moved and who works in it, and a note for a held review.
 // Only the selected card is filled; one that needs you has a rail in its
 // state's colour. Cards never animate; one moves only when its group does. A
 // thread's shells, services, and repositories belong to a panel on the
@@ -244,7 +244,7 @@ func (m *Model) renderMiniGroup(r row, w int) string {
 const (
 	partName = "name" // the thread's name
 	partMeta = "meta" // its model and context, how far it moved, who works in it
-	partNote = "note" // what it waits on, for one that needs you
+	partNote = "note" // a held review or plan
 )
 
 const markReview, markPlanned, markOpening = "»", "◌", "…"
@@ -286,14 +286,19 @@ func cardState(th *proto.ThreadView) (string, lipgloss.Style) {
 	return r + " " + string(th.Activity), st
 }
 
-// cardNote is what a card that needs you says on its last line.
+// Waiting cards show only their state and age. The agent's pane has the ask.
 func cardNote(th *proto.ThreadView) string {
-	what := threadWhat(th)
-	switch what {
-	case string(th.Activity), "review":
-		return "" // a card in review says so with its mark
+	var note string
+	switch {
+	case th.Review && th.Held:
+		note = "held"
+		if th.Note != "" {
+			note += ": " + th.Note
+		}
+	case th.Planned:
+		note = th.Prompt
 	}
-	return what
+	return strings.Join(strings.Fields(note), " ")
 }
 
 // cardSelected says whether a card's lines are the selected card's.

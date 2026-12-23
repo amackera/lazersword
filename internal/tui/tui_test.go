@@ -463,8 +463,8 @@ func TestNextAttentionVisitsThreadsThenLooseAgents(t *testing.T) {
 	if m.folded["box/ws1"] {
 		t.Fatal("n unfolds the workspace it lands in")
 	}
-	if v := strings.Join(view(m), "\n"); !strings.Contains(v, "Allow Bash?") {
-		t.Fatalf("a waiting thread's card says what it waits on:\n%s", v)
+	if v := strings.Join(view(m), "\n"); strings.Contains(v, "Allow Bash?") {
+		t.Fatalf("waiting message leaked into the list:\n%s", v)
 	}
 }
 
@@ -474,15 +474,15 @@ func TestPermissionAskHasNoCard(t *testing.T) {
 	st := mixedState()
 	ask := &proto.Ask{Kind: "permission", Tool: "Bash", Input: "go test ./..."}
 	st.Agents[0].Ask, st.Agents[0].Activity, st.Agents[0].Attention = ask, model.ActivityWaiting, model.AttentionWaiting
-	st.Threads[0].Ask, st.Threads[0].Attention = ask, model.AttentionWaiting
+	st.Threads[0].Ask, st.Threads[0].Activity, st.Threads[0].Attention = ask, model.ActivityWaiting, model.AttentionWaiting
 	m, f := testModel(st)
 	m.selectID("a1")
 	press(m, "esc")
 	text := ansi.Strip(m.View().Content)
-	if strings.Contains(text, "asks to run") || strings.Contains(text, "1 allow") {
+	if strings.Contains(text, "Bash") || strings.Contains(text, "asks to run") || strings.Contains(text, "1 allow") {
 		t.Fatalf("no card for a permission ask:\n%s", text)
 	}
-	if !strings.Contains(text, "◆") {
+	if !strings.Contains(text, "◆ waiting") {
 		t.Fatalf("the waiting row keeps its mark:\n%s", text)
 	}
 	n := len(f.calls)

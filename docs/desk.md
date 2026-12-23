@@ -639,7 +639,7 @@ list by place is gone, and `[tmux] sidebar` is read and ignored.
   from its transcript's last reply (`opus 5.5 · 142k`), lines added and
   removed against main (read once per card,
   dropped on a Stop), and a mark per window (✳ Claude, ◈ Codex, ❯ a
-  shell); and for one that needs you, what it waits on. Only the selected
+  shell). The agent's pane shows the request. Only the selected
   card is filled; one that needs you has a rail in its state's colour.
   The marks are ◆ waiting, ✕ failed, ● working, ○ idle, · done, ◇
   interrupted, » review, ◌ planned, · settled. Cards never animate. The
