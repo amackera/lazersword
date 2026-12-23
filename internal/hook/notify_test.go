@@ -119,7 +119,7 @@ func TestSessionStartContext(t *testing.T) {
 	}
 	start := `{"hook_event_name":"SessionStart","source":"startup","cwd":"/w/threads/fix/app"}`
 	out := run([]string{"LAZERSWORD_WINDOW=fix/claude", "LAZERSWORD_WORKSPACE=stack"}, start)
-	for _, want := range []string{"under lzr", "window fix/claude", "workspace stack", "thread fix", "/w/threads/fix/app", "lzr help"} {
+	for _, want := range []string{"under lzr", "window fix/claude", "workspace stack", "thread fix", "/w/threads/fix/app", "lzr --agent"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("context lacks %q:\n%s", want, out)
 		}
