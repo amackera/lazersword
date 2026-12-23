@@ -137,6 +137,33 @@ start on a laptop, drop `session` from its `[hosts.local]` and kill the
 old `main` session on `tmux -L lzr`; the threads under `~/threads` keep
 working, and new ones go under their workspace's folder.
 
+## For agents: the guide and MCP
+
+`lzr --agent` is the guide for a coding agent: the words, the states, how to
+talk to another agent, the thread commands, and what the person sees in the
+TUI. `lzr help` prints it first when Claude Code, Codex, or an agent lzr
+started runs it (`lzr help --human` for the plain list), and the context a
+session gets at its start points at it.
+
+`lzr mcp` is lzr as an MCP server on stdio. Its tools are `guide`, `ls`,
+`attention`, `show`, `peek`, `log`, `send`, `interrupt`, `thread_new`,
+`launch`, `thread_show`, `thread_diff`, `thread_files`, and `open`; each
+runs the lzr command of that name and returns what it printed, and the guide
+is the server's instructions. `thread_new` without a workspace opens the
+thread in the caller's own. Commands that destroy or publish (settle,
+archive, kill, pr) are not tools: an agent runs them with the CLI, under its
+own permission prompts. Register it once per agent:
+
+```
+claude mcp add --scope user lzr -- lzr mcp          # Claude Code
+codex mcp add lzr -- lzr mcp                        # Codex (or [mcp_servers.lzr] in ~/.codex/config.toml)
+# Cursor: ~/.cursor/mcp.json
+{"mcpServers": {"lzr": {"command": "lzr", "args": ["mcp"]}}}
+```
+
+The server talks to the host the CLI would ($LZR_HOST, else `[defaults]
+host`, else this machine), as each command does.
+
 ## The list and threads
 
 `lzr` opens as one line: a footer that says `?` and `q`. Nothing is listed

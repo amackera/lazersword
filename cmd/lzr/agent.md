@@ -54,6 +54,7 @@ WORKING WITH THREADS
 
 MACHINE-READABLE
   lzr ls --json                    every workspace, thread, and window with state
+  lzr mcp                          the same commands as MCP tools, if your client has it registered
   Exit status is 0 on success; errors go to stderr prefixed "lzr:".
 
 THE TUI (what the person sees; you do not drive it)
