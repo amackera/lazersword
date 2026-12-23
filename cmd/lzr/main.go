@@ -1,6 +1,7 @@
 // lzr is lazersword's agent harness: a supervisor, a CLI, and a TUI over tmux.
 //
 //	lzr                      open the TUI
+//	lzr --agent              the guide for coding agents (what lzr help prints when one runs it)
 //	lzr daemon               run the supervisor in the foreground
 //	lzr ls [-a] [--json]     workspaces, threads, and windows with state (-a: every host)
 //	lzr show AGENT           one agent in detail, with its recent events
@@ -60,6 +61,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -155,7 +157,14 @@ func run(args []string) error {
 		fmt.Println(claudeChecked(context.Background()))
 		return nil
 	case "help", "-h", "--help":
+		if slices.Contains(args, "--agent") || (calledByAgent() && !slices.Contains(args, "--human")) {
+			fmt.Print(agentGuide + "\n" + usage)
+			return nil
+		}
 		fmt.Print(usage)
+		return nil
+	case "--agent":
+		fmt.Print(agentGuide + "\n" + usage)
 		return nil
 	case "pager":
 		// What the TUI's help popup runs: lzr pager [--rm] FILE.
@@ -2402,6 +2411,8 @@ session is gone; lzr never deletes the folder. Every tmux session on the host is
 
 const usage = `lzr: lazersword's agent harness
 
+  lzr --agent              how to use lzr, for a coding agent: start here if you are one
+                          (what lzr help prints when an agent runs it; lzr help --human for this list)
   lzr                      open the TUI
   lzr daemon               run the supervisor in the foreground
   lzr ls [-a] [--json]     workspaces, threads, and windows with state (-a: every host)
@@ -2476,3 +2487,21 @@ Hosts are [hosts.NAME] tables: this machine (no ssh =) and boxes (ssh = "user@ho
 its own supervisor; the TUI shows them all. The commands above talk to $LZR_HOST, else
 [defaults] host, else this machine; $LZR_HOST may also be a user@host not in the file.
 `
+
+// agentGuide is lzr --agent: the CLI and the TUI explained to a coding agent
+// running under lzr, or one asked to drive it.
+//
+//go:embed agent.md
+var agentGuide string
+
+// calledByAgent reports whether a coding agent is running lzr: lzr and a
+// managed workspace mark the windows they start, Claude Code marks its
+// shells, and Codex marks its sandbox.
+func calledByAgent() bool {
+	for _, k := range []string{"LAZERSWORD_WINDOW", "LAZERSWORD_WORKSPACE", "CLAUDECODE", "CODEX_SANDBOX"} {
+		if os.Getenv(k) != "" {
+			return true
+		}
+	}
+	return false
+}

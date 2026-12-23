@@ -973,3 +973,24 @@ func TestStateSaysTheSubagentCount(t *testing.T) {
 		t.Fatalf("thread: %q", got)
 	}
 }
+
+func TestAgentGuide(t *testing.T) {
+	for _, want := range []string{"lzr peek AGENT", "lzr send AGENT", "lzr ls --json", "THE TUI", "lzr thread new NAME -m"} {
+		if !strings.Contains(agentGuide, want) {
+			t.Errorf("agent guide lacks %q", want)
+		}
+	}
+	if !strings.Contains(usage, "lzr --agent") {
+		t.Error("usage does not point agents at lzr --agent")
+	}
+	for _, k := range []string{"LAZERSWORD_WINDOW", "LAZERSWORD_WORKSPACE", "CLAUDECODE", "CODEX_SANDBOX"} {
+		t.Setenv(k, "")
+	}
+	if calledByAgent() {
+		t.Error("calledByAgent with no agent's variables set")
+	}
+	t.Setenv("CLAUDECODE", "1")
+	if !calledByAgent() {
+		t.Error("calledByAgent missed CLAUDECODE")
+	}
+}

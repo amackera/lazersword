@@ -135,9 +135,9 @@ def context(window, workspace, cwd):
     lines.append("Others can see your state (working, waiting, idle) and read your pane; a person may pull it beside lzr.")
     lines.append("`lzr ls` lists the agents; `lzr peek AGENT` reads one and `lzr send AGENT TEXT` types to it; read first.")
     if (Path.home() / ".lazersword").is_dir():
-        lines.append("This is an lazersword box: `lazersword llms` is the full guide.")
+        lines.append("This is an lazersword box: `lazersword llms` is the full guide; `lzr --agent` is lzr's.")
     else:
-        lines.append("`lzr help` lists the commands.")
+        lines.append("`lzr --agent` is the guide to lzr for agents; read it before driving other agents.")
     return "\n".join(lines)
 
 

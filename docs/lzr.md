@@ -33,6 +33,7 @@ go build -o ~/.local/bin/lzr ./cmd/lzr     # Go 1.27; pure Go, cross-compiles
 lzr                                       # the TUI; starts the supervisor if needed
 lzr ls                                    # the same picture, as text
 lzr help                                  # every command
+lzr --agent                               # the guide for coding agents; lzr help prints it when one runs it
 ```
 
 On a box, `lazersword apply` builds it when Go is installed and runs the
