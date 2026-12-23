@@ -316,6 +316,28 @@ on the row; `t` again, or quitting lzr, closes it. `workspace.up`,
 `workspace.down`, `workspace.snapshot`, `thread.serve`, and `thread.pr` are
 in the palette with no key.
 
+## The workspace's env
+
+What its agents need to run with, an API key for an MCP server say, goes
+in the workspace's `lazersword.json`, once for the stack and in no
+worktree:
+
+```json
+"env": {"NORNS_API_KEY": "${NORNS_API_KEY}"}
+```
+
+Every window the workspace opens starts with it: the agents and shells of
+its threads, their editors, and resumed agents. `${NAME}` is filled from
+`~/.config/lazersword/env` on the host, as a service's env is, and
+`$LAZERSWORD_WORKSPACE` is the workspace's name; the values reach the
+process and nothing else. The file is read at each launch, so an edit
+reaches the next agent started or resumed (`lzr resume AGENT`, `lzr thread
+resume THREAD`) and running ones keep what they had. A reference with no
+value stops the launch and names the key. A profile's `env` in `lzr.toml`
+comes first and the workspace's wins over it; the variables lzr sets
+itself, such as `LAZERSWORD_THREAD`, win over both. Managed workspaces do
+not read it yet.
+
 ## Accounts
 
 A workspace can run its agents as another login: `"account": "work"` in its

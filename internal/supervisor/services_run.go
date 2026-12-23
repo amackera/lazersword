@@ -462,6 +462,35 @@ func (s *Service) hostSecrets() map[string]string {
 	return envFile(filepath.Join(home, ".config/lazersword/env"))
 }
 
+// workspaceEnv is the recipe's top-level env with each reference filled
+// from ~/.config/lazersword/env: what every window of a host workspace
+// starts with. Read at each launch, so an edit reaches the next agent
+// started or resumed and leaves running ones alone. No recipe, or one
+// with no env, is none. A reference with no value is an error naming the
+// key, never a value.
+func (s *Service) workspaceEnv(w model.Workspace) (map[string]string, error) {
+	if w.Kind != "host" || w.Location == "" {
+		return nil, nil
+	}
+	// A bad recipe is already the workspace's error, shown on its row; it
+	// does not also stop every window from opening.
+	r, err := ReadRecipe(w.Location)
+	if err != nil || r == nil || len(r.Env) == 0 {
+		return nil, nil
+	}
+	vars := s.hostSecrets()
+	vars["LAZERSWORD_WORKSPACE"] = w.Name
+	env := map[string]string{}
+	for _, k := range sortedKeys(r.Env) {
+		out, err := substitute(r.Env[k], vars)
+		if err != nil {
+			return nil, fmt.Errorf("%s: env %s %v", RecipeFile, k, err)
+		}
+		env[k] = out
+	}
+	return env, nil
+}
+
 // componentEnv is what a service's process gets, as the runtime's
 // common_env and component_env make it: the workspace's name, the database
 // settings and a URL per database, PORT, and the component's env with each
