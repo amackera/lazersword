@@ -45,7 +45,8 @@ func waitCommand(t *testing.T, srv tmux.Server, target, cmd string) {
 	deadline := time.Now().Add(10 * time.Second)
 	for {
 		got, err := srv.Display(ctx, target, "#{pane_current_command}")
-		if err == nil && got == cmd {
+		// python3 may be a link to python3.14, and the pane says that name.
+		if err == nil && (got == cmd || strings.HasPrefix(got, cmd+".")) {
 			return
 		}
 		if time.Now().After(deadline) {

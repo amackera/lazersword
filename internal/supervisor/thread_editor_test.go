@@ -41,6 +41,14 @@ func editorFixture(t *testing.T) (tmux.Server, *Service, string, *[]opened) {
 		t.Fatal(err)
 	}
 	svc.cfg.Defaults.Nvim = "python3 " + script
+	// A unix socket's path is at most about 100 bytes, and t.TempDir on
+	// macOS is longer than that before the test's name is added to it.
+	state, err := os.MkdirTemp("/tmp", "lzr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(state) })
+	svc.cfg.Paths.Socket = filepath.Join(state, "lzr.sock")
 	var calls []opened
 	was := editorOpen
 	editorOpen = func(_ context.Context, _ []string, socket, file string, line int) error {
@@ -98,7 +106,7 @@ func TestThreadEditorOpensOnceAndShowsFiles(t *testing.T) {
 	if roe, _ := srv.Display(ctx, ed.PaneID, "#{remain-on-exit}"); roe == "on" {
 		t.Fatalf("a quit editor would leave a dead pane: remain-on-exit %q", roe)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "nvim", "lzr.lua")); err != nil {
+	if _, err := os.Stat(filepath.Join(filepath.Dir(svc.cfg.Paths.Socket), "nvim", "lzr.lua")); err != nil {
 		t.Fatalf("the plugin was not installed beside the socket: %v", err)
 	}
 	svc.Reconcile(ctx)
