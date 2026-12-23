@@ -5,6 +5,7 @@ The week of 2026-11-02 had no changes to lzr and has no entry.
 
 ## Week of 2026-12-21
 
+- `lzr --agent` is a guide to lzr for coding agents: the words, the states, how to talk to another agent, the thread commands, and what the person sees in the TUI. `lzr help` prints it first when Claude Code, Codex, or an agent lzr started runs it, and a new session is told to read it.
 - `v` on a thread opens its editor on the desk: your own Neovim, in the thread's worktree, beside its agent. `<leader>a` there sends a note about the selected lines to the agent, and `lzr open FILE:LINE` shows a file in it. See docs/editor.md.
 
 ## Week of 2026-12-14

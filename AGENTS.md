@@ -46,7 +46,7 @@ Everything the CLI does is plain tmux underneath; `tmux list-windows -t main`, `
 
 ## lzr
 
-`lzr` is the Go harness over the same tmux: `lzr ls` lists the host's
+`lzr` is the Go harness over the same tmux (`lzr --agent` is its guide for agents, and what `lzr help` prints when an agent runs it): `lzr ls` lists the host's
 workspaces, threads, and windows with their reported state, grouped with a
 heading only where a level has more than one member, `lzr attention` the ones
 that need a person, `lzr focus AGENT` hands the client to a pane, `lzr launch
