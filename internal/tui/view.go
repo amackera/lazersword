@@ -14,11 +14,9 @@ import (
 	"github.com/amackera/lazersword/internal/proto"
 )
 
-// Geometry. The footer is the line that is always there: it names ? and q,
-// one ! and how many notices view.messages holds: errors unread and warnings
-// that last (a host unreachable), red while there is an error, amber while
-// only warnings; and the keys that
-// matter for the selected row. A fresh flash is a toast over the foot of the
+// Geometry. The footer counts unread errors, warnings and available updates.
+// Its ! is red while an error is unread and amber otherwise.
+// A fresh flash is a toast over the foot of the
 // list. A filter that is on says so in the footer. There is no header:
 // the list starts on the first line. An ask card sits above the footer while the selected agent has one open.
 
@@ -471,18 +469,22 @@ func (m *Model) viewFooter() string {
 	if m.pendingKey != "" {
 		return ansi.Truncate(m.viewPending(), m.width, "…")
 	}
-	// The unread errors and warnings, then the filter that is on; the
+	// The unread errors, warnings and updates, then the filter that is on; the
 	// keys are left to help.
 	var parts []string
-	if n := m.unread + len(m.warnings()); n > 0 {
-		// One notice for both: red while an error is unread, amber while
-		// only warnings last, named for what it holds.
-		st, word := errSt, "error"
+	warnings, updates := len(m.warnings()), len(m.updateNotices())
+	if n := m.unread + warnings + updates; n > 0 {
+		st, word := attnSt, "notice"
+		if m.unread > 0 {
+			st = errSt
+		}
 		switch {
-		case m.unread == 0:
-			st, word = attnSt, "warning"
-		case m.unread < n:
-			word = "notice"
+		case n == m.unread:
+			word = "error"
+		case n == warnings:
+			word = "warning"
+		case n == updates:
+			word = "update"
 		}
 		if n > 1 {
 			word += "s"

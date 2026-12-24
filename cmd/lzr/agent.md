@@ -31,10 +31,20 @@ TALKING TO ANOTHER AGENT
   1. lzr ls                     find it and its state
   2. lzr peek AGENT [LINES]     read its screen first, always
   3. lzr send AGENT TEXT...     type one line and press Enter
+  4. lzr wait AGENT             block until it stops working, then print its state;
+                                do this instead of polling peek
   Answer a permission prompt with a send of its choice ("1", "y").
   A send is one line: for more, write a file and send its path.
   lzr log AGENT [N]             its conversation, from the transcript
   lzr interrupt AGENT           stop its turn (Esc for Claude Code)
+  lzr wait AGENT [--until STATE[,STATE...]] [--timeout DUR] [--json]
+    Returns when the agent is idle, waiting, failed, done, or interrupted, or in
+    a state --until names (--until waiting,failed). "working · 2 sub" is working.
+    Exit 0: reached, state on stdout (--json: the agent's record). Exit 2:
+    --timeout (90s, 10m) passed; the state it is in is printed. Exit 3: gone.
+    "waiting" means it asked something: peek, then send the answer, then wait again.
+    A send takes a moment to show as working, so after one:
+      lzr wait AGENT --until working --timeout 15s; lzr wait AGENT --timeout 30m
   Never send to THREAD/editor (a person's Neovim) or a service window (a log).
 
 WORKING WITH THREADS
@@ -54,8 +64,11 @@ WORKING WITH THREADS
 
 MACHINE-READABLE
   lzr ls --json                    every workspace, thread, and window with state
+  lzr updates --json               Claude Code and Codex versions on the selected host (-a for all enabled hosts)
   lzr mcp                          the same commands as MCP tools, if your client has it registered
+  lzr wait AGENT --json            the agent's record once it stops working
   Exit status is 0 on success; errors go to stderr prefixed "lzr:".
+  lzr wait alone has more: 2 for a timeout, 3 for an agent that is gone.
 
 THE TUI (what the person sees; you do not drive it)
   lzr with no arguments is a keyboard TUI: threads as cards grouped by

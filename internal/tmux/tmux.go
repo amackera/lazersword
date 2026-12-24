@@ -721,10 +721,16 @@ const (
 	ThemeBorder = "#3b4261"
 )
 
+// AgentPaneFormat is true in a pane whose command is Claude Code (claude, or
+// the version-named binary it execs) or Codex. C-d twice quits Claude Code and
+// leaves a dead pane where the agent was, so lzr's server swallows C-d there
+// and passes it through everywhere else (shells, editors, REPLs).
+const AgentPaneFormat = "#{m/r:^'?(claude|codex|[0-9]+[.][0-9]+[.][0-9]+)'?$,#{pane_current_command}}"
+
 // StyleServer sets up a server that is lzr's own: no status line (lzr draws
-// its own header and footer), the mouse on, and prefix+returnKey running
-// `exe back` for the client that pressed it. Options set here override
-// whatever the user's tmux.conf gave this server.
+// its own header and footer), the mouse on, C-d kept from quitting an agent,
+// and prefix+returnKey running `exe back` for the client that pressed it.
+// Options set here override whatever the user's tmux.conf gave this server.
 func (s Server) StyleServer(ctx context.Context, exe, returnKey string) error {
 	cmds := [][]string{
 		{"set-option", "-g", "status", "off"},
@@ -748,6 +754,8 @@ func (s Server) StyleServer(ctx context.Context, exe, returnKey string) error {
 		{"set-option", "-g", "renumber-windows", "on"},
 		{"set-option", "-s", "escape-time", "10"},
 	}
+	cmds = append(cmds, []string{"bind-key", "-n", "C-d", "if-shell", "-F", AgentPaneFormat,
+		"display-message 'C-d does not quit an agent here: type /exit'", "send-keys C-d"})
 	if returnKey != "" && exe != "" {
 		cmds = append(cmds, []string{"bind-key", returnKey, "run-shell", "-b", exe + " back '#{client_tty}'"})
 	}

@@ -6,6 +6,7 @@ The week of 2026-11-02 had no changes to lzr and has no entry.
 ## Week of 2026-12-21
 
 - A new thread starts from origin's default branch, not from whatever the workspace's checkout has out. A workspace whose linked checkout was moved or renamed now says so when you open a thread, instead of making an empty repository in its place.
+- `lzr wait AGENT` blocks until the agent stops working and prints its state, so an agent directing others no longer polls `lzr peek`. `--until waiting,failed` picks the states and `--timeout 10m` bounds it; it exits 2 on a timeout and 3 when the agent is gone.
 - `lzr --agent` is a guide to lzr for coding agents: the words, the states, how to talk to another agent, the thread commands, and what the person sees in the TUI. `lzr help` prints it first when Claude Code, Codex, or an agent lzr started runs it, and a new session is told to read it.
 - `lzr mcp` is lzr as an MCP server, so Claude Code, Codex, and Cursor can list agents, read and type to them, and open threads as tools. See "For agents" in docs/lzr.md.
 - A workspace can give its agents environment variables: `"env"` in its `lazersword.json`, with `${NAME}` filled from `~/.config/lazersword/env`. Every agent and shell in the workspace's threads starts with them; one already running picks them up when it is resumed.

@@ -718,6 +718,23 @@ func TestCommandsAgainstDaemon(t *testing.T) {
 	if !strings.HasPrefix(got, "stack/fix open in "+filepath.Join(folder, "threads", "fix")+" (th_") {
 		t.Fatalf("thread new: %q", got)
 	}
+
+	// wait: an agent just launched has said nothing and is not gone; the
+	// real event stream carries its first report to a wait already running.
+	if _, code, err := runWait(t, c, "fix/sleeper", "--timeout", "300ms"); code != exitTimeout {
+		t.Fatalf("wait on a new agent: exit %d, %v", code, err)
+	}
+	go func() {
+		time.Sleep(200 * time.Millisecond)
+		_ = cmdEvent(ctx, c, []string{"fix/sleeper", "Stop", "--workspace", "stack"})
+	}()
+	wasRecheck := waitRecheck
+	waitRecheck = time.Hour
+	got, code, err := runWait(t, c, "fix/sleeper", "--timeout", "8s")
+	waitRecheck = wasRecheck
+	if got != "idle\n" || code != 0 {
+		t.Fatalf("wait: %q, exit %d, %v", got, code, err)
+	}
 	for _, repo := range []string{"alpha", "gamma"} {
 		if _, err := os.Stat(filepath.Join(folder, "threads", "fix", repo, ".git")); err != nil {
 			t.Fatalf("worktree of %s: %v", repo, err)

@@ -45,9 +45,10 @@ type Service struct {
 	skipCmd     string // pane command that is this program (the TUI's own window)
 	// stageCmd is the stage's command line; with then, it follows another
 	// command and keeps the pane only as the last one beside lzr.
-	stageCmd func(then bool) string
-	sockOnce sync.Once
-	sockPath string
+	stageCmd  func(then bool) string
+	sockOnce  sync.Once
+	sockPath  string
+	harnesses harnessUpdates
 
 	clients    int           // connections open right now
 	lastClient time.Time     // when the last one left
