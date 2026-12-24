@@ -271,6 +271,10 @@ func Default() Config {
 				Resume:    []string{"codex", "resume", "--last", "--no-daemon", "-c", "check_for_update_on_startup=false"},
 				Interrupt: []string{"Escape"},
 			},
+			// Pi assigns an id before the first reply creates a file. --session-id
+			// reopens that exact project session even if it is still empty.
+			"pi": {Command: []string{"pi"}, Resume: []string{"pi", "--continue"}, ResumeSession: []string{"pi", "--session-id", "{session}"}, Interrupt: []string{"Escape"},
+				Efforts: []string{"off", "minimal", "low", "medium", "high", "xhigh"}, EffortArgs: []string{"--thinking", "{effort}"}},
 			"shell": {Command: []string{}, Interrupt: []string{"C-c"}},
 		},
 		Defaults: Defaults{Profile: "claude"},

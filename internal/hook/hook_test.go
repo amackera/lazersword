@@ -10,6 +10,8 @@ import (
 func TestInstallMergesAndIsIdempotent(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("PI_CODING_AGENT_DIR", "")
+	t.Setenv("CODEX_HOME", "")
 	settings := filepath.Join(home, ".claude", "settings.json")
 	_ = os.MkdirAll(filepath.Dir(settings), 0o755)
 	_ = os.WriteFile(settings, []byte(`{"theme":"dark","hooks":{"Stop":[{"hooks":[{"type":"command","command":"my-own-hook"}]}]}}`), 0o600)
@@ -40,6 +42,8 @@ func TestInstallMergesAndIsIdempotent(t *testing.T) {
 func TestInstallAddsTheHeartbeatToAnOldSet(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("PI_CODING_AGENT_DIR", "")
+	t.Setenv("CODEX_HOME", "")
 	settings := filepath.Join(home, ".claude", "settings.json")
 	_ = os.MkdirAll(filepath.Dir(settings), 0o755)
 	old := map[string]any{}
@@ -108,6 +112,8 @@ func TestInstallRude(t *testing.T) {
 func TestInstallReplacesTheEgdirHook(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("PI_CODING_AGENT_DIR", "")
+	t.Setenv("CODEX_HOME", "")
 	settings := filepath.Join(home, ".claude", "settings.json")
 	_ = os.MkdirAll(filepath.Dir(settings), 0o755)
 	_ = os.WriteFile(settings, []byte(`{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"egdir-notify"},{"type":"command","command":"my-own-hook"}]}],"SessionEnd":[{"hooks":[{"type":"command","command":"egdir-notify"}]}]}}`), 0o600)

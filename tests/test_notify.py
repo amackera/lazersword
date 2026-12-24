@@ -192,6 +192,11 @@ class WorkspaceField(unittest.TestCase):
         (self.state / "lzr.sock").unlink()
         return body, json.loads(got[0])["params"]
 
+    def test_pi_identifies_itself_on_disk_and_over_the_socket(self):
+        body, params = self.pushed(hook_event_name="Stop", harness="pi", session_id="pi-id")
+        for report in (body, params):
+            self.assertEqual((report["harness"], report["session_id"]), ("pi", "pi-id"))
+
     def test_the_panes_session_is_the_workspace(self):
         body, params = self.pushed(hook_event_name="Stop", session_id="s1")
         self.assertEqual((body["window"], body["workspace"]), ("claude", "orion"))

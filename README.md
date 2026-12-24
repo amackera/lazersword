@@ -19,7 +19,7 @@ lzr hooks
 lzr
 ```
 
-That is the whole setup on a laptop. With no configuration, `lzr` has one host, this machine, and it lists the tmux sessions already running there. `lzr hooks` adds a hook to Claude Code and Codex so that new sessions report their state.
+That is the whole setup on a laptop. With no configuration, `lzr` has one host, this machine, and it lists the tmux sessions already running there. `lzr hooks` sets up state reporting for Claude Code, Codex, Pi and rude where they are in use. To [run Pi](docs/lzr.md#pi), start it once on the host, run `lzr hooks`, then use `lzr launch THREAD -p pi` in an existing thread.
 
 The screen is blank: a prompt, and `?` and `q`. Type a folder or a git URL to make a workspace. Type a line on it to open a thread with an agent. Type a line on the thread to talk to the agent. Everything the screen does, `lzr ls`, `lzr thread new`, `lzr send` do from a shell or another agent.
 

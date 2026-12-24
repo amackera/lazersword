@@ -1,6 +1,6 @@
 package supervisor
 
-// The conversation view: an agent's transcript, the JSONL Claude Code
+// The conversation view: an agent's transcript, the JSONL Claude Code or Pi
 // writes, tailed and served as entries. The plan is in docs/threads.md.
 //
 // Per live agent whose hooks have named a session, the tailer keeps the
@@ -38,7 +38,7 @@ var userHome = os.UserHomeDir
 
 // tailState is what the tailer remembers about one agent's file.
 type tailState struct {
-	session  string // the Claude session id the state was built for
+	session  string // the session id the state was built for
 	path     string
 	offset   int64 // the first byte not yet read
 	ring     []proto.Entry
@@ -77,23 +77,21 @@ func (s *Service) tails() *tailer {
 type tailJob struct {
 	id, name, workspaceID string
 	dir, session          string
+	pi                    bool
 	prefix                []string // the docker exec a managed workspace is reached through; empty on the host
 }
 
-// tailJob describes an agent to the tailer, or says it is not one to tail:
-// no session named yet, no directory, not running. Call with s.mu held.
+// tailJob describes an agent for a one-off read and says whether to keep
+// tailing it. Call with s.mu held.
 func (s *Service) tailJob(a *model.Agent) (tailJob, bool) {
-	if a.ExternalSession == "" || a.Dir == "" || a.Lifecycle != model.LifecycleLive {
-		return tailJob{}, false
-	}
-	j := tailJob{id: a.ID, name: a.Name, workspaceID: a.WorkspaceID, dir: a.Dir, session: a.ExternalSession}
+	j := tailJob{id: a.ID, name: a.Name, workspaceID: a.WorkspaceID, dir: a.Dir, session: a.ExternalSession,
+		pi: agentKind(s.cfg.Profiles[a.Profile]) == "pi"}
+	live := j.session != "" && j.dir != "" && a.Lifecycle == model.LifecycleLive
 	if w := s.workspaces[a.WorkspaceID]; w != nil && w.Kind == "managed" {
-		if w.State != "ready" || s.unreachable[w.ID] {
-			return tailJob{}, false
-		}
 		j.prefix = s.server(w).Prefix
+		live = live && w.State == "ready" && !s.unreachable[w.ID]
 	}
-	return j, true
+	return j, live
 }
 
 // pollTranscripts runs on every fast tick: it tails each live agent's
@@ -314,19 +312,28 @@ func (st *tailState) append(entries []proto.Entry) {
 // host or through docker exec, filling st.path. ok is false when the file
 // is not there or could not be read; next is the new offset.
 func (s *Service) readTranscript(ctx context.Context, j tailJob, st *tailState) (entries []proto.Entry, next int64, ok bool) {
+	if j.dir == "" || j.session == "" {
+		return nil, st.offset, false
+	}
 	if len(j.prefix) > 0 {
+		if j.pi {
+			return nil, st.offset, false // the managed runtime installs Claude only
+		}
 		return s.readContainerTranscript(ctx, j, st)
 	}
 	home, err := userHome()
 	if err != nil {
 		return nil, st.offset, false
 	}
-	path, exists := transcript.Locate(home, j.dir, j.session)
-	if !exists {
-		return nil, st.offset, false
+	// Pi prefixes the file name with a timestamp. Scan the directory
+	// only until the session appears, then reuse the path on each tick.
+	if !j.pi {
+		st.path = transcript.Path(home, j.dir, j.session)
+	} else if st.path == "" {
+		st.path = transcript.LocatePi(home, j.dir, j.session)
 	}
-	st.path = path
-	if fi, err := os.Stat(path); err != nil {
+	path := st.path
+	if fi, err := os.Stat(path); err != nil || !fi.Mode().IsRegular() {
 		return nil, st.offset, false
 	} else if fi.Size() < st.offset {
 		return nil, 0, true // shrank
@@ -388,13 +395,6 @@ func (s *Service) Transcript(ctx context.Context, p proto.TranscriptParams) (pro
 		return proto.TranscriptResult{}, &proto.Error{Code: proto.ErrUnavailable, Message: fmt.Sprintf("%s has no transcript: its hooks have not named a session", a.Name)}
 	}
 	j, ok := s.tailJob(a)
-	if !ok {
-		// Not live, or its workspace is not reachable: read the file once, in place.
-		j = tailJob{id: a.ID, name: a.Name, workspaceID: a.WorkspaceID, dir: a.Dir, session: a.ExternalSession}
-		if w := s.workspaces[a.WorkspaceID]; w != nil && w.Kind == "managed" {
-			j.prefix = s.server(w).Prefix
-		}
-	}
 	s.mu.Unlock()
 	limit := p.Limit
 	if limit <= 0 {

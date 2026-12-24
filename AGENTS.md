@@ -54,7 +54,15 @@ THREAD [-p PROFILE]` adds an agent to a thread (outside one only on the
 box's `main`, with `-w main`), `lzr resume`, `lzr interrupt`, `lzr send`, `lzr peek`, `lzr event`, `lzr host off|on NAME`
 (stop or start dialing a box that is turned off), `lzr log AGENT`
 (its conversation, from the transcript, a subagent's lines folded under its
-call; `-a` prints them). `lzr workspace new NAME [--dir DIR]
+call; `-a` prints them).
+
+Pi is built in. On the agent host, run `lzr hooks` after Pi first creates
+`~/.pi/agent` (or `$PI_CODING_AGENT_DIR`). `lzr launch THREAD -p pi` opens
+`THREAD/pi`. Pi handles project trust in its pane. Its interactive extension
+reports state and the session ID for resume and `lzr log` (see
+[Pi in docs/lzr.md](docs/lzr.md#pi)).
+
+`lzr workspace new NAME [--dir DIR]
 [URL|PATH...]` makes a workspace: a folder with each URL cloned and each path
 linked in (with none, a fresh repository of its name), and a tmux session of its name holding only a hidden hold window (`lzr new` is the
 same); `lzr workspace adopt NAME REPO...` makes one from checkouts already

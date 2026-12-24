@@ -1,4 +1,4 @@
-// Package transcript reads the JSONL Claude Code writes for a session and
+// Package transcript reads the JSONL Claude Code or Pi writes for a session and
 // turns it into proto.Entry lines: a user prompt, assistant text, a tool
 // call on one line, a tool result. A subagent's lines are kept and marked
 // with the call that started it, so a reader can fold them under that call.
@@ -263,6 +263,7 @@ func Summarize(entries []proto.Entry) (lastAssistant, openAsk string) {
 type line struct {
 	Type          string          `json:"type"`
 	UUID          string          `json:"uuid"`
+	ID            string          `json:"id"` // Pi entry id
 	Timestamp     string          `json:"timestamp"`
 	IsSidechain   bool            `json:"isSidechain"`
 	AgentID       string          `json:"agentId"`
@@ -325,7 +326,13 @@ func apiError(kind, text string) string {
 // that is not a message or cannot be parsed yields none.
 func lineEntries(raw []byte) ([]proto.Entry, spawn) {
 	var l line
-	if json.Unmarshal(raw, &l) != nil || (l.Type != "user" && l.Type != "assistant") || len(l.Message) == 0 {
+	if json.Unmarshal(raw, &l) != nil || len(l.Message) == 0 {
+		return nil, spawn{}
+	}
+	if l.Type == "message" {
+		return piEntries(l), spawn{}
+	}
+	if l.Type != "user" && l.Type != "assistant" {
 		return nil, spawn{}
 	}
 	var m message
@@ -382,14 +389,13 @@ func lineEntries(raw []byte) ([]proto.Entry, spawn) {
 				add(proto.Entry{Role: role, Text: t})
 			}
 		case "tool_use":
-			e := proto.Entry{Role: RoleTool, Tool: b.Name, Arg: shortenInput(b.Name, b.Input), Call: b.ID, OpensPR: opensPR(b.Name, b.Input)}
+			e := toolEntry(b.Name, b.ID, b.Input)
 			if subagentTools[b.Name] {
 				e.Subagent = subagentType(b.Input)
 			}
 			add(e)
 		case "tool_result":
-			full := resultText(b.Content)
-			add(proto.Entry{Role: RoleResult, Text: firstLines(full, 2, resultMax), Call: b.ToolUseID, PRLinks: prLinkRE.FindAllString(full, -1)})
+			add(resultEntry(b.ToolUseID, b.Content))
 			if side == "" && b.ToolUseID != "" {
 				var r struct {
 					AgentID string `json:"agentId"`
@@ -404,6 +410,15 @@ func lineEntries(raw []byte) ([]proto.Entry, spawn) {
 	return out, sp
 }
 
+func toolEntry(name, id string, input json.RawMessage) proto.Entry {
+	return proto.Entry{Role: RoleTool, Tool: name, Arg: shortenInput(name, input), Call: id, OpensPR: opensPR(name, input)}
+}
+
+func resultEntry(id string, content json.RawMessage) proto.Entry {
+	full := resultText(content)
+	return proto.Entry{Role: RoleResult, Text: firstLines(full, 2, resultMax), Call: id, PRLinks: prLinkRE.FindAllString(full, -1)}
+}
+
 // prLinkRE is a GitHub pull request URL.
 var prLinkRE = regexp.MustCompile(`https://github\.com/[\w.-]+/[\w.-]+/pull/\d+`)
 
@@ -413,7 +428,7 @@ func opensPR(tool string, input json.RawMessage) bool {
 	if strings.Contains(strings.ToLower(tool), "create_pull_request") {
 		return true
 	}
-	if tool != "Bash" {
+	if tool != "Bash" && tool != "bash" {
 		return false
 	}
 	var in struct {
@@ -468,11 +483,13 @@ func shortenInput(tool string, input json.RawMessage) string {
 	}
 	var keys []string
 	switch tool {
-	case "Bash":
+	case "Bash", "bash":
 		keys = []string{"command"}
 	case "Read", "Edit", "Write", "MultiEdit", "NotebookEdit":
 		keys = []string{"file_path", "notebook_path"}
-	case "Grep", "Glob":
+	case "read", "write", "edit", "ls":
+		keys = []string{"path"}
+	case "Grep", "Glob", "grep", "find":
 		keys = []string{"pattern"}
 	}
 	keys = append(keys, "description", "prompt")

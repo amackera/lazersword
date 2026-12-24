@@ -1563,13 +1563,13 @@ func TestMakingThingsInOrder(t *testing.T) {
 		t.Fatalf("an agent for a thread with no agent: %+v", p)
 	}
 
-	// A with claude and codex configured asks which, in a list; codex
+	// A lists the built-in agent profiles, default first. Codex
 	// names no models, so it goes straight to the first message.
 	press(m, "esc")
 	press(m, "esc")
 	n = len(f.calls)
 	press(m, "A")
-	if m.mode != modePalette || len(m.palette) != 2 || m.palette[0].ID != "claude" || m.palette[1].ID != "codex" || len(f.calls) != n {
+	if m.mode != modePalette || len(m.palette) != 3 || m.palette[0].ID != "claude" || m.palette[1].ID != "codex" || m.palette[2].ID != "pi" || len(f.calls) != n {
 		t.Fatalf("A: mode %v %+v", m.mode, m.palette)
 	}
 	typeText(m, "codex")
@@ -1585,6 +1585,7 @@ func TestMakingThingsInOrder(t *testing.T) {
 	// With one agent profile it is not asked; its models still are, the
 	// default first, and the message is typed, never a name.
 	delete(m.cfg.Profiles, "codex")
+	delete(m.cfg.Profiles, "pi")
 	press(m, "A")
 	if m.mode != modePalette || len(m.palette) != 4 || m.palette[0].ID != "claude-opus-5-5" || m.palette[1].ID != "claude-fable-5-2" {
 		t.Fatalf("one profile asks its model: %v %+v", m.mode, m.palette)

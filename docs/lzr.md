@@ -58,6 +58,45 @@ as every config before them, asks for none and passes none; the shipped
 ["--permission-mode", "plan"]`; the new-thread form offers each only for a
 profile that has it, and the shipped `claude` profile has both.
 
+## Pi
+
+The built-in `pi` profile uses the Pi CLI on the host that runs the agent.
+Start Pi once to set up its home, then run `lzr hooks` on that host with
+`~/.local/bin` on `PATH`. It installs `extensions/lazersword.ts` under
+`$PI_CODING_AGENT_DIR` (by default `~/.pi/agent`) when that directory
+exists. Pi discovers the extension at startup or on `/reload`. Pi keeps
+control of project trust. If it asks about a new worktree, answer in the
+pane. Reporting starts after that decision.
+
+```
+lzr thread new fix-parser -w stack --profile pi -m "Check the parser tests"
+lzr launch fix-parser -p pi                 # another Pi in the same thread
+lzr log fix-parser/pi
+lzr interrupt fix-parser/pi                 # Escape
+lzr thread resume fix-parser                # reopen stopped agents
+```
+
+Pi chooses its own model unless you pass `-m MODEL` to `lzr launch`. The
+new-thread form offers Pi's thinking levels through `--thinking`. Each
+window resumes its own project session with `pi --session-id ID`. Pi
+assigns that ID before it saves the first reply, so an empty session can
+reopen too. If lzr has no ID it uses `pi --continue`.
+
+The extension reports interactive sessions in tmux or under
+`LAZERSWORD_WINDOW`. A prompt starts `working`, each completed tool is a
+heartbeat, and the end of the agent loop returns to `idle`, including on
+Escape. An assistant error reports `failed` with its reason. Quitting
+reports `done`. Switching sessions updates the ID. Print, JSON and RPC
+runs stay silent so a child process cannot overwrite the pane's state.
+
+On a host, `lzr log` reads Pi's session JSONL after the first reply.
+It shows prompts, assistant text, tool calls and results in file order
+across branches. Thinking and images are omitted. The supervisor looks
+under Pi's `sessions` directory or in `PI_CODING_AGENT_SESSION_DIR` if
+set in its environment. Use the same directory settings for Pi and the
+supervisor. A one-off `--session-dir` is invisible to the supervisor.
+Tested with Pi 0.79.8.
+
 ## From a laptop
 
 The Mac is the daily driver and the box is the workhorse, so `lzr` runs on
@@ -752,8 +791,8 @@ on, nothing is raised, and the count says it until the turn is over
 (`working · 2 sub, 1 failed`). For an agent whose settings lack the hook,
 the supervisor's transcript tailer does the same from the session file: an
 `isApiErrorMessage` entry that is the last thing a working agent wrote
-fails it, with source `transcript`. Subagent and failure reporting are
-Claude Code's for now; Codex keeps the four states it had.
+fails it, with source `transcript`. Subagent counts are specific to
+Claude Code. [Pi](#pi) also reports turn failures through `StopFailure`.
 
 rude reports through the same hook. `lzr hooks`, on a machine with
 `~/.rude`, installs `~/.rude/lazersword.ts`, an extension that hands
@@ -777,7 +816,7 @@ entries are trusted; a state the user set is kept, and if Codex changes
 its hash it asks once, as it would have. Launching Codex in a thread also
 appends `[projects."<worktree>"] trust_level = "trusted"` to `config.toml`
 unless the folder has a table already, for the same reason Claude Code's
-trust is written. `lazersword apply` runs `lzr hooks` where Codex or rude is used.
+trust is written. `lazersword apply` runs `lzr hooks` where Codex, Pi or rude is used.
 
 Process health comes from tmux: `live` when pane 0 runs something other than
 a shell, `shell` when it sits at a shell prompt (a plain terminal window, or

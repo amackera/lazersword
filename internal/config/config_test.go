@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -247,11 +248,25 @@ command = ["codex"]
 	}
 }
 
+func TestPiProfile(t *testing.T) {
+	cfg := Default()
+	p := cfg.Profiles["pi"]
+	if cfg.Defaults.Profile != "claude" || strings.Join(p.Command, " ") != "pi" ||
+		strings.Join(p.Resume, " ") != "pi --continue" || strings.Join(p.ResumeSession, " ") != "pi --session-id {session}" ||
+		strings.Join(p.Interrupt, " ") != "Escape" || len(p.Models) != 0 || len(p.PlanArgs) != 0 ||
+		strings.Join(p.Efforts, " ") != "off minimal low medium high xhigh" || strings.Join(p.EffortArgs, " ") != "--thinking {effort}" {
+		t.Fatalf("Pi profile: %+v", p)
+	}
+}
+
 // The example config is a config.
 func TestExampleConfigLoads(t *testing.T) {
 	cfg, err := LoadFile(filepath.Join("..", "..", "examples", "lzr.toml"))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(cfg.Profiles["pi"], Default().Profiles["pi"]) {
+		t.Fatalf("example Pi profile differs from the built-in: %+v", cfg.Profiles["pi"])
 	}
 	if len(cfg.Profiles["claude"].Models) != 4 {
 		t.Fatalf("example claude models %v", cfg.Profiles["claude"].Models)

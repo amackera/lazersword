@@ -409,6 +409,7 @@ type ReportParams struct {
 	State            string    `json:"state,omitempty"` // working, waiting, idle, done, failed
 	NotificationType string    `json:"notification_type,omitempty"`
 	SessionID        string    `json:"session_id,omitempty"`
+	Harness          string    `json:"harness,omitempty"` // when tmux sees only the interpreter
 	Message          string    `json:"message,omitempty"`
 	Tool             string    `json:"tool,omitempty"`       // PermissionRequest: tool_name
 	ToolInput        string    `json:"tool_input,omitempty"` // PermissionRequest: tool_input, shortened to one line

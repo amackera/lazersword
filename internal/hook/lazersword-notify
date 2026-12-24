@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Claude Code hook: record the window's state for `lazersword status` and tell the lzr supervisor.
 
-Codex sends the same events in the same shape (no Notification) and rude is taught to, so
-one script serves all three. Reads the hook's JSON on stdin. Writes ~/.local/state/lazersword/events/<window>.json, where the
+Codex sends the same events in the same shape (no Notification). Pi and rude use extensions
+to report through this script. Reads the hook's JSON on stdin. Writes
+~/.local/state/lazersword/events/<window>.json, where the
 window is $LAZERSWORD_WINDOW or the tmux window the hook runs in, and names the workspace:
 $LAZERSWORD_WORKSPACE inside a managed one, else the pane's tmux session. The state is what the
 agent said, never what the screen looks like:
@@ -254,7 +255,7 @@ def push_eg(sock_path, body):
                   "notification_type": body.get("notification_type"), "tmux_socket": body.get("tmux_socket"),
                   "thread": body.get("thread"), "tool": body.get("tool"), "tool_input": body.get("tool_input"),
                   "pane": body.get("pane")}
-        for key in ("agent_id", "agent_type", "error", "background_tasks", "subagents", "subagents_failed", "shells",
+        for key in ("harness", "agent_id", "agent_type", "error", "background_tasks", "subagents", "subagents_failed", "shells",
                     "own_event", "own_at"):
             if body.get(key) is not None:
                 params[key] = body[key]
@@ -316,6 +317,8 @@ def record(events, window, event, hook, child):
             "workspace": workspace_name() or None,
             "subagents": running(children), "subagents_failed": len(children) - running(children), "shells": shells,
             "children": children}
+    if hook.get("harness") == "pi":
+        body["harness"] = "pi"  # tmux may only see node
     # The agent's own last event, the one its state is from. A child's event that moved
     # nothing carries it along, so a reader that sees only this file, as inside a container,
     # still learns of a prompt or a stop it missed.

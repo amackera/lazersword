@@ -1,6 +1,6 @@
 // Package hook carries lazersword-notify, the Claude Code hook that records a
 // window's state, so `lzr hooks` can install it on any machine lzr runs on.
-// Codex and rude report through the same script.
+// Codex, Pi and rude report through the same script.
 package hook
 
 import (
@@ -51,21 +51,18 @@ const CheckedClaude = "2.1.340"
 // Notification; it asks through PermissionRequest.
 var CodexEvents = []string{"SessionStart", "UserPromptSubmit", "PermissionRequest", "Stop", "SessionEnd", "PostToolUse"}
 
-// Install writes the hook to ~/.local/bin/lazersword-notify and merges it into
-// ~/.claude/settings.json, and into Codex's hooks.json and rude's init where
-// those are used, keeping whatever else is there. It returns what it changed.
+// Install writes ~/.local/bin/lazersword-notify and registers it with
+// Claude Code and, where used, Codex, Pi and rude. It returns changed paths.
 func Install() ([]string, error) {
-	changed, err := installClaude()
-	if err != nil {
-		return changed, err
+	var changed []string
+	for _, install := range []func() ([]string, error){installClaude, InstallCodex, InstallPi, InstallRude} {
+		paths, err := install()
+		changed = append(changed, paths...)
+		if err != nil {
+			return changed, err
+		}
 	}
-	more, err := InstallCodex()
-	changed = append(changed, more...)
-	if err != nil {
-		return changed, err
-	}
-	more, err = InstallRude()
-	return append(changed, more...), err
+	return changed, nil
 }
 
 // CodexHome is where Codex keeps its config: $CODEX_HOME, else ~/.codex.
