@@ -136,9 +136,10 @@ plan_args      = ["--permission-mode", "plan"]
 
 # --no-daemon keeps Codex's hooks in its own pane, where lazersword-notify can see
 # which window it is; the shared background server has some other pane's env.
+# lzr checks for updates on the host. Skip the CLI prompt on launch and resume.
 [profiles.codex]
-command   = ["codex", "--no-daemon"]
-resume    = ["codex", "resume", "--last", "--no-daemon"]
+command   = ["codex", "--no-daemon", "-c", "check_for_update_on_startup=false"]
+resume    = ["codex", "resume", "--last", "--no-daemon", "-c", "check_for_update_on_startup=false"]
 interrupt = ["Escape"]
 
 # rude reports its state through ~/.rude/lazersword.ts, which `lzr hooks` installs.

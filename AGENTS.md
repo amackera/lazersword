@@ -149,6 +149,12 @@ it changed; `lzr tunnel WORKSPACE/COMPONENT` carries a service's port to a
 laptop. A service window is a log, not an agent: do not type into it. The
 details are under Services in `docs/lzr.md`.
 
+`lzr updates` checks Claude Code and Codex on the selected host (`-a` for
+all enabled hosts, `--refresh` to check again). The TUI shows available
+updates in the footer and in `m`. When asked to upgrade, `lzr update claude`,
+`lzr update codex` and `lzr update --all` use the supported CLIs' own
+updaters on that host only. Existing sessions stay open.
+
 ## Workspace runtime
 
 `bin/lazersword-remote --host user@host` (or `LAZERSWORD_HOST`) controls the separately

@@ -15,9 +15,30 @@ import (
 	"time"
 
 	"github.com/amackera/lazersword/internal/model"
+	"github.com/amackera/lazersword/internal/updates"
 )
 
 const Version = 1
+
+type UpdatesParams struct {
+	Refresh bool `json:"refresh,omitempty"`
+}
+
+type UpdatesResult struct {
+	Updates []updates.Result `json:"updates"`
+}
+
+// UpdateParams selects exactly one profile or every supported profile on this host.
+type UpdateParams struct {
+	Profile string `json:"profile,omitempty"`
+	All     bool   `json:"all,omitempty"`
+}
+
+type UpdateOutcome struct {
+	Profile string `json:"profile"`
+	Message string `json:"message"`
+	Failed  bool   `json:"failed,omitempty"`
+}
 
 // Request is one call from a client.
 type Request struct {

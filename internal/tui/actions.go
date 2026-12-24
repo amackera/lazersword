@@ -444,7 +444,7 @@ func (m *Model) actions() []Action {
 			return true, ""
 		}, (*Model).hostPower},
 		{"view.refresh", "Refresh from tmux now", always, func(m *Model) tea.Cmd { return m.reload(true) }},
-		{"view.messages", "Messages: the last twenty errors and flashes, with their times", always, (*Model).showMessages},
+		{"view.messages", "Messages: warnings, available updates and the last twenty errors and flashes", always, (*Model).showMessages},
 		{"view.column", "Fold lzr's pane on the desk to a narrow strip of state marks, or back to the width it had; remembered", func(m *Model) (bool, string) {
 			if m.deskEnv() == nil {
 				return false, "the desk is lzr's own tmux window; run lzr inside tmux"

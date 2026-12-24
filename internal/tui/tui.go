@@ -85,10 +85,12 @@ func (m *Model) unreachable(e *env, why string) {
 // env is a Host plus what the TUI knows about it.
 type env struct {
 	Host
-	idx    int
-	state  proto.State
-	client proto.ClientInfo // the tmux client we run in, for the local env
-	why    string           // the reason it is unreachable, as last said
+	idx          int
+	state        proto.State
+	client       proto.ClientInfo // the tmux client we run in, for the local env
+	why          string           // the reason it is unreachable, as last said
+	updates      []string         // available harness updates, pinned in messages
+	updatesAfter time.Time        // next reading from this supervisor
 }
 
 // row is one line of the list: a group's heading, a thread's card, a
@@ -1523,6 +1525,11 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case prMsg:
 		m.gotPRs(msg)
 		return m, nil
+	case updatesMsg:
+		if e := msg.host; !e.Off && e.Err == "" && e.Client == msg.client {
+			e.updates = msg.notices
+		}
+		return m, nil
 	case panelOpened:
 		return m, m.panelOpened(msg)
 	case shellShown:
@@ -1623,6 +1630,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			word = "connected"
 		}
 		e.Client, e.Err, e.why = msg.c, "", ""
+		e.updates, e.updatesAfter = nil, time.Time{}
 		m.setFlash(e.Name + ": " + word)
 		return m, tea.Batch(m.reloadEnv(e, false), m.listenEnv(e))
 	case tea.MouseClickMsg:
@@ -1650,7 +1658,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case tickMsg:
 		m.reapTunnels()
-		return m, tea.Batch(tick(), m.syncRemoteDesk())
+		return m, tea.Batch(tick(), m.syncRemoteDesk(), m.pollUpdates(time.Time(msg)))
 	case remotePulled:
 		return m, m.remoteArrived(msg)
 	case deskPulled:

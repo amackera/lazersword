@@ -202,7 +202,7 @@ func (d *Daemon) serveConn(ctx context.Context, conn net.Conn) {
 
 // concurrent are the requests that only read and may be slow: they run
 // beside the connection's others, so a desk pull does not wait behind one.
-var concurrent = map[string]bool{"thread.stat": true, "thread.prs": true, "agent.peek": true, "thread.files": true}
+var concurrent = map[string]bool{"thread.stat": true, "thread.prs": true, "agent.peek": true, "thread.files": true, "harness.updates": true}
 
 // serve answers one request, and logs one slow enough for a person to feel.
 func (d *Daemon) serve(ctx context.Context, w *connWriter, req proto.Request) {
@@ -276,6 +276,18 @@ func (d *Daemon) dispatch(ctx context.Context, req proto.Request) (any, *proto.E
 		return map[string]any{"pid": os.Getpid(), "host": s.host, "seq": s.hub.Seq(), "build": Build(), "service": os.Getenv("INVOCATION_ID") != ""}, nil
 	case "state":
 		return s.State(), nil
+	case "harness.updates":
+		p, perr := decode[proto.UpdatesParams](req.Params)
+		if perr != nil {
+			return nil, perr
+		}
+		return s.HarnessUpdates(ctx, p), nil
+	case "harness.update":
+		p, perr := decode[proto.UpdateParams](req.Params)
+		if perr != nil {
+			return nil, perr
+		}
+		return s.UpdateHarness(ctx, p)
 	case "agent.get":
 		p, perr := decode[proto.AgentRef](req.Params)
 		if perr != nil {

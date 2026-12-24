@@ -82,12 +82,12 @@ func (m *Model) warnings() []string {
 	return out
 }
 
-// messageLines lists the warnings pinned first, then the messages newest first, for a width, each with its
+// messageLines lists warnings and updates first, then the messages newest first, for a width, each with its
 // time and later lines indented under its text.
 func (m *Model) messageLines(width int) []string {
 	out := []string{bold.Render(" messages"), ""}
 	const stamp = "15:04:05"
-	warns := m.warnings()
+	warns := append(m.warnings(), m.updateNotices()...)
 	for _, w := range warns {
 		for j, l := range strings.Split(ansi.Wrap(w, max(10, width-len(stamp)-4), ""), "\n") {
 			lead := strings.Repeat(" ", len(stamp))
