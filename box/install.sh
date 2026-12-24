@@ -76,10 +76,10 @@ install -m 755 "$ROOT/box/lazersword-notify" ~/.local/bin/lazersword-notify
 if command -v go >/dev/null 2>&1; then
   (cd "$ROOT" && go build -o ~/.local/bin/lzr ./cmd/lzr) || echo "warning: lzr did not build" >&2
   [ -e ~/.local/bin/eg ] && ln -sfn lzr ~/.local/bin/eg   # eg, its name before, where the box had it
-  # Codex and rude, where they are used, report their state through hooks lzr installs
+  # Codex, Pi and rude, where they are used, report their state through hooks lzr installs
   # (Codex's pre-trusted, so a Codex launched with a brief does not stop to ask).
-  if [ -d "${CODEX_HOME:-$HOME/.codex}" ] || [ -d ~/.rude ]; then
-    ~/.local/bin/lzr hooks >/dev/null || echo "warning: lzr hooks failed; Codex or rude windows may not report state" >&2
+  if [ -d "${CODEX_HOME:-$HOME/.codex}" ] || [ -d "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}" ] || [ -d ~/.rude ]; then
+    ~/.local/bin/lzr hooks >/dev/null || echo "warning: lzr hooks failed; Codex, Pi or rude windows may not report state" >&2
   fi
   # Its supervisor runs as a service so agents' state is tracked
   # without anyone opening lzr. A daemon started on demand earlier gives way to it.

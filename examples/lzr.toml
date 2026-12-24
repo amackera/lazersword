@@ -141,6 +141,15 @@ command   = ["codex", "--no-daemon"]
 resume    = ["codex", "resume", "--last", "--no-daemon"]
 interrupt = ["Escape"]
 
+# Pi keeps its own model and project trust settings. Run `lzr hooks` after first use.
+[profiles.pi]
+command        = ["pi"]
+resume         = ["pi", "--continue"]
+resume_session = ["pi", "--session-id", "{session}"]
+interrupt      = ["Escape"]
+efforts        = ["off", "minimal", "low", "medium", "high", "xhigh"]
+effort_args    = ["--thinking", "{effort}"]
+
 # rude reports its state through ~/.rude/lazersword.ts, which `lzr hooks` installs.
 [profiles.rude]
 command   = ["rude"]

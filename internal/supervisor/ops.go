@@ -97,6 +97,9 @@ func (s *Service) Report(ctx context.Context, p proto.ReportParams) *proto.Error
 		}
 	}
 	dedupe := strings.Join([]string{w.ID, p.Window, p.At.UTC().Format(time.RFC3339), p.Event, p.NotificationType}, "|")
+	if p.Harness == "pi" {
+		dedupe += "|" + p.SessionID // Pi can switch sessions within one second
+	}
 	if p.AgentID != "" {
 		dedupe += "|" + p.AgentID // two children may start in one second
 	}
@@ -124,6 +127,11 @@ func (s *Service) Report(ctx context.Context, p proto.ReportParams) *proto.Error
 	if countChildren(a, p) {
 		changed = true
 	}
+	// A hand-started Pi often appears as node to tmux. Keep an explicit
+	// launch profile (including a custom one) when we already have it.
+	if a.Profile == "" && p.Harness == "pi" {
+		a.Profile, changed = "pi", true
+	}
 	if p.SessionID != "" && a.ExternalSession != p.SessionID {
 		a.ExternalSession, changed = p.SessionID, true
 	}
@@ -135,8 +143,9 @@ func (s *Service) Report(ctx context.Context, p proto.ReportParams) *proto.Error
 		s.save(ctx, a)
 	}
 	if t := s.threads[a.ThreadID]; t != nil && p.SessionID != "" && t.Session != p.SessionID {
-		// The thread remembers its conversation, so it can be resumed after the window is gone.
-		t.Session = p.SessionID
+		// Keep the profile with its session. Once the window record expires,
+		// thread.resume must still give the id to the right agent.
+		t.Session, t.Profile = p.SessionID, a.Profile
 		s.putThread(ctx, t)
 	}
 	if t := s.threads[a.ThreadID]; t != nil && moves && (activity == model.ActivityWorking || activity == model.ActivityWaiting) &&

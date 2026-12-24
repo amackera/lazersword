@@ -36,7 +36,7 @@
 //	lzr event WINDOW EVENT [--state S] [--message M] [--workspace W]
 //	                        report a lifecycle event (what lazersword-notify does)
 //	lzr config               print the effective configuration
-//	lzr hooks                install the Claude Code hook and the rude extension here (what lazersword apply does on a box)
+//	lzr hooks                install local agent hooks and extensions (what lazersword apply does on a box)
 //	lzr stop                 stop the on-demand supervisor on this machine
 //	lzr thread new NAME [-w WORKSPACE] [-r REPO]... [-c COMPONENT]... [-m MESSAGE] [--profile P] [--later]
 //	lzr thread start THREAD  open a planned thread with its prompt
@@ -151,10 +151,11 @@ func run(args []string) error {
 			return err
 		}
 		if len(changed) == 0 {
-			fmt.Println("hooks already installed; Claude Code, Codex, and rude sessions on this machine report their state to lzr")
+			fmt.Println("hooks already installed")
 		} else {
-			fmt.Println("installed: " + strings.Join(changed, ", ") + "\nnew Claude Code, Codex, and rude sessions on this machine now report their state to lzr")
+			fmt.Println("installed: " + strings.Join(changed, ", "))
 		}
+		fmt.Println("State reporting is configured for Claude Code and for Codex, Pi and rude where their home directories exist.")
 		fmt.Println(claudeChecked(context.Background()))
 		return nil
 	case "help", "-h", "--help":
@@ -2463,7 +2464,7 @@ const usage = `lzr: lazersword's agent harness
   lzr reset AGENT          discard its recorded state (shows unknown until it reports)
   lzr event WINDOW EVENT [--state S] [--message M] [--workspace W]
   lzr config               the effective configuration
-  lzr hooks                install the Claude Code hook (and rude's, with ~/.rude) here, so local sessions report state
+  lzr hooks                install local state reporting for Claude Code, Codex, Pi and rude where used
   lzr stop                 stop this machine's on-demand supervisor (it also leaves by itself after idle_exit)
   lzr host [ls]            the configured hosts, on or off
   lzr host off|on NAME     stop or start dialing a host; an off one is not shown or warned about (remembered)

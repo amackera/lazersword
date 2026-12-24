@@ -74,7 +74,7 @@ type Thread struct {
 	Branch      string    `json:"branch"`
 	Dir         string    `json:"dir"` // <threads root>/<name>; worktrees are its children
 	Components  []string  `json:"components,omitempty"`
-	Session     string    `json:"session,omitempty"` // the agent's last Claude session id, so the thread can be resumed after its windows are gone
+	Session     string    `json:"session,omitempty"` // the agent's last session id, so the thread can be resumed after its windows are gone
 	PRs         []PR      `json:"prs,omitempty"`     // pull requests thread.pr opened from the branch, one per repository; the row shows ↗
 	Opened      []string  `json:"opened,omitempty"`  // pull request URLs its agents opened, from whatever branch, read from their transcripts
 	CreatedAt   time.Time `json:"created_at"`
@@ -97,7 +97,7 @@ type Thread struct {
 	// no agent until it starts.
 	Planned bool   `json:"planned,omitempty"`
 	Prompt  string `json:"prompt,omitempty"`
-	Profile string `json:"profile,omitempty"`
+	Profile string `json:"profile,omitempty"` // once started, the profile that owns Session
 }
 
 // Open says whether the thread still has its worktrees: it is not archived.

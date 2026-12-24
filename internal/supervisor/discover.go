@@ -433,6 +433,7 @@ type hookFile struct {
 	At               string `json:"at"`
 	Event            string `json:"event"`
 	SessionID        string `json:"session_id"`
+	Harness          string `json:"harness"`
 	Cwd              string `json:"cwd"`
 	Message          string `json:"message"`
 	NotificationType string `json:"notification_type"`
@@ -463,7 +464,7 @@ func (h hookFile) params(workspace string) (proto.ReportParams, bool) {
 	}
 	ownAt, _ := time.Parse(time.RFC3339, h.OwnAt)
 	return proto.ReportParams{Workspace: workspace, Window: h.Window, Thread: h.Thread, Event: h.Event, State: h.State, NotificationType: h.NotificationType,
-		SessionID: h.SessionID, Message: h.Message, Tool: h.Tool, ToolInput: h.ToolInput, Cwd: h.Cwd, At: at, TmuxSocket: h.TmuxSocket, Pane: h.Pane,
+		SessionID: h.SessionID, Harness: h.Harness, Message: h.Message, Tool: h.Tool, ToolInput: h.ToolInput, Cwd: h.Cwd, At: at, TmuxSocket: h.TmuxSocket, Pane: h.Pane,
 		AgentID: h.AgentID, AgentType: h.AgentType, Error: h.Error, Subagents: h.Subagents, SubagentsFailed: h.SubagentsFailed, Shells: h.Shells,
 		BackgroundTasks: h.BackgroundTasks, OwnEvent: h.OwnEvent, OwnAt: ownAt}, true
 }

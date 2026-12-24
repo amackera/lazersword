@@ -150,7 +150,7 @@ func TestPaletteFallsBackToThePane(t *testing.T) {
 func TestLauncherGoesThroughThePopup(t *testing.T) {
 	var screens [][]string
 	m, f := popupModel(t, func(p *modal) {
-		if p.req.Kind != popupLauncher || p.req.Prompt != "new agent in fix-login" || len(p.shown) != 2 || p.shown[0].ID != "claude" {
+		if p.req.Kind != popupLauncher || p.req.Prompt != "new agent in fix-login" || len(p.shown) != 3 || p.shown[0].ID != "claude" || p.shown[2].ID != "pi" {
 			t.Fatalf("%+v %+v", p.req, p.shown)
 		}
 		screens = append(screens, popupScreen(p))

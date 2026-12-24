@@ -300,3 +300,55 @@ func TestPollTranscriptsRecordsOpenedPRs(t *testing.T) {
 		t.Fatalf("opened: %q", got)
 	}
 }
+
+// A hand-started Pi is node to tmux. Its hook identifies the profile, and
+// /new can name a second session before the clock ticks.
+func TestPiSessionAndTranscript(t *testing.T) {
+	t.Setenv("PI_CODING_AGENT_DIR", "")
+	t.Setenv("PI_CODING_AGENT_SESSION_DIR", "")
+	ctx := context.Background()
+	svc, home := transcriptService(t)
+	if err := svc.store.PutWorkspace(ctx, *svc.workspaces["main"], svc.now()); err != nil {
+		t.Fatal(err)
+	}
+	const cwd = "/work/my.repo/[a]_b"
+	a := &model.Agent{ID: "ag_pi", Name: "test/pi", Command: "node", WorkspaceID: "main", ThreadID: "th_pi", Dir: cwd, Lifecycle: model.LifecycleLive}
+	svc.agents[a.ID] = a
+	th := &model.Thread{ID: a.ThreadID, WorkspaceID: "main", Name: "test", Dir: "/work/my.repo"}
+	svc.threads[th.ID] = th
+	for _, session := range []string{"old", "new_id"} {
+		h := hookFile{Window: a.Name, At: "2026-12-01T00:00:00Z", Event: "SessionStart", Harness: "pi", SessionID: session}
+		p, _ := h.params("main")
+		if err := svc.Report(ctx, p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if a.Profile != "pi" || th.Profile != "pi" || a.ExternalSession != "new_id" || th.Session != "new_id" {
+		t.Fatalf("session: %+v, thread: %+v", a, th)
+	}
+	req := proto.TranscriptParams{AgentRef: proto.AgentRef{Agent: a.ID}}
+	if _, err := svc.Transcript(ctx, req); err == nil {
+		t.Fatal("Pi has not flushed a transcript yet")
+	}
+	dir := filepath.Join(home, ".pi", "agent", "sessions", "--work-my.repo-[a]_b--")
+	path := filepath.Join(dir, "2026-12-01T00-00-00-000Z_new_id.jsonl")
+	appendFile(t, filepath.Join(dir, "2026-11-30T00-00-00-000Z_new_id.jsonl"), `{"type":"session","id":"new_id","cwd":"/other"}`+"\n")
+	appendFile(t, path, `{"type":"session","version":3,"id":"new_id","cwd":"/work/my.repo/[a]_b"}
+{"type":"message","id":"u1","message":{"role":"user","content":"Run the tests"}}
+`)
+	res, err := svc.Transcript(ctx, req)
+	if err != nil || len(res.Entries) != 1 || res.Entries[0].Text != "Run the tests" {
+		t.Fatalf("cold: %+v %v", res, err)
+	}
+	appendFile(t, path, `{"type":"message","id":"a2","message":{"role":"assistant","content":[{"type":"text","text":"Done?"}]}}`+"\n")
+	svc.pollTranscripts(ctx)
+	res, err = svc.Transcript(ctx, req)
+	if err != nil || len(res.Entries) != 2 || res.Entries[1].Role != transcript.RoleAsk {
+		t.Fatalf("live: %+v %v", res, err)
+	}
+	a.Lifecycle = model.LifecycleExited
+	svc.pollTranscripts(ctx)
+	if res, err := svc.Transcript(ctx, req); err != nil || len(res.Entries) != 2 {
+		t.Fatalf("exited: %+v %v", res, err)
+	}
+}
