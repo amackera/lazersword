@@ -443,6 +443,9 @@ func (m *Model) actions() []Action {
 			}
 			return true, ""
 		}, (*Model).hostPower},
+		{"harness.check", "Check for updates on the selected host", needsUpdateHost, func(m *Model) tea.Cmd { return m.checkUpdates(checkOnly) }},
+		{"harness.update", "Update agent CLI on the selected host", needsUpdateHost, func(m *Model) tea.Cmd { return m.checkUpdates(updateOne) }},
+		{"harness.update_all", "Update all agent CLIs on the selected host", needsUpdateHost, func(m *Model) tea.Cmd { return m.checkUpdates(updateAll) }},
 		{"view.refresh", "Refresh from tmux now", always, func(m *Model) tea.Cmd { return m.reload(true) }},
 		{"view.messages", "Messages: warnings, available updates and the last twenty errors and flashes", always, (*Model).showMessages},
 		{"view.column", "Fold lzr's pane on the desk to a narrow strip of state marks, or back to the width it had; remembered", func(m *Model) (bool, string) {

@@ -185,6 +185,15 @@ shown as `-` with a reason. The TUI counts updates in the footer and pins
 the versions and commands in `m` or `!`. They never enter the attention
 queue or take the keys.
 
+To install from the TUI, select a row on the host, press `:` and type
+`update`. **Check for updates** refreshes that host immediately.
+**Update agent CLI** lets you pick an available update, and **Update all
+agent CLIs** offers every supported update on that host. Both show the
+host and version changes before you confirm with `y` (then Enter if the
+question is in the footer). Esc cancels. Installation runs in the
+background. The notices refresh when it finishes, and `m` shows the
+result for each tool.
+
 ```
 lzr updates -a
 lzr update codex

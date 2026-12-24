@@ -2,6 +2,8 @@ package supervisor
 
 import (
 	"context"
+	"encoding/json"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,6 +16,40 @@ import (
 	"github.com/amackera/lazersword/internal/proto"
 	"github.com/amackera/lazersword/internal/updates"
 )
+
+// The TUI uses one connection for both maintenance and the desk. A slow
+// update must leave that connection free to answer the next request.
+func TestHarnessUpdateDoesNotBlockClient(t *testing.T) {
+	s := New(config.Default(), nil, nil)
+	release := make(chan struct{})
+	s.harnesses.check = func(ctx context.Context, name, command string) updates.Result {
+		select {
+		case <-release:
+		case <-ctx.Done():
+		}
+		return updates.Result{Profile: name, Method: "unmanaged"}
+	}
+	conn, server := net.Pipe()
+	defer conn.Close()
+	defer close(release)
+	go NewDaemon(s, "").serveConn(t.Context(), server)
+	if err := conn.SetDeadline(time.Now().Add(3 * time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	enc := json.NewEncoder(conn)
+	for _, req := range []proto.Request{
+		{V: proto.Version, ID: "1", Method: "harness.update", Params: json.RawMessage(`{"profile":"claude"}`)},
+		{V: proto.Version, ID: "2", Method: "ping"},
+	} {
+		if err := enc.Encode(req); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var resp proto.Response
+	if err := json.NewDecoder(conn).Decode(&resp); err != nil || resp.ID != "2" || resp.Error != nil {
+		t.Fatalf("expected ping before update, got %+v (%v)", resp, err)
+	}
+}
 
 func TestHarnessReadingsAreSharedAndExpire(t *testing.T) {
 	s := New(config.Default(), nil, nil)

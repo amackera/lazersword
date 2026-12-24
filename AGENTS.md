@@ -159,7 +159,9 @@ details are under Services in `docs/lzr.md`.
 
 `lzr updates` checks Claude Code and Codex on the selected host (`-a` for
 all enabled hosts, `--refresh` to check again). The TUI shows available
-updates in the footer and in `m`. When asked to upgrade, `lzr update claude`,
+updates in the footer and in `m`. Press `:` and type `update` to check,
+pick one CLI or update all on the selected host. The palette shows the
+versions and asks before installing. When asked to upgrade, `lzr update claude`,
 `lzr update codex` and `lzr update --all` use the supported CLIs' own
 updaters on that host only. Existing sessions stay open.
 
