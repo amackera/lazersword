@@ -137,6 +137,48 @@ start on a laptop, drop `session` from its `[hosts.local]` and kill the
 old `main` session on `tmux -L lzr`; the threads under `~/threads` keep
 working, and new ones go under their workspace's folder.
 
+## Agent CLI updates
+
+`lzr updates` shows installed and available versions of Claude Code and
+Codex on the selected host. Use `-a` to check all enabled hosts, `--json`
+for scripts, and `--refresh` to bypass the cache. An unknown release is
+shown as `-` with a reason. The TUI counts updates in the footer and pins
+the versions and commands in `m` or `!`. They never enter the attention
+queue or take the keys.
+
+```
+lzr updates -a
+lzr update codex
+LZR_HOST=box lzr update claude
+LZR_HOST=box lzr update --all
+```
+
+`--all` covers both supported tools on **one host**. Each update checks
+again, runs the CLI's own `update` command only for a newer release, then
+verifies the installed version. An unsupported installation is skipped by
+`--all` and reported as an error if named explicitly. lzr never sends
+keys to a pane or restarts agents to pick up a new version.
+
+Each supervisor checks on demand and shares its results across desks for
+six hours, retrying unknown versions after fifteen minutes. The TUI reads
+that cache every five minutes. Checks run independently of launch and resume.
+They use the host's home directory and PATH. Only direct `claude` and
+`codex` profiles without profile environment overrides participate.
+Shell commands, wrappers, other profile names and container copies are
+outside the scope of these checks.
+
+- **Codex** uses the Homebrew cask feed for a recognized cask and the npm
+  release feed otherwise. `codex update` chooses its own installation
+  method. The default launch and resume commands keep `--no-daemon` and
+  add `-c check_for_update_on_startup=false` to avoid the startup prompt.
+  An existing `[profiles.codex]` replaces the defaults. Copy both command
+  lines from [the example](../examples/lzr.toml) to opt in there.
+- **Claude Code** keeps its native background updater. For the native
+  installation, lzr reads the user's release channel and minimum version
+  and checks Claude's release feed. `lzr update claude` can request the
+  update immediately. For recognized Homebrew and npm installations,
+  lzr checks the package feed and leaves installation to the package manager.
+
 ## For agents: the guide and MCP
 
 `lzr --agent` is the guide for a coding agent: the words, the states, how to
@@ -844,7 +886,8 @@ marker, never a stalled supervisor. Event types are `agent.changed`,
 `agent.removed`, `workspace.changed` (the workspace with its folder as
 `location` and `running`), `workspace.removed`, `thread.changed`,
 `thread.removed`, `transcript` (new entries of one agent's conversation, for a client that read it),
-`extras`, and `resync`. Methods: `state`, `agent.get`, `agent.history`,
+`extras`, and `resync`. Methods: `state`, `harness.updates {refresh}`,
+`harness.update` (with `{profile}` or `{"all":true}`), `agent.get`, `agent.history`,
 `agent.launch`, `agent.focus` (an agent, or `{workspace, window}` for a service's window), `desk.pull`, `desk.release`,
 `desk.clear`, `desk.list` (the box agents on the caller's desk), `focus.release`, `client.back`,
 `client.leave`, `agent.interrupt`, `agent.send`, `agent.peek`, `agent.ack`,

@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -254,6 +255,13 @@ func TestExampleConfigLoads(t *testing.T) {
 	}
 	if len(cfg.Profiles["claude"].Models) != 4 {
 		t.Fatalf("example claude models %v", cfg.Profiles["claude"].Models)
+	}
+	for _, c := range []Config{Default(), cfg} {
+		p := c.Profiles["codex"]
+		if !slices.Equal(p.Command, []string{"codex", "--no-daemon", "-c", "check_for_update_on_startup=false"}) ||
+			!slices.Equal(p.Resume, []string{"codex", "resume", "--last", "--no-daemon", "-c", "check_for_update_on_startup=false"}) {
+			t.Fatalf("unexpected Codex startup arguments: %+v", p)
+		}
 	}
 }
 

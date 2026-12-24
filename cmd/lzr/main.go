@@ -5,6 +5,8 @@
 //	lzr daemon               run the supervisor in the foreground
 //	lzr mcp                  lzr as an MCP server on stdio
 //	lzr ls [-a] [--json]     workspaces, threads, and windows with state (-a: every host)
+//	lzr updates [-a] [--refresh] [--json]   check Claude Code and Codex versions
+//	lzr update claude|codex|--all           apply updates on the selected host
 //	lzr show AGENT           one agent in detail, with its recent events
 //	lzr log AGENT [N]        the last N entries of the agent's conversation
 //	lzr attention            threads and agents that need a person
@@ -209,6 +211,16 @@ func run(args []string) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
+	if cmd == "updates" || cmd == "update" {
+		if len(args) == 1 && (args[0] == "help" || args[0] == "-h" || args[0] == "--help") {
+			fmt.Print(updatesUsage)
+			return nil
+		}
+		if cmd == "updates" {
+			return cmdUpdates(ctx, cfg, args)
+		}
+		return cmdUpdate(ctx, cfg, args)
+	}
 	if cmd == "ls" && slices.Contains(args, "-a") {
 		return cmdLsAll(ctx, cfg, args)
 	}
@@ -2480,6 +2492,10 @@ const usage = `lzr: lazersword's agent harness
   lzr hooks                install the Claude Code hook (and rude's, with ~/.rude) here, so local sessions report state
   lzr stop                 stop this machine's on-demand supervisor (it also leaves by itself after idle_exit)
   lzr host [ls]            the configured hosts, on or off
+  lzr updates [-a] [--refresh] [--json]
+                          Claude Code and Codex versions (-a for all enabled hosts, --refresh to check now)
+  lzr update claude|codex|--all
+                          apply available updates on the selected host
   lzr host off|on NAME     stop or start dialing a host; an off one is not shown or warned about (remembered)
   lzr thread new NAME [-w WORKSPACE] [-r REPO]... [-c COMPONENT]... [-m MESSAGE] [--profile P] [--later]
                           worktrees on branch NAME and its shell, NAME/shell; with -m or --profile, its agent, NAME/PROFILE

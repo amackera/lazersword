@@ -264,7 +264,13 @@ func Default() Config {
 			// --no-daemon: Codex otherwise runs turns, and its hooks, in a shared
 			// background server with the environment of whichever pane started it,
 			// so lazersword-notify could not tell which window a hook is for.
-			"codex": {Command: []string{"codex", "--no-daemon"}, Resume: []string{"codex", "resume", "--last", "--no-daemon"}, Interrupt: []string{"Escape"}},
+			// lzr shows updates on the desk, so an unattended launch or resume
+			// need not wait at the CLI's update prompt.
+			"codex": {
+				Command:   []string{"codex", "--no-daemon", "-c", "check_for_update_on_startup=false"},
+				Resume:    []string{"codex", "resume", "--last", "--no-daemon", "-c", "check_for_update_on_startup=false"},
+				Interrupt: []string{"Escape"},
+			},
 			"shell": {Command: []string{}, Interrupt: []string{"C-c"}},
 		},
 		Defaults: Defaults{Profile: "claude"},
