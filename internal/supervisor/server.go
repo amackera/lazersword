@@ -200,9 +200,13 @@ func (d *Daemon) serveConn(ctx context.Context, conn net.Conn) {
 	}
 }
 
-// concurrent are the requests that only read and may be slow: they run
-// beside the connection's others, so a desk pull does not wait behind one.
-var concurrent = map[string]bool{"thread.stat": true, "thread.prs": true, "agent.peek": true, "thread.files": true, "harness.updates": true}
+// Slow reads and host maintenance run beside the connection's other
+// requests, so a desk pull never waits for an installer. UpdateHarness
+// serializes installations separately.
+var concurrent = map[string]bool{
+	"thread.stat": true, "thread.prs": true, "agent.peek": true, "thread.files": true,
+	"harness.updates": true, "harness.update": true,
+}
 
 // serve answers one request, and logs one slow enough for a person to feel.
 func (d *Daemon) serve(ctx context.Context, w *connWriter, req proto.Request) {

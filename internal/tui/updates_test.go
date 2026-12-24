@@ -96,8 +96,168 @@ func TestUpdatePollConnections(t *testing.T) {
 	}
 	old := e.Client
 	m.Update(redialed{env: 0, c: &client.Client{}})
-	m.Update(updatesMsg{host: e, client: old, notices: []string{"stale"}})
+	m.Update(updatesMsg{host: e, client: old, seq: e.updateSeq, result: proto.UpdatesResult{Updates: []updates.Result{{Profile: "codex", Outdated: true}}}})
 	if len(m.updateNotices()) > 0 || m.pollUpdates(now.Add(time.Second)) == nil {
 		t.Fatal("the new connection should get a fresh reading")
+	}
+}
+
+func pendingReleases() []updates.Result {
+	return []updates.Result{
+		{Profile: "claude", Method: "automatic", Installed: "2.0.0", Available: "2.1.0", Outdated: true},
+		{Profile: "codex", Method: "codex update", Installed: "0.1.0", Available: "0.2.0", Outdated: true},
+	}
+}
+
+func TestUpdatePalettePopup(t *testing.T) {
+	step := 0
+	m, f := popupModel(t, func(p *modal) {
+		step++
+		switch step {
+		case 1:
+			popupType(p, "update agent cli")
+			if len(p.shown) == 0 || p.shown[0].ID != "harness.update" {
+				t.Fatalf("palette: %+v", p.shown)
+			}
+			popupPress(p, "enter")
+		case 2:
+			if len(p.shown) != 2 || !strings.Contains(p.req.Prompt, "box") {
+				t.Fatalf("picker: %+v", p.req)
+			}
+			popupType(p, "codex")
+			popupPress(p, "enter")
+		case 3:
+			screen := strings.Join(popupScreen(p), "\n")
+			if p.req.Kind != popupConfirm || !strings.Contains(screen, "box") || !strings.Contains(screen, "codex 0.1.0 → 0.2.0") || strings.Contains(screen, "claude") {
+				t.Fatalf("wrong confirmation: %q", screen)
+			}
+			popupPress(p, "y")
+		default:
+			t.Fatal("unexpected popup")
+		}
+	})
+	m.envs[0].Client = &client.Client{}
+	results := pendingReleases()
+	f.replies["harness.updates"] = func(params, out any) error {
+		if params.(proto.UpdatesParams).Refresh != (len(results) == 2) {
+			t.Fatal("refresh before confirmation, cached read after install")
+		}
+		out.(*proto.UpdatesResult).Updates = results
+		return nil
+	}
+	f.replies["harness.update"] = func(params, out any) error {
+		if step != 3 || params != (proto.UpdateParams{Profile: "codex"}) {
+			t.Fatalf("update at step %d: %+v", step, params)
+		}
+		results = results[:1]
+		*out.(*[]proto.UpdateOutcome) = []proto.UpdateOutcome{{Profile: "codex", Message: "0.1.0 → 0.2.0"}}
+		return nil
+	}
+	press(m, ":")
+	if got := strings.Join(f.methods(), " "); got != "harness.updates harness.update harness.updates" {
+		t.Fatalf("unexpected calls: %s", got)
+	}
+	if m.mode != modeNav || len(m.updateNotices()) != 1 || !strings.Contains(m.updateNotices()[0], "claude") || !strings.Contains(m.flash, "box: codex") {
+		t.Fatalf("after update: %v %q %q", m.mode, m.updateNotices(), m.flash)
+	}
+}
+
+func TestUpdateAllConfirmationAndBackgroundResult(t *testing.T) {
+	m, f := testModel(mixedState())
+	e := m.envs[0]
+	e.Client = &client.Client{}
+	m.dial = func(target *env) caller {
+		if target != e {
+			t.Fatal("selection change retargeted the request")
+		}
+		return f.dial(target)
+	}
+	results := pendingReleases()
+	f.replies["harness.updates"] = func(params, out any) error {
+		out.(*proto.UpdatesResult).Updates = results
+		return nil
+	}
+	f.replies["harness.update"] = func(params, out any) error {
+		if params != (proto.UpdateParams{All: true}) {
+			t.Fatalf("wrong scope: %+v", params)
+		}
+		results = results[1:]
+		*out.(*[]proto.UpdateOutcome) = []proto.UpdateOutcome{
+			{Profile: "claude", Message: "2.0.0 → 2.1.0"},
+			{Profile: "codex", Message: "installer failed", Failed: true},
+		}
+		return nil
+	}
+	act(m, "harness.update_all")
+	for _, want := range []string{"box", "claude 2.0.0 → 2.1.0", "codex 0.1.0 → 0.2.0"} {
+		if m.mode != modePrompt || !strings.Contains(m.input.Prompt, want) {
+			t.Fatalf("confirmation missing %q: %q", want, m.input.Prompt)
+		}
+	}
+	press(m, "enter")
+	if _, ok := f.last("harness.update"); ok {
+		t.Fatal("Enter alone installed updates")
+	}
+	act(m, "harness.update_all")
+	press(m, "y")
+	// A rebuild can move the cursor while the question is on the screen.
+	m.rows[m.cursor].env = &env{Host: Host{Name: "other", Client: &client.Client{}}}
+	_, cmd := m.Update(keyMsg("enter"))
+	if _, ok := f.last("harness.update"); ok || !e.updating || m.mode != modeNav || cmd == nil {
+		t.Fatal("installer should be scheduled in the background")
+	}
+	m.rows[m.cursor].env = e
+	if ok, _ := needsUpdateHost(m); ok {
+		t.Fatal("allowed another install on the same host")
+	}
+	run(m, cmd)
+	if e.updating || len(m.updateNotices()) != 1 || !strings.Contains(m.lastError(), "box codex: installer failed") || !strings.Contains(m.flash, "claude") {
+		t.Fatalf("partial failure: %q %q %v", m.lastError(), m.flash, m.updateNotices())
+	}
+}
+
+func TestUpdateChecksAndCancellation(t *testing.T) {
+	m, f := testModel(mixedState())
+	e := m.envs[0]
+	e.Client = &client.Client{}
+	results := pendingReleases()
+	results[0].Method, results[0].Detail = "unmanaged", "use package manager"
+	f.replies["harness.updates"] = func(params, out any) error {
+		if !params.(proto.UpdatesParams).Refresh {
+			t.Fatal("manual check used cache")
+		}
+		out.(*proto.UpdatesResult).Updates = results
+		return nil
+	}
+	act(m, "harness.check")
+	if !strings.Contains(m.flash, "use package manager") || !strings.Contains(m.flash, "codex") || m.mode != modeNav {
+		t.Fatalf("check: %q", m.flash)
+	}
+	late := m.checkUpdates(updateOne)
+	press(m, ":")
+	run(m, late)
+	if m.mode != modePalette || m.choices != nil {
+		t.Fatal("late response replaced an open palette")
+	}
+	press(m, "esc")
+	act(m, "harness.update_all")
+	if m.mode != modePrompt || m.updatePlan.params != (proto.UpdateParams{Profile: "codex"}) || strings.Contains(m.input.Prompt, "claude") {
+		t.Fatal("all must only authorize eligible profiles")
+	}
+	press(m, "esc")
+	act(m, "harness.update_all")
+	e.Client = &client.Client{}
+	press(m, "y")
+	press(m, "enter")
+	if m.lastError() == "" {
+		t.Fatal("confirmation survived a reconnect")
+	}
+	results = results[:1]
+	act(m, "harness.update")
+	if m.mode != modeNav || !strings.Contains(m.flash, "use package manager") {
+		t.Fatal("offered an unmanaged CLI")
+	}
+	if _, ok := f.last("harness.update"); ok {
+		t.Fatal("installer ran without confirmation")
 	}
 }

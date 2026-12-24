@@ -203,6 +203,7 @@ var Actions = []string{
 	"nav.down", "nav.up", "nav.top", "nav.bottom", "nav.next_stack", "nav.prev_stack", "nav.page_down", "nav.page_up",
 	"agent.enter", "agent.focus", "agent.last", "agent.next_attention", "agent.interrupt", "agent.ack",
 	"desk.pull", "desk.release", "desk.clear",
+	"harness.check", "harness.update", "harness.update_all",
 	"shell.new", "agent.resume", "workspace.new", "workspace.list", "workspace.hide", "workspace.unhide", "workspace.start", "workspace.stop", "workspace.rm", "thread.new", "thread.launch", "thread.resume", "thread.shell", "thread.editor", "thread.settle", "thread.archive", "thread.rename", "thread.pr",
 	"service.tunnel",
 	"thread.review", "thread.diff", "thread.files", "thread.comment", "thread.hold",
@@ -225,6 +226,7 @@ func DefaultKeys() map[string][]string {
 		"view.filter": {"/"}, "view.column": {"w"}, "view.group": {"W"}, "view.stack": {"space"}, "view.panel": {"|"}, "view.drawer": {"_"}, "panel.enter": {"l", "right"}, "panel.leave": {"h", "left"}, "view.attention": {}, "view.messages": {"!", "m"}, "view.refresh": {},
 		"palette.open": {"ctrl+p", ":"}, "help.toggle": {"?"}, "app.quit": {"q", "ctrl+c"}, "host.toggle": {"tab", "z"}, "host.power": {}, "open.dir": {},
 		"service.tunnel": {},
+		"harness.check":  {}, "harness.update": {}, "harness.update_all": {},
 	}
 }
 

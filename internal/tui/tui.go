@@ -60,6 +60,7 @@ const (
 	promptHold    // a note to hold the thread in review with
 	promptLaunch  // a text step of the launcher, in lzr's pane (launcher.go)
 	promptRenameThread
+	promptUpdate
 )
 
 // Host is one place agents live, with its own supervisor: this machine or a
@@ -91,6 +92,8 @@ type env struct {
 	why          string           // the reason it is unreachable, as last said
 	updates      []string         // available harness updates, pinned in messages
 	updatesAfter time.Time        // next reading from this supervisor
+	updateSeq    uint64           // ignore older reads after a refresh or install
+	updating     bool             // an installer is running on this host
 }
 
 // row is one line of the list: a group's heading, a thread's card, a
@@ -206,6 +209,9 @@ type Model struct {
 	lastThreadModel, lastThreadEffort            string                                                // the model (profile/model) and thinking level the last new thread chose, the form's next defaults
 	launch                                       *launcher                                             // the act of making the launcher is asking for (launcher.go)
 	forgetting                                   *forgetTarget                                         // the workspace workspace.rm picked and is asking about (workspaces.go)
+
+	waitingUpdates *env        // a fresh reading may open the picker until the next input
+	updatePlan     *updatePlan // the host and profiles at confirmation
 
 	input      textinput.Model // the footer line for the filter, the palette, and named prompts
 	prompt     promptKind
@@ -378,7 +384,11 @@ func dialEnv(e *env) caller {
 	}
 	c := e.Client
 	return func(method string, params, out any) error {
-		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+		timeout := time.Minute
+		if method == "harness.update" {
+			timeout = 5 * time.Minute // the CLI's allowance for both installers
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), timeout)
 		defer cancel()
 		return c.Call(ctx, method, params, out)
 	}
@@ -1526,10 +1536,9 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.gotPRs(msg)
 		return m, nil
 	case updatesMsg:
-		if e := msg.host; !e.Off && e.Err == "" && e.Client == msg.client {
-			e.updates = msg.notices
-		}
-		return m, nil
+		return m, m.gotUpdates(msg)
+	case updateDone:
+		return m, m.updated(msg)
 	case panelOpened:
 		return m, m.panelOpened(msg)
 	case shellShown:
@@ -1630,12 +1639,14 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			word = "connected"
 		}
 		e.Client, e.Err, e.why = msg.c, "", ""
-		e.updates, e.updatesAfter = nil, time.Time{}
+		e.updates, e.updatesAfter, e.updating = nil, time.Time{}, false
 		m.setFlash(e.Name + ": " + word)
 		return m, tea.Batch(m.reloadEnv(e, false), m.listenEnv(e))
 	case tea.MouseClickMsg:
+		m.waitingUpdates = nil
 		return m.settling(func() (tea.Model, tea.Cmd) { return m.click(msg.Mouse()) })
 	case tea.PasteMsg:
+		m.waitingUpdates = nil
 		if m.popupDir != "" {
 			appendAhead(m.popupDir, strings.ReplaceAll(msg.Content, "\n", " "))
 			return m, nil
@@ -1711,6 +1722,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case tea.KeyPressMsg:
+		m.waitingUpdates = nil
 		if m.popupDir != "" {
 			appendAhead(m.popupDir, msg.Text)
 			return m, nil
@@ -1909,6 +1921,8 @@ func (m *Model) paletteHere(query, prompt string, choices []Action) tea.Cmd {
 // yes, and the verb y stands for. ok is false for a prompt that wants text.
 func (m *Model) confirmFor(kind promptKind) (ask, what, verb string, ok bool) {
 	switch kind {
+	case promptUpdate:
+		return "update on " + m.updatePlan.host.Name + "?", m.updatePlan.versions, "update", true
 	case promptStopWorkspace:
 		return "stop workspace " + m.selectedWorkspace().Name + "?", "its session closes; the folder and its threads stay.", "stop", true
 	case promptRmWorkspace:
@@ -1998,6 +2012,13 @@ func (m *Model) submitPrompt(text string) tea.Cmd {
 	yes := strings.ToLower(f[0]) == "y" || strings.ToLower(f[0]) == "yes"
 	e := m.env()
 	switch m.prompt {
+	case promptUpdate:
+		plan := m.updatePlan
+		m.updatePlan = nil
+		if yes && plan != nil {
+			return m.applyUpdate(*plan)
+		}
+		return nil
 	case promptRename:
 		if f[0] == m.selected().Name {
 			return nil
